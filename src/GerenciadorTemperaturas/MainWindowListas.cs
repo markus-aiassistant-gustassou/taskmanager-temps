@@ -91,11 +91,13 @@ public partial class MainWindow
             _sampler.Dispose();
             _desempenhoSampler.Dispose();
             _sensorSampler.Dispose();
+            _timerPaginas?.Stop();
         };
         AjustarPainelProcessos();
         AjustarPainelDetalhes();
         InicializarDesempenho();
         InicializarTemperaturas();
+        InicializarPaginas();
     }
 
     private void AoMudarPagina(Pagina pagina)
@@ -138,6 +140,15 @@ public partial class MainWindow
         else if (_timerPerf is not null)
         {
             _timerPerf.Stop();
+        }
+        if (pagina is Pagina.Inicializacao or Pagina.Servicos or Pagina.Usuarios)
+        {
+            _ = AtualizarPaginaAsync(pagina);
+            _timerPaginas?.Start();
+        }
+        else
+        {
+            _timerPaginas?.Stop();
         }
         if (pagina == Pagina.Temperaturas && _ultimaSensores is not null)
         {

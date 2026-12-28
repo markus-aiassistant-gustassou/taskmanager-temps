@@ -672,21 +672,21 @@
               </StackPanel>
               <StackPanel x:Name="GrpInicializacao" Orientation="Horizontal" Visibility="Collapsed">
                 <Border Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Habilitar" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Desabilitar" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Propriedades" />
+                <Button x:Name="BtnHabilitarInicio" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Habilitar" Click="BtnHabilitarInicio_Click" />
+                <Button x:Name="BtnDesabilitarInicio" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Desabilitar" Click="BtnDesabilitarInicio_Click" />
+                <Button x:Name="BtnPropriedadesInicio" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Propriedades" Click="BtnPropriedadesInicio_Click" />
               </StackPanel>
               <StackPanel x:Name="GrpUsuarios" Orientation="Horizontal" Visibility="Collapsed">
                 <Border Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Desconectar" />
-                <Button Style="{StaticResource GhostButton}" Content="Gerenciar contas de usuários" />
+                <Button x:Name="BtnDesconectarUsuario" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Desconectar" Click="BtnDesconectar_Click" />
+                <Button Style="{StaticResource GhostButton}" Content="Gerenciar contas de usuários" Click="BtnGerenciarUsuarios_Click" />
               </StackPanel>
               <StackPanel x:Name="GrpServicos" Orientation="Horizontal" Visibility="Collapsed">
                 <Border Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Iniciar" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Parar" />
-                <Button Style="{StaticResource GhostButton}" IsEnabled="False" Content="Reiniciar" />
-                <Button Style="{StaticResource GhostButton}" Content="Abrir Serviços" />
+                <Button x:Name="BtnIniciarServico" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Iniciar" Click="BtnIniciarServico_Click" />
+                <Button x:Name="BtnPararServico" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Parar" Click="BtnPararServico_Click" />
+                <Button x:Name="BtnReiniciarServico" Style="{StaticResource GhostButton}" IsEnabled="False" Content="Reiniciar" Click="BtnReiniciarServico_Click" />
+                <Button Style="{StaticResource GhostButton}" Content="Abrir Serviços" Click="BtnAbrirServicos_Click" />
               </StackPanel>
               <Border Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
               <Button Style="{StaticResource GhostButton}" Content="&#xE712;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13"
@@ -1343,45 +1343,84 @@
             </Grid>
 
             <!-- Inicialização -->
-            <Grid x:Name="PnlInicializacao" Margin="20,0,20,0" Visibility="Collapsed">
+            <Grid x:Name="PnlInicializacao" Margin="20,0,0,0" Visibility="Collapsed">
               <Grid.RowDefinitions>
+                <RowDefinition Height="24" />
                 <RowDefinition Height="28" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
-              <Border Grid.Row="0" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
-                <Grid>
+              <TextBlock x:Name="TxtUltimoBios" Grid.Row="0" Text="" FontSize="12" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" />
+              <Border Grid.Row="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
+                <Grid Margin="0,0,18,0">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="240" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="*" MinWidth="240" />
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="200" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Grid.Column="0" Text="Nome" Style="{StaticResource CabecalhoColuna}" />
+                  <TextBlock Grid.Column="0" Text="Nome" Style="{StaticResource CabecalhoColuna}" Margin="8,0,0,0" />
                   <TextBlock Grid.Column="1" Text="Fornecedor" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="2" Text="Status" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="3" Text="Impacto na inicialização" Style="{StaticResource CabecalhoColuna}" />
                 </Grid>
               </Border>
-              <TextBlock Grid.Row="1" Text="A lista de programas de inicialização chega na fase final." FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,28,0,0" />
+              <ListBox x:Name="LstInicio" Grid.Row="2" Margin="0,0,4,0" BorderThickness="0" Background="Transparent"
+                       ItemContainerStyle="{StaticResource LinhaLista}"
+                       SelectionChanged="LstPaginas_SelectionChanged" MouseDoubleClick="LstInicio_MouseDoubleClick">
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:InicioLinha}">
+                    <Grid Height="28" Margin="0,0,14,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="240" />
+                        <ColumnDefinition Width="230" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="200" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding Nome}" Style="{StaticResource CelulaTexto}" Margin="8,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Fornecedor}" Style="{StaticResource CelulaTexto}" />
+                      <TextBlock Grid.Column="2" Text="{Binding Status}" Style="{StaticResource CelulaTexto}" />
+                      <TextBlock Grid.Column="3" Text="{Binding Impacto}" Style="{StaticResource CelulaTexto}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.Resources>
+                  <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollDiscreto}" />
+                </ListBox.Resources>
+              </ListBox>
             </Grid>
 
             <!-- Usuários -->
-            <Grid x:Name="PnlUsuarios" Margin="20,0,20,0" Visibility="Collapsed">
+            <Grid x:Name="PnlUsuarios" Margin="20,0,0,0" Visibility="Collapsed">
               <Grid.RowDefinitions>
+                <RowDefinition Height="24" />
                 <RowDefinition Height="28" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
-              <Border Grid.Row="0" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
-                <Grid>
+              <Grid Grid.Row="0" Margin="0,0,20,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MinWidth="240" />
+                  <ColumnDefinition Width="130" />
+                  <ColumnDefinition Width="84" />
+                  <ColumnDefinition Width="136" />
+                  <ColumnDefinition Width="90" />
+                  <ColumnDefinition Width="90" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="2" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                <TextBlock Grid.Column="3" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                <TextBlock Grid.Column="4" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                <TextBlock Grid.Column="5" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+              </Grid>
+              <Border Grid.Row="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
+                <Grid Margin="0,0,18,0">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="180" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="92" />
-                    <ColumnDefinition Width="148" />
-                    <ColumnDefinition Width="92" />
-                    <ColumnDefinition Width="92" />
+                    <ColumnDefinition Width="*" MinWidth="240" />
+                    <ColumnDefinition Width="130" />
+                    <ColumnDefinition Width="84" />
+                    <ColumnDefinition Width="136" />
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="90" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Grid.Column="0" Text="Usuário" Style="{StaticResource CabecalhoColuna}" />
+                  <TextBlock Grid.Column="0" Text="Usuário" Style="{StaticResource CabecalhoColuna}" Margin="8,0,0,0" />
                   <TextBlock Grid.Column="1" Text="Status" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="2" Text="CPU" Style="{StaticResource CabecalhoColuna}" HorizontalAlignment="Right" />
                   <TextBlock Grid.Column="3" Text="Memória" Style="{StaticResource CabecalhoColuna}" HorizontalAlignment="Right" />
@@ -1389,7 +1428,29 @@
                   <TextBlock Grid.Column="5" Text="Rede" Style="{StaticResource CabecalhoColuna}" HorizontalAlignment="Right" />
                 </Grid>
               </Border>
-              <TextBlock Grid.Row="1" Text="As sessões de usuário chegam na fase final." FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,28,0,0" />
+              <ListBox x:Name="LstUsuarios" Grid.Row="2" Margin="0,0,4,0" BorderThickness="0" Background="Transparent"
+                       ItemContainerStyle="{StaticResource LinhaLista}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:UsuarioLinha}">
+                    <Grid Height="28" Margin="0,0,14,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="240" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="136" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="90" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding UsuarioComContagem}" Style="{StaticResource CelulaTexto}" Margin="8,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource CelulaTexto}" />
+                      <TextBlock Grid.Column="2" Text="{Binding CpuTexto}" Style="{StaticResource CelulaNumero}" />
+                      <TextBlock Grid.Column="3" Text="{Binding MemoriaTexto}" Style="{StaticResource CelulaNumero}" />
+                      <TextBlock Grid.Column="4" Text="{Binding DiscoTexto}" Style="{StaticResource CelulaNumero}" />
+                      <TextBlock Grid.Column="5" Text="{Binding RedeTexto}" Style="{StaticResource CelulaNumero}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
             </Grid>
 
             <!-- Detalhes -->
@@ -1477,28 +1538,52 @@
             </Grid>
 
             <!-- Serviços -->
-            <Grid x:Name="PnlServicos" Margin="20,0,20,0" Visibility="Collapsed">
+            <Grid x:Name="PnlServicos" Margin="20,0,0,0" Visibility="Collapsed">
               <Grid.RowDefinitions>
                 <RowDefinition Height="28" />
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
               <Border Grid.Row="0" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
-                <Grid>
+                <Grid Margin="0,0,18,0">
                   <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="250" />
-                    <ColumnDefinition Width="84" />
-                    <ColumnDefinition Width="*" MinWidth="200" />
-                    <ColumnDefinition Width="140" />
-                    <ColumnDefinition Width="170" />
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="72" />
+                    <ColumnDefinition Width="*" MinWidth="220" />
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="210" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Grid.Column="0" Text="Nome" Style="{StaticResource CabecalhoColuna}" />
+                  <TextBlock Grid.Column="0" Text="Nome" Style="{StaticResource CabecalhoColuna}" Margin="8,0,0,0" />
                   <TextBlock Grid.Column="1" Text="PID" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="2" Text="Descrição" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="3" Text="Status" Style="{StaticResource CabecalhoColuna}" />
                   <TextBlock Grid.Column="4" Text="Grupo" Style="{StaticResource CabecalhoColuna}" />
                 </Grid>
               </Border>
-              <TextBlock Grid.Row="1" Text="A lista de serviços chega na fase final." FontSize="13" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,28,0,0" />
+              <ListBox x:Name="LstServicos" Grid.Row="1" Margin="0,0,4,0" BorderThickness="0" Background="Transparent"
+                       ItemContainerStyle="{StaticResource LinhaLista}"
+                       SelectionChanged="LstPaginas_SelectionChanged">
+                <ListBox.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:ServicoLinha}">
+                    <Grid Height="28" Margin="0,0,14,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="*" MinWidth="220" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="210" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="{Binding Nome}" Style="{StaticResource CelulaTexto}" Margin="8,0,8,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding PidTexto}" Style="{StaticResource CelulaTexto}" />
+                      <TextBlock Grid.Column="2" Text="{Binding DescricaoCurta}" Style="{StaticResource CelulaTexto}" Margin="0,0,8,0" ToolTip="{Binding Descricao}" />
+                      <TextBlock Grid.Column="3" Text="{Binding Status}" Style="{StaticResource CelulaTexto}" />
+                      <TextBlock Grid.Column="4" Text="{Binding Grupo}" Style="{StaticResource CelulaTexto}" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.Resources>
+                  <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollDiscreto}" />
+                </ListBox.Resources>
+              </ListBox>
             </Grid>
 
             <!-- Configurações -->

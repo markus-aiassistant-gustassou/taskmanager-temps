@@ -1,0 +1,6 @@
+bin/
+obj/
+publicacao/
+*.user
+.vs/
+*.log

@@ -54,10 +54,6 @@ public partial class MainWindow
     private DateTime _ultimaSondaSensores = DateTime.MinValue;
     private bool _sensoresProntos;
 
-    private string _corTexto = "#FFFFFF";
-    private string _corChart = "#111111";
-    private string _corGrade = "#2A2A2A";
-
     private void InicializarDesempenho()
     {
         _timerPerf = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
@@ -102,7 +98,7 @@ public partial class MainWindow
                 string tit = (d.Letra.Length > 0 ? "Disco " + d.Letra : "Disco " + d.Modelo);
                 AdicionarCartao("Disco:" + d.Chave, tit, d.Chave);
             }
-            foreach (var r in _ultimoDesempenho.Redes.Where(r => r.EnvioBytesPorSegundo + r.RecebimentoBytesPorSegundo > 0).Take(1).Concat(_ultimoDesempenho.Redes.Where(r => r.EnvioBytesPorSegundo + r.RecebimentoBytesPorSegundo <= 0).Take(0)))
+            foreach (var r in _ultimoDesempenho.Redes.Where(r => r.EnvioBytesPorSegundo + r.RecebimentoBytesPorSegundo > 0).Take(2))
             {
                 string nome = EncurtarRede(r.Nome);
                 AdicionarCartao("Rede:" + r.Nome, nome, "", r.Nome);

@@ -10,7 +10,7 @@ namespace GerenciadorTemperaturas;
 public partial class MainWindow
 {
     private readonly ObservableCollection<CartaoTemperatura> _cartoesTemp = new();
-    private CartaoTemperatura? _cardCpu, _cardGpu, _cardPlaca, _cardArmazenamento, _cardVento;
+    private CartaoTemperatura? _cardCpu, _cardGpu, _cardPlaca, _cardArmazenamento;
 
     private void InicializarTemperaturas()
     {

@@ -73,7 +73,6 @@ public static class Dialogos
             Background = new SolidColorBrush(Color.FromRgb(0, 103, 192)),
         };
         botao.Template = ModeloBotaoArredondado();
-        var gatilho = new System.Windows.Style(typeof(Button));
         return botao;
     }
 
@@ -150,6 +149,7 @@ public static class Dialogos
         grade.Margin = new Thickness(24, 18, 24, 18);
         grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var tituloTexto = new TextBlock { Text = titulo, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Recurso("TextPrimary") };
         Grid.SetRow(tituloTexto, 0);
         grade.Children.Add(tituloTexto);
@@ -168,7 +168,6 @@ public static class Dialogos
         ok.Click += (_, _) => { janela.DialogResult = true; janela.Close(); };
         var linha = LinhaBotoes(ok);
         linha.Margin = new Thickness(0, 18, 0, 0);
-        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Grid.SetRow(linha, 2);
         grade.Children.Add(linha);
         Moldura(janela).Child = grade;
@@ -244,7 +243,7 @@ public static class Dialogos
         cancelar.Click += (_, _) => { janela.DialogResult = false; janela.Close(); };
         var ok = BotaoPrimario("OK");
         ok.IsEnabled = false;
-        combo.AddHandler(System.Windows.Controls.TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => ok.IsEnabled = !string.IsNullOrWhiteSpace(combo.Text)));
+        combo.AddHandler(TextBox.TextChangedEvent, new TextChangedEventHandler((_, _) => ok.IsEnabled = !string.IsNullOrWhiteSpace(combo.Text)));
         ok.Click += (_, _) =>
         {
             resultado = new ResultadoNovaTarefa(combo.Text.Trim(), administrativo.IsChecked == true);
@@ -337,6 +336,7 @@ public static class Dialogos
         grade.Margin = new Thickness(24, 18, 24, 18);
         grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         var tituloTexto = new TextBlock
         {
@@ -367,10 +367,6 @@ public static class Dialogos
         Grid.SetRow(pilha, 1);
         grade.Children.Add(pilha);
 
-        var espaco = new StackPanel { Margin = new Thickness(0, 16, 0, 0) };
-        Grid.SetRow(espaco, 2);
-        grade.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grade.Children.Add(espaco);
         bool[]? resultado = null;
         var cancelar = BotaoGhost("Cancelar");
         cancelar.Click += (_, _) => { janela.DialogResult = false; janela.Close(); };
@@ -382,8 +378,9 @@ public static class Dialogos
             janela.Close();
         };
         var linha = LinhaBotoes(cancelar, ok);
+        linha.Margin = new Thickness(0, 16, 0, 0);
         Grid.SetRow(linha, 2);
-        espaco.Children.Add(linha);
+        grade.Children.Add(linha);
 
         Moldura(janela).Child = grade;
         return janela.ShowDialog() == true ? resultado : null;
