@@ -80,6 +80,22 @@ public sealed class BoolParaLarguraConverter : IValueConverter
     }
 }
 
+public sealed class FracaoParaLarguraConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        double fracao = value is double d ? Math.Clamp(d, 0, 1) : 0;
+        double total = 0;
+        if (parameter is not null) double.TryParse(parameter.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out total);
+        return Math.Max(0, fracao * total);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        return Binding.DoNothing;
+    }
+}
+
 public sealed class AnguloExpansaoConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

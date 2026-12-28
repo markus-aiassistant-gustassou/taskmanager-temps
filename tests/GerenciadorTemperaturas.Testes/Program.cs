@@ -1,10 +1,59 @@
 using GerenciadorTemperaturas.Core.Models;
+using GerenciadorTemperaturas.Core.Sampling;
 
 int falhas = 0;
 void Checar(string nome, bool ok, string detalhe = "")
 {
     Console.WriteLine((ok ? "PASS " : "FAIL ") + nome + (detalhe.Length > 0 ? " | " + detalhe : ""));
     if (!ok) falhas++;
+}
+
+if (args.Length > 0 && args[0] == "--vivo")
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine("===== INFO SISTEMA =====");
+    var info = InfoSistemaSampler.Ler();
+    Console.WriteLine($"CPU={info.NomeCpu} | Nucleos={info.NucleosFisicos} | Logicos={info.ProcessadoresLogicos} | Base={info.VelocidadeBaseGhz} GHz | L1={info.CacheL1} L2={info.CacheL2} L3={info.CacheL3}");
+    Console.WriteLine($"GPU={info.NomeGpu} | Placa={info.PlacaMae} | RAM slots={info.MemoriaSlotsUsados}/{info.MemoriaSlotsTotais} {info.MemoriaVelocidadeMts} MT/s {info.MemoriaFormato}");
+    Console.WriteLine($"Windows={info.WindowsVersao}");
+
+    Console.WriteLine("===== DESEMPENHO =====");
+    using var ds = new DesempenhoSampler();
+    for (int i = 0; i < 3; i++)
+    {
+        var d = ds.Amostrar();
+        Console.WriteLine($"CPU={d.CpuPercentual:0.0}% Vel={d.CpuVelocidadeGhz:0.00} GHz | RAM={d.MemoriaPercentual:0.0}% ({d.MemoriaEmUsoBytes / 1048576.0:0.0}/{d.MemoriaTotalBytes / 1048576.0:0.0} MB) Conf={d.MemoriaConfirmadaBytes / 1048576.0:0.0} Cache={d.MemoriaEmCacheBytes / 1048576.0:0.0} Pag={d.MemoriaReservadaPaginavel / 1048576.0:0.0} NaoPag={d.MemoriaReservadaNaoPaginavel / 1048576.0:0.0}");
+        Console.WriteLine($"GPU={d.GpuPercentual:0.0}% 3D={d.GpuMotor3d:0.0} Copy={d.GpuMotorCopy:0.0} Enc={d.GpuMotorEncode:0.0} Dec={d.GpuMotorDecode:0.0} Ded={d.GpuDedicadaBytes / 1048576.0:0} MB Comp={d.GpuCompartilhadaBytes / 1048576.0:0} MB Temp={d.GpuTemperatura:0} ({d.GpuTemTemperatura})");
+        foreach (var disco in d.Discos)
+            Console.WriteLine($"  DISCO {disco.Modelo} | {disco.Letra} | {disco.Tipo} | cap={disco.CapacidadeBytes / 1073741824.0:0} GB | ativ={disco.AtividadePercentual:0.0}% | L={disco.LeituraBytesPorSegundo / 1024:0} KB/s E={disco.EscritaBytesPorSegundo / 1024:0} KB/s | resp={disco.TempoRespostaMs:0.00} ms | sistema={disco.DiscoDoSistema}");
+        foreach (var rede in d.Redes)
+            Console.WriteLine($"  REDE {rede.Nome} | env={rede.EnvioBytesPorSegundo * 8 / 1000000:0.00} Mbps | rec={rede.RecebimentoBytesPorSegundo * 8 / 1000000:0.00} Mbps");
+        Thread.Sleep(1000);
+    }
+
+    Console.WriteLine("===== SENSORES =====");
+    using var ss = new SensorSampler();
+    for (int i = 0; i < 3; i++)
+    {
+        var s = ss.Ler();
+        Console.WriteLine($"Driver={s.DriverDisponivel} PawnIO={s.PidValido} CPU={s.TemperaturaCpu:0} ({s.CpuTemTemperatura}) GPU={s.TemperaturaGpu:0} ({s.GpuTemTemperatura}) Freq={s.FrequenciaCpuGhz:0.00} GHz PotCPU={s.PotenciaCpuW:0.0} W PotGPU={s.PotenciaGpuW:0.0} W ClockGPU={s.ClockGpuMhz:0} MHz Msg={s.Mensagem}");
+        if (i == 2)
+        {
+            foreach (var grupo in new (string, List<LeituraSensor>)[]
+            {
+                ("PROCESSADOR", s.Processador), ("PLACA MAE", s.PlacaMae), ("GPU", s.PlacaDeVideo),
+                ("ARMAZENAMENTO", s.Armazenamento), ("VENTOINHAS", s.Ventoinhas),
+            })
+            {
+                Console.WriteLine("  [" + grupo.Item1 + "]");
+                foreach (var leitura in grupo.Item2)
+                    Console.WriteLine($"    {leitura.Nome} | {leitura.Hardware} | {leitura.SubHardware} | {leitura.Valor:0.0}{leitura.Unidade} | min={leitura.Minimo:0.0} max={leitura.Maximo:0.0} | {leitura.Fonte}");
+            }
+        }
+        Thread.Sleep(1000);
+    }
+    Console.WriteLine("vivo ok");
+    return 0;
 }
 
 double cpu = Calculos.PercentualCpu(TimeSpan.TicksPerSecond * 2, 1.0, 12);
@@ -29,6 +78,16 @@ var item = new ProcessoLeitura { Pid = 4720, NomeExecutavel = "ApplicationFrameH
 Checar("busca por pid", Calculos.CorrespondeABusca(item, "4720"));
 Checar("busca por nome", Calculos.CorrespondeABusca(item, "applicationframe"));
 Checar("busca sem correspondencia", !Calculos.CorrespondeABusca(item, "zzzzinexistente"));
+
+var hist = new HistoricoSimples(4);
+hist.Adicionar(1);
+hist.Adicionar(2);
+hist.Adicionar(3);
+hist.Adicionar(4);
+hist.Adicionar(5);
+Checar("historico circular ultimo", hist.Ultimo == 5 && hist.Quantidade == 4);
+var vetor = hist.ParaVetor();
+Checar("historico circular ordem", vetor.SequenceEqual(new double[] { 2, 3, 4, 5 }), string.Join(",", vetor));
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;

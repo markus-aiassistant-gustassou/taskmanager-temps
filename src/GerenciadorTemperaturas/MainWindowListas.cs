@@ -87,10 +87,15 @@ public partial class MainWindow
         Closed += (_, _) =>
         {
             _timer?.Stop();
+            _timerPerf?.Stop();
             _sampler.Dispose();
+            _desempenhoSampler.Dispose();
+            _sensorSampler.Dispose();
         };
         AjustarPainelProcessos();
         AjustarPainelDetalhes();
+        InicializarDesempenho();
+        InicializarTemperaturas();
     }
 
     private void AoMudarPagina(Pagina pagina)
@@ -121,6 +126,23 @@ public partial class MainWindow
             return;
         }
         _timer.Stop();
+        if (pagina == Pagina.Desempenho || pagina == Pagina.Temperaturas)
+        {
+            if (_timerPerf is not null)
+            {
+                _timerPerf.Interval = TimeSpan.FromMilliseconds(1000);
+                _ = AtualizarDesempenhoAsync();
+                _timerPerf.Start();
+            }
+        }
+        else if (_timerPerf is not null)
+        {
+            _timerPerf.Stop();
+        }
+        if (pagina == Pagina.Temperaturas && _ultimaSensores is not null)
+        {
+            Dispatcher.BeginInvoke(new Action(() => AtualizarTemperaturas(_ultimaSensores)), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
         _assinaturaProc = new List<string>();
         _assinaturaDet = new List<string>();
         _linhasProcessos.Clear();

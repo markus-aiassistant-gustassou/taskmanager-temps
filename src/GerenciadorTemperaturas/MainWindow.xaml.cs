@@ -191,6 +191,31 @@ public partial class MainWindow : Window
         {
             AtualizarListas();
         }
+        if (_cartoesTemp.Count > 0)
+        {
+            foreach (var c in _cartoesTemp)
+            {
+                foreach (var sensor in c.Sensores)
+                {
+                    // Força a reavaliação das cores após a troca de tema.
+                    sensor.Valor = sensor.Valor;
+                }
+            }
+        }
+        if (_cartoes.Count > 0)
+        {
+            foreach (var c in _cartoes.Values)
+            {
+                c.Mini.CorFundo = RecursoBrush("ChartBg");
+                c.Mini.CorGrade = RecursoBrush("GridLine");
+                c.Mini.CorTexto = RecursoBrush("TextSecondary");
+                c.Mini.InvalidateVisual();
+            }
+            if (_ultimoDesempenho is not null)
+            {
+                RedesenharGraficosPerf();
+            }
+        }
     }
 
     private static bool TemaDoSistemaEscuro()
