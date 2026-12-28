@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using GerenciadorTemperaturas.Conversores;
 using GerenciadorTemperaturas.Services;
 using Microsoft.Win32;
 
@@ -113,6 +114,7 @@ public partial class MainWindow : Window
         }
         IrPara(inicial);
 
+        InicializarListas();
         Loaded += (_, _) =>
         {
             AplicarTema();
@@ -184,6 +186,11 @@ public partial class MainWindow : Window
             dicionarios.Add(recurso);
         }
         AplicarModoEscuroNaMoldura(escuro);
+        MapaCalorConverter.LimparCache();
+        if (_ultimaLeitura.Count > 0)
+        {
+            AtualizarListas();
+        }
     }
 
     private static bool TemaDoSistemaEscuro()
@@ -237,6 +244,7 @@ public partial class MainWindow : Window
         GrpInicializacao.Visibility = pagina == Pagina.Inicializacao ? Visibility.Visible : Visibility.Collapsed;
         GrpUsuarios.Visibility = pagina == Pagina.Usuarios ? Visibility.Visible : Visibility.Collapsed;
         GrpServicos.Visibility = pagina == Pagina.Servicos ? Visibility.Visible : Visibility.Collapsed;
+        AoMudarPagina(pagina);
     }
 
     private void DefinirFundoNav(Button botao, bool selecionado)
@@ -297,6 +305,7 @@ public partial class MainWindow : Window
     private void TxtBuscar_TextChanged(object sender, TextChangedEventArgs e)
     {
         LblBuscarDica.Visibility = string.IsNullOrEmpty(TxtBuscar.Text) ? Visibility.Visible : Visibility.Collapsed;
+        AtualizarListas();
     }
 
     private void BtnMinimizar_Click(object sender, RoutedEventArgs e)
@@ -343,11 +352,7 @@ public partial class MainWindow : Window
 
     private void BtnExecutarNovaTarefa_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
-            "A criação de nova tarefa entra junto com a página de processos, na fase seguinte.",
-            "Gerenciador de Tarefas",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        AbrirNovaTarefa();
     }
 
     private void CmbTema_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -384,6 +389,10 @@ public partial class MainWindow : Window
         }
         _config.VelocidadeAtualizacao = TextoSelecionado(CmbVelocidade) ?? "Normal";
         _config.Salvar();
+        if (_timer is not null && _timer.IsEnabled)
+        {
+            _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
+        }
     }
 
     private void ChkSempreVisivel_Changed(object sender, RoutedEventArgs e)

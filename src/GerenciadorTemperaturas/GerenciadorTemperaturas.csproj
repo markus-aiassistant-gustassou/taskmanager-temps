@@ -15,4 +15,8 @@
     <Product>Gerenciador de Tarefas com Temperaturas</Product>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\GerenciadorTemperaturas.Core\GerenciadorTemperaturas.Core.csproj" />
+  </ItemGroup>
+
 </Project>

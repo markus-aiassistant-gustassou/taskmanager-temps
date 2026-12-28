@@ -14,6 +14,7 @@ public sealed class ConfiguracoesApp
     public bool MostrarNomeCompletoDaConta { get; set; }
     public bool MostrarHistoricoDeTodosOsProcessos { get; set; } = true;
     public bool PerguntarAntesDoModoDeEficiencia { get; set; } = true;
+    public List<string> UltimasTarefas { get; set; } = new();
 
     public int IntervaloMs => VelocidadeAtualizacao switch
     {
