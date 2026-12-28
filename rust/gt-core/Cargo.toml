@@ -1,0 +1,12 @@
+[package]
+name = "gt-core"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Tipos, calculos e formatacao do Gerenciador de Tarefas com Temperaturas"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
