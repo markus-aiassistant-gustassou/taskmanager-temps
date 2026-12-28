@@ -1,9 +1,27 @@
+//! Ponto de entrada do aplicativo e ligacao dos callbacks da janela Slint.
+
+use std::error::Error;
+
 use slint::ComponentHandle;
 
 slint::include_modules!();
 
+// Abre a janela, liga os callbacks e executa o loop da interface.
 fn main() {
-    let ui = MainWindow::new().expect("criar janela principal");
+    if let Err(erro) = executar() {
+        eprintln!("Nao foi possivel abrir o Gerenciador de Tarefas: {erro}");
+        std::process::exit(1);
+    }
+}
+
+/// Cria a janela principal, liga os callbacks e roda o loop da interface.
+///
+/// # Errors
+///
+/// Retorna erro quando a plataforma nao consegue criar a janela ou o loop
+/// da interface termina com falha.
+fn executar() -> Result<(), Box<dyn Error>> {
+    let ui = MainWindow::new()?;
 
     let fraca = ui.as_weak();
     ui.on_pagina_mudou(move |indice| {
@@ -30,9 +48,12 @@ fn main() {
     let fraca = ui.as_weak();
     ui.on_fechar(move || {
         if let Some(ui) = fraca.upgrade() {
-            let _ = ui.hide();
+            if let Err(erro) = ui.hide() {
+                eprintln!("Nao foi possivel fechar a janela: {erro}");
+            }
         }
     });
 
-    ui.run().expect("executar a janela");
+    ui.run()?;
+    Ok(())
 }

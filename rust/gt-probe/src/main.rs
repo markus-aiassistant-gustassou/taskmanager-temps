@@ -1,3 +1,5 @@
+//! Sonda de diagnostico de sensores, sem abrir a interface.
+
 use std::path::Path;
 
 use gt_platform::hawk::Hawk;
@@ -35,11 +37,23 @@ fn main() {
                 leitura.chip, leitura.endereco, leitura.temperaturas, leitura.ventoinhas_rpm
             );
             let crus: Vec<String> = (0x00..=0x2Eu8)
-                .map(|r| format!("{:02X}={:02X}", r, sensor.ler_registrador_cru(r).unwrap_or(0xEE)))
+                .map(|r| {
+                    format!(
+                        "{:02X}={:02X}",
+                        r,
+                        sensor.ler_registrador_cru(r).unwrap_or(0xEE)
+                    )
+                })
                 .collect();
             println!("registradores base: {}", crus.join(" "));
             let indice: Vec<String> = (0x00..=0x2Eu8)
-                .map(|r| format!("{:02X}={:02X}", r, sensor.ler_registrador_indice(r).unwrap_or(0xEE)))
+                .map(|r| {
+                    format!(
+                        "{:02X}={:02X}",
+                        r,
+                        sensor.ler_registrador_indice(r).unwrap_or(0xEE)
+                    )
+                })
                 .collect();
             println!("registradores indice: {}", indice.join(" "));
             println!(
@@ -57,7 +71,10 @@ fn main() {
                     sensor.chamar_cru("ioctl_pio_inb", &[porta as i64], 1)
                 );
             }
-            println!("find_bars = {:?}", sensor.chamar_cru("ioctl_find_bars", &[], 4));
+            println!(
+                "find_bars = {:?}",
+                sensor.chamar_cru("ioctl_find_bars", &[], 4)
+            );
             println!("modo_config temps+fan = {:?}", sensor.ler_modo_config());
         }
         Err(erro) => println!("erro placa: {erro}"),
@@ -89,7 +106,13 @@ fn main() {
                 std::thread::sleep(std::time::Duration::from_secs(1));
             }
             let crus: Vec<String> = (0x00..=0x2Eu8)
-                .map(|r| format!("{:02X}={:02X}", r, sensor.ler_registrador_cru(r).unwrap_or(0xEE)))
+                .map(|r| {
+                    format!(
+                        "{:02X}={:02X}",
+                        r,
+                        sensor.ler_registrador_cru(r).unwrap_or(0xEE)
+                    )
+                })
                 .collect();
             println!("registradores hawk: {}", crus.join(" "));
             for porta in [0x2Eu16, 0x2F, 0xA40, 0xA45, 0xA46] {

@@ -72,6 +72,7 @@ impl HistoricoSimples {
 }
 
 impl Default for HistoricoSimples {
+    /// Capacidade padrao de 60 amostras.
     fn default() -> Self {
         Self::new(60)
     }
@@ -81,6 +82,7 @@ impl Default for HistoricoSimples {
 mod test {
     use super::*;
 
+    // Historico circular descarta o valor mais antigo ao encher.
     #[test]
     fn circular_descarta_mais_antigo() {
         let mut historico = HistoricoSimples::new(4);
@@ -92,6 +94,7 @@ mod test {
         assert_eq!(historico.para_vetor(), vec![2.0, 3.0, 4.0, 5.0]);
     }
 
+    // Historico vazio devolve zero em ultimo, media e maximo.
     #[test]
     fn vazio_retorna_zero() {
         let historico = HistoricoSimples::new(60);

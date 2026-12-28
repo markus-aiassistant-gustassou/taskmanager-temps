@@ -1,5 +1,6 @@
 //! Formatacao de numeros em portugues do Brasil.
 
+/// Insere ponto como separador de milhar em pt-BR.
 fn inteiro_com_milhar(valor: i64) -> String {
     let sinal = if valor < 0 { "-" } else { "" };
     let digitos = valor.unsigned_abs().to_string();
@@ -14,9 +15,14 @@ fn inteiro_com_milhar(valor: i64) -> String {
     saida
 }
 
+/// Formata com uma casa decimal e virgula em pt-BR.
 fn um_decimal(valor: f64) -> String {
     let arredondado = (valor * 10.0).round() / 10.0;
-    let sinal = if arredondado < 0.0 && arredondado != 0.0 { "-" } else { "" };
+    let sinal = if arredondado < 0.0 && arredondado != 0.0 {
+        "-"
+    } else {
+        ""
+    };
     let absoluto = arredondado.abs();
     let inteiro = absoluto.floor() as i64;
     let fracao = ((absoluto - inteiro as f64) * 10.0).round() as i64;
@@ -88,6 +94,7 @@ pub fn inteiro(valor: i64) -> String {
 mod test {
     use super::*;
 
+    // Percentual de processo sai com uma casa e sem fracao insignificante.
     #[test]
     fn percentual_um_decimal() {
         assert_eq!(percentual_processo(3.84), "3,8%");
@@ -95,12 +102,14 @@ mod test {
         assert_eq!(percentual_processo(0.0), "0%");
     }
 
+    // Percentual total arredonda para inteiro.
     #[test]
     fn percentual_total_arredonda() {
         assert_eq!(percentual_total(23.4), "23%");
         assert_eq!(percentual_total(23.6), "24%");
     }
 
+    // Memoria em MB e em K segue os padroes das paginas correspondentes.
     #[test]
     fn memoria_em_mb_e_k() {
         assert_eq!(memoria_mb(160_851_968), "153,4 MB");
@@ -109,6 +118,7 @@ mod test {
         assert_eq!(memoria_detalhes(0), "0 K");
     }
 
+    // Velocidades em Mbps e MB por segundo seguem a pagina de desempenho.
     #[test]
     fn velocidades() {
         assert_eq!(velocidade_mbps(125_000.0), "1,0 Mbps");
@@ -116,6 +126,7 @@ mod test {
         assert_eq!(velocidade_mb_s(1_258_291.2), "1,2 MB/s");
     }
 
+    // Inteiro ganha ponto de milhar em pt-BR.
     #[test]
     fn inteiro_com_milhar_pt() {
         assert_eq!(inteiro(1_234_567), "1.234.567");

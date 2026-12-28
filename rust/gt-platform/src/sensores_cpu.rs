@@ -41,6 +41,7 @@ struct AfinidadeAnterior {
 }
 
 impl AfinidadeAnterior {
+    /// Troca a afinidade para o processador logico e guarda a anterior.
     fn definir(processador_logico: u32) -> Self {
         let mascara = 1usize << processador_logico;
         // SAFETY: o handle pseudo GetCurrentThread e valido nesta thread e
@@ -51,6 +52,7 @@ impl AfinidadeAnterior {
 }
 
 impl Drop for AfinidadeAnterior {
+    /// Restaura a mascara de afinidade anterior.
     fn drop(&mut self) {
         if self.mascara != 0 {
             // SAFETY: restaura a mascara anterior devolvida pelo Windows.
@@ -90,6 +92,7 @@ impl SensorCpu {
         })
     }
 
+    /// Le um MSR no processador logico com afinidade temporaria.
     fn ler_msr(&self, processador_logico: u32, indice: i64) -> Option<u64> {
         let _afinidade = AfinidadeAnterior::definir(processador_logico);
         let saida = self.pawn.executar("ioctl_read_msr", &[indice], 1).ok()?;
@@ -117,21 +120,33 @@ impl SensorCpu {
             .ler_msr(0, MSR_PACKAGE_THERM_STATUS)
             .filter(|eax| eax & 0x8000_0000 != 0)
             .map(|eax| tj_max - ((eax & 0x007F_0000) >> 16) as f64)
-            .or_else(|| nucleos.iter().flatten().copied().fold(None::<f64>, |acc, v| Some(acc.map_or(v, |a: f64| a.max(v)))));
+            .or_else(|| {
+                nucleos
+                    .iter()
+                    .flatten()
+                    .copied()
+                    .fold(None::<f64>, |acc, v| Some(acc.map_or(v, |a: f64| a.max(v))))
+            });
 
-        let frequencia_ghz = self.ler_msr(0, MSR_PERF_STATUS).map(|valor| {
-            let eax = valor as u32;
-            let multiplicador = ((eax >> 8) & 0xFF) as f64;
-            multiplicador * REL0GIO_BASE_MHZ / 1000.0
-        }).filter(|v| *v > 0.0);
+        let frequencia_ghz = self
+            .ler_msr(0, MSR_PERF_STATUS)
+            .map(|valor| {
+                let eax = valor as u32;
+                let multiplicador = ((eax >> 8) & 0xFF) as f64;
+                multiplicador * REL0GIO_BASE_MHZ / 1000.0
+            })
+            .filter(|v| *v > 0.0);
 
-        let tensao_v = self.ler_msr(0, MSR_PERF_STATUS).map(|valor| {
-            let eax = valor as u32;
-            let vid = (eax & 0xFFFF) as f64;
-            // VID ocupa os bits baixos; o valor util aparece quando a
-            // leitura devolve tensao plausivel entre 0,3 e 2,0 volts.
-            vid * 0.000_01 + ((eax >> 14) & 1) as f64 * 0.5
-        }).filter(|v| (0.3..=2.0).contains(v));
+        let tensao_v = self
+            .ler_msr(0, MSR_PERF_STATUS)
+            .map(|valor| {
+                let eax = valor as u32;
+                let vid = (eax & 0xFFFF) as f64;
+                // VID ocupa os bits baixos; o valor util aparece quando a
+                // leitura devolve tensao plausivel entre 0,3 e 2,0 volts.
+                vid * 0.000_01 + ((eax >> 14) & 1) as f64 * 0.5
+            })
+            .filter(|v| (0.3..=2.0).contains(v));
 
         let potencia = self.ler_potencia_pacote();
 
@@ -145,6 +160,7 @@ impl SensorCpu {
         }
     }
 
+    /// Calcula a potencia do pacote pela energia acumulada do RAPL.
     fn ler_potencia_pacote(&mut self) -> Option<f64> {
         if self.multiplicador_energia == 0.0 {
             let eax = (self.ler_msr(0, MSR_RAPL_POWER_UNIT)? & 0xFFFF_FFFF) as u32;
@@ -174,6 +190,7 @@ impl SensorCpu {
 mod test {
     use super::*;
 
+    // Modulo IntelMSR embutido nao esta vazio.
     #[test]
     fn modulo_embutido_nao_esta_vazio() {
         assert!(MODULO_INTEL_MSR.len() > 1000);

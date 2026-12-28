@@ -45,6 +45,8 @@ impl SensorPlaca {
         let pawn = PawnIo::abrir()?;
         pawn.carregar_modulo(MODULO_LPC_IO)?;
         pawn.executar("ioctl_select_slot", &[0], 0)?;
+        // Descarte intencional: a busca de barras e opcional neste caminho;
+        // o endereco base e localizado pelos registradores logo abaixo.
         let _ = pawn.executar("ioctl_find_bars", &[], 0);
 
         // Entrada no modo de configuracao legado da ITE: quatro escritas
@@ -83,6 +85,9 @@ impl SensorPlaca {
     }
 
     /// Le temperaturas e tacometros ainda em modo de configuracao, para diagnostico.
+    ///
+    /// As falhas de escrita sao ignoradas de proposito neste caminho de
+    /// diagnostico; cada leitura que falha volta como 0xEE.
     pub fn ler_modo_config(&self) -> Vec<i64> {
         let mut valores = Vec::new();
         let _ = escrever_porta(&self.pawn, 0x2E, 0x87);
@@ -118,10 +123,16 @@ impl SensorPlaca {
     }
 
     /// Executa uma chamada crua do modulo, para diagnostico.
-    pub fn chamar_cru(&self, nome: &str, entrada: &[i64], saida: usize) -> Result<Vec<i64>, ErroSensor> {
+    pub fn chamar_cru(
+        &self,
+        nome: &str,
+        entrada: &[i64],
+        saida: usize,
+    ) -> Result<Vec<i64>, ErroSensor> {
         self.pawn.executar(nome, entrada, saida)
     }
 
+    /// Le registrador do ambiente pelas portas base mais 5 e 6.
     fn ler_registrador(&self, registrador: u8) -> Option<u8> {
         // No IT8688E a porta de indice fica no endereco base + 5 e a de
         // dados no base + 6, como o LibreHardwareMonitor faz.
@@ -133,11 +144,15 @@ impl SensorPlaca {
     pub fn ler(&self) -> LeituraPlaca {
         let mut temperaturas = Vec::with_capacity(6);
         for i in 0..6u8 {
-            let bruto = self.ler_registrador(REGISTRO_TEMPERATURA_BASE + i).map(|v| v as i8);
+            let bruto = self
+                .ler_registrador(REGISTRO_TEMPERATURA_BASE + i)
+                .map(|v| v as i8);
             temperaturas.push(bruto.filter(|v| *v > 0 && *v < 127).map(|v| v as f64));
         }
 
-        let modos = self.ler_registrador(REGISTRO_MODO_TACOMETRO_16).unwrap_or(0xFF);
+        let modos = self
+            .ler_registrador(REGISTRO_MODO_TACOMETRO_16)
+            .unwrap_or(0xFF);
         let mut ventoinhas = Vec::with_capacity(TACOMETROS.len());
         for (indice, (baixo_reg, alto_reg)) in TACOMETROS.iter().enumerate() {
             let desativada = match indice {
@@ -172,15 +187,19 @@ impl SensorPlaca {
     }
 }
 
+/// Escreve um byte em uma porta IO pelo modulo PawnIO.
 fn escrever_porta(pawn: &PawnIo, porta: u16, valor: u8) -> Result<(), ErroSensor> {
-    pawn.executar("ioctl_pio_outb", &[porta as i64, valor as i64], 0).map(|_| ())
+    pawn.executar("ioctl_pio_outb", &[porta as i64, valor as i64], 0)
+        .map(|_| ())
 }
 
+/// Le um byte de uma porta IO pelo modulo PawnIO.
 fn ler_porta(pawn: &PawnIo, porta: u16) -> Option<u8> {
     let saida = pawn.executar("ioctl_pio_inb", &[porta as i64], 1).ok()?;
     saida.first().map(|v| *v as u8)
 }
 
+/// Le um registrador SuperIO em modo de configuracao.
 fn ler_superio(pawn: &PawnIo, registrador: u8) -> Result<u8, ErroSensor> {
     let saida = pawn.executar("ioctl_superio_inb", &[registrador as i64], 1)?;
     Ok(saida.first().copied().unwrap_or(0) as u8)
@@ -190,6 +209,7 @@ fn ler_superio(pawn: &PawnIo, registrador: u8) -> Result<u8, ErroSensor> {
 mod test {
     use super::*;
 
+    // Modulo LpcIO embutido nao esta vazio.
     #[test]
     fn modulo_embutido_nao_esta_vazio() {
         assert!(MODULO_LPC_IO.len() > 1000);

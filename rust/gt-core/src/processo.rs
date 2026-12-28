@@ -66,9 +66,17 @@ impl ProcessoLeitura {
         if termo.is_empty() {
             return true;
         }
-        self.nome_amigavel.to_lowercase().contains(&termo.to_lowercase())
-            || self.nome_executavel.to_lowercase().contains(&termo.to_lowercase())
-            || self.descricao.to_lowercase().contains(&termo.to_lowercase())
+        self.nome_amigavel
+            .to_lowercase()
+            .contains(&termo.to_lowercase())
+            || self
+                .nome_executavel
+                .to_lowercase()
+                .contains(&termo.to_lowercase())
+            || self
+                .descricao
+                .to_lowercase()
+                .contains(&termo.to_lowercase())
             || self.editor.to_lowercase().contains(&termo.to_lowercase())
             || self.pid.to_string() == termo
     }
@@ -113,6 +121,7 @@ pub struct TotaisSistema {
 mod test {
     use super::*;
 
+    // Busca encontra por PID e por trecho do nome, sem achar texto ausente.
     #[test]
     fn busca_por_pid_e_nome() {
         let item = ProcessoLeitura {

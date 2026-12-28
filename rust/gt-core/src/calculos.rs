@@ -66,32 +66,45 @@ pub fn nome_do_grupo(
 mod test {
     use super::*;
 
+    // CPU de dois nucleos em doze logicos fica perto de 16,67 por cento.
     #[test]
     fn cpu_dois_nucleos_em_doze() {
         let valor = percentual_cpu(20_000_000, 1.0, 12);
         assert!((valor - 16.6667).abs() < 0.01, "{valor}");
     }
 
+    // Sem tempo decorrido ou sem ticks, o percentual de CPU e zero.
     #[test]
     fn cpu_zero_sem_decorrido() {
         assert_eq!(percentual_cpu(1_000_000, 0.0, 12), 0.0);
         assert_eq!(percentual_cpu(0, 1.0, 12), 0.0);
     }
 
+    // Grupo do svchost usa o nome do primeiro servico associado.
     #[test]
     fn grupo_svchost_usa_servico() {
         assert_eq!(
-            nome_do_grupo(1234, "svchost.exe", "Host Process", Some("Serviço de Teste")),
+            nome_do_grupo(
+                1234,
+                "svchost.exe",
+                "Host Process",
+                Some("Serviço de Teste")
+            ),
             "Host de Serviço: Serviço de Teste"
         );
     }
 
+    // PIDs 0 e 4 viram NT Kernel e System.
     #[test]
     fn grupo_sistema_pids_especiais() {
-        assert_eq!(nome_do_grupo(4, "ntoskrnl.exe", "System", None), "NT Kernel & System");
+        assert_eq!(
+            nome_do_grupo(4, "ntoskrnl.exe", "System", None),
+            "NT Kernel & System"
+        );
         assert_eq!(nome_do_grupo(0, "", "", None), "NT Kernel & System");
     }
 
+    // Nome amigavel do processo tem prioridade sobre o executavel.
     #[test]
     fn grupo_amigavel_tem_prioridade() {
         assert_eq!(
@@ -100,6 +113,7 @@ mod test {
         );
     }
 
+    // Fracao do mapa de calor reforca valores do meio da faixa.
     #[test]
     fn mapa_de_calor_reforca_meio() {
         assert_eq!(fracao_mapa_de_calor(0.0, 100.0), 0.0);

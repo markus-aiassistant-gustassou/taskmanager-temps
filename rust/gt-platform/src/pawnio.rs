@@ -61,6 +61,7 @@ pub enum ErroSensor {
     },
 }
 
+/// Le o ultimo erro do Windows na thread atual.
 fn ultimo_erro_windows() -> i32 {
     unsafe extern "system" {
         fn GetLastError() -> u32;
@@ -69,6 +70,7 @@ fn ultimo_erro_windows() -> i32 {
     unsafe { GetLastError() as i32 }
 }
 
+/// Converte um texto para UTF-16 terminado em zero.
 fn para_wide(texto: &str) -> Vec<u16> {
     texto.encode_utf16().chain(std::iter::once(0)).collect()
 }
@@ -136,7 +138,12 @@ impl PawnIo {
     /// # Errors
     ///
     /// Retorna erro quando a chamada nao completa.
-    pub fn executar(&self, nome: &str, entrada: &[i64], saida_len: usize) -> Result<Vec<i64>, ErroSensor> {
+    pub fn executar(
+        &self,
+        nome: &str,
+        entrada: &[i64],
+        saida_len: usize,
+    ) -> Result<Vec<i64>, ErroSensor> {
         let mut buffer_entrada = vec![0u8; NOME_FUNCAO_BYTES + entrada.len() * 8];
         let nome_bytes = nome.as_bytes();
         let copia = nome_bytes.len().min(NOME_FUNCAO_BYTES - 1);
@@ -185,6 +192,7 @@ impl PawnIo {
 }
 
 impl Drop for PawnIo {
+    /// Fecha o handle do PawnIO uma unica vez.
     fn drop(&mut self) {
         if !self.handle.is_null() && self.handle as isize != -1 {
             // SAFETY: o handle foi aberto por CreateFileW neste objeto e

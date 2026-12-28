@@ -7,6 +7,7 @@
 
 use crate::hawk::{ErroHawk, Hawk};
 
+/// Monta um codigo de controle IOCTL no formato CTL_CODE.
 const fn codigo_controle(tipo: u32, funcao: u32, metodo: u32, acesso: u32) -> u32 {
     (tipo << 16) | (acesso << 14) | (funcao << 2) | metodo
 }
@@ -14,7 +15,8 @@ const fn codigo_controle(tipo: u32, funcao: u32, metodo: u32, acesso: u32) -> u3
 const TIPO_DISPOSITIVO: u32 = 0x8000;
 const BASE_CHIP_PLACA: u32 = 0x880;
 const IOCTL_DETECTAR_CHIPS: u32 = codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA, 0, 1);
-const IOCTL_IDENTIFICAR_CHIPS: u32 = codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA + 0x01, 0, 1);
+const IOCTL_IDENTIFICAR_CHIPS: u32 =
+    codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA + 0x01, 0, 1);
 const IOCTL_CONFIG_LER: u32 = codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA + 0x03, 0, 1);
 const IOCTL_TRANSPORTE: u32 = codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA + 0x05, 0, 1);
 const IOCTL_REGISTRADOR: u32 = codigo_controle(TIPO_DISPOSITIVO, BASE_CHIP_PLACA + 0x02, 0, 3);
@@ -315,6 +317,7 @@ impl Hawk {
 mod test {
     use super::*;
 
+    // Tamanhos dos pacotes de chip batem com o protocolo.
     #[test]
     fn tamanhos_batem_com_o_protocolo() {
         assert_eq!(std::mem::size_of::<PacoteConfigLeitura>(), 20);
@@ -323,6 +326,7 @@ mod test {
         assert_eq!(std::mem::size_of::<PacoteRegistro>(), 24);
     }
 
+    // Codigos de controle de chip batem com as constantes do DriverAPI.
     #[test]
     fn codigos_batem_com_as_constantes() {
         assert_eq!(IOCTL_DETECTAR_CHIPS, 0x8000_6200);

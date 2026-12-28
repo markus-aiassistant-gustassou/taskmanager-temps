@@ -55,10 +55,17 @@ impl SensorPlacaHawk {
         let inicializacao = hawk.inicializar()?;
         let _guarda = Hawk::travar_isa_bus()?;
 
-        let id_alto = hawk.ler_configuracao(PORTA_INDICE_CONFIG, MODO_ITE_LEGADO, REGISTRO_ID_ALTO, None)?;
-        let id_baixo = hawk.ler_configuracao(PORTA_INDICE_CONFIG, MODO_ITE_LEGADO, REGISTRO_ID_BAIXO, None)?;
+        let id_alto =
+            hawk.ler_configuracao(PORTA_INDICE_CONFIG, MODO_ITE_LEGADO, REGISTRO_ID_ALTO, None)?;
+        let id_baixo = hawk.ler_configuracao(
+            PORTA_INDICE_CONFIG,
+            MODO_ITE_LEGADO,
+            REGISTRO_ID_BAIXO,
+            None,
+        )?;
         let id = ((u16::from(id_alto)) << 8) | u16::from(id_baixo);
-        let revisao = hawk.ler_configuracao(PORTA_INDICE_CONFIG, MODO_ITE_LEGADO, REGISTRO_REVISAO, None)?;
+        let revisao =
+            hawk.ler_configuracao(PORTA_INDICE_CONFIG, MODO_ITE_LEGADO, REGISTRO_REVISAO, None)?;
         let base_alto = hawk.ler_configuracao(
             PORTA_INDICE_CONFIG,
             MODO_ITE_LEGADO,
@@ -131,7 +138,9 @@ impl SensorPlacaHawk {
 
     /// Le um registrador cru do endereco base, para diagnostico.
     pub fn ler_registrador_cru(&self, registrador: u8) -> Option<u8> {
-        self.hawk.ler_registrador_chip(self.handle_chip, registrador).ok()
+        self.hawk
+            .ler_registrador_chip(self.handle_chip, registrador)
+            .ok()
     }
 
     /// Le o instante atual de temperaturas e ventoinhas.

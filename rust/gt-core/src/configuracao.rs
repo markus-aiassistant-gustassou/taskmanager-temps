@@ -52,6 +52,7 @@ pub struct Configuracao {
 }
 
 impl Default for Configuracao {
+    /// Padroes iguais aos da versao anterior.
     fn default() -> Self {
         Self {
             tema: "Sistema".to_string(),
@@ -83,7 +84,8 @@ impl Configuracao {
         let base = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir);
-        base.join("GerenciadorTemperaturas").join("configuracoes.json")
+        base.join("GerenciadorTemperaturas")
+            .join("configuracoes.json")
     }
 
     /// Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe.
@@ -136,6 +138,7 @@ impl Configuracao {
 mod test {
     use super::*;
 
+    // Padroes batem com a versao anterior e intervalo normal e 1000 ms.
     #[test]
     fn padroes_da_versao_anterior() {
         let cfg = Configuracao::default();
@@ -144,6 +147,7 @@ mod test {
         assert_eq!(cfg.intervalo_ms(), 1_000);
     }
 
+    // Velocidade rapida da 500 ms e lenta da 2000 ms.
     #[test]
     fn velocidade_rapida_e_lenta() {
         let mut cfg = Configuracao {
@@ -155,13 +159,11 @@ mod test {
         assert_eq!(cfg.intervalo_ms(), 2_000);
     }
 
+    // Configuracao salva e relida do disco mantendo tema e ultimas tarefas.
     #[test]
     fn ida_e_volta_em_temporario() {
         let mut caminho = std::env::temp_dir();
-        caminho.push(format!(
-            "gt-config-teste-{}.json",
-            std::process::id()
-        ));
+        caminho.push(format!("gt-config-teste-{}.json", std::process::id()));
         let cfg = Configuracao {
             tema: "Escuro".to_string(),
             ultimas_tarefas: vec!["notepad.exe".to_string()],
