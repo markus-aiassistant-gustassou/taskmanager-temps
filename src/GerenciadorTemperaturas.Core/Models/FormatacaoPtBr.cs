@@ -71,4 +71,31 @@ public static class FormatacaoPtBr
     {
         return valor.ToString("#,0", Pt);
     }
+
+    public static string TempoCpu(double segundos)
+    {
+        if (segundos <= 0)
+        {
+            return "0:00:00";
+        }
+        long inteiro = segundos < 1 ? 1 : (long)segundos;
+        long horas = inteiro / 3600;
+        long minutos = inteiro / 60 % 60;
+        long resto = inteiro % 60;
+        return FormattableString.Invariant($"{horas}:{minutos:00}:{resto:00}");
+    }
+
+    public static string UsoMB(ulong bytes)
+    {
+        if (bytes == 0)
+        {
+            return "0 MB";
+        }
+        double mb = bytes / 1048576.0;
+        if (mb < 1024)
+        {
+            return mb.ToString("0.0", Pt) + " MB";
+        }
+        return mb.ToString("#,0.0", Pt) + " MB";
+    }
 }

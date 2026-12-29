@@ -148,3 +148,48 @@ public sealed class UsuarioLinha : INotifyPropertyChanged
 
     public string RedeTexto => Core.Models.FormatacaoPtBr.VelocidadeMbps(_rede);
 }
+
+public sealed class HistoricoLinha : INotifyPropertyChanged
+{
+    private string _nomeExibicao = "";
+    private double _cpuSegundos;
+    private ulong _bytesRede;
+    private ulong _bytesNotificacoes;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Avisar([CallerMemberName] string? nome = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nome));
+
+    public string Chave { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public GerenciadorTemperaturas.Core.Sampling.TipoAplicativoHistorico Tipo { get; set; }
+    public string CaminhoImagem { get; set; } = "";
+
+    public string NomeExibicao
+    {
+        get => _nomeExibicao;
+        set { if (_nomeExibicao != value) { _nomeExibicao = value; Avisar(); } }
+    }
+
+    public double CpuSegundos
+    {
+        get => _cpuSegundos;
+        set { if (Math.Abs(_cpuSegundos - value) > 0.001) { _cpuSegundos = value; Avisar(); Avisar(nameof(CpuTexto)); } }
+    }
+
+    public string CpuTexto => Core.Models.FormatacaoPtBr.TempoCpu(_cpuSegundos);
+
+    public ulong BytesRede
+    {
+        get => _bytesRede;
+        set { if (_bytesRede != value) { _bytesRede = value; Avisar(); Avisar(nameof(RedeTexto)); } }
+    }
+
+    public string RedeTexto => Core.Models.FormatacaoPtBr.UsoMB(_bytesRede);
+
+    public ulong BytesNotificacoes
+    {
+        get => _bytesNotificacoes;
+        set { if (_bytesNotificacoes != value) { _bytesNotificacoes = value; Avisar(); Avisar(nameof(NotificacoesTexto)); } }
+    }
+
+    public string NotificacoesTexto => Core.Models.FormatacaoPtBr.UsoMB(_bytesNotificacoes);
+}

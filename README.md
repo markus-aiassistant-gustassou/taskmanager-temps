@@ -13,7 +13,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Serviços**: lista com PID, descrição, status e grupo; iniciar, parar, reiniciar e abrir Serviços.
 - **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções.
 
-O **Histórico de aplicativos** ainda está como página informativa: o Windows guarda esses dados no banco SRUM, sem interface pública estável.
+- **Histórico de aplicativos**: uso dos últimos 30 dias por aplicativo (tempo de CPU, rede e notificações), lido do banco SRUM do Windows pela `srumapi.dll`, a mesma fonte do Gerenciador de Tarefas. Mostra o usuário atual e as contas de sistema quando o programa roda como administrador; a opção "Mostrar histórico de todos os processos" nas Configurações alterna entre todos os aplicativos e somente pacotes, como no original. A leitura depende do serviço de Política de Diagnóstico (DPS) do Windows estar em execução; sem ele, a página mostra um aviso e o restante do programa continua funcionando.
 
 ## Requisitos
 

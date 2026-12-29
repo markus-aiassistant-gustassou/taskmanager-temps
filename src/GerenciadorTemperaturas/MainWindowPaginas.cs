@@ -16,6 +16,13 @@ public partial class MainWindow
     private readonly ObservableCollection<InicioLinha> _linhasInicio = new();
     private readonly ObservableCollection<ServicoLinha> _linhasServicos = new();
     private readonly ObservableCollection<UsuarioLinha> _linhasUsuarios = new();
+    private readonly ObservableCollection<HistoricoLinha> _linhasHistorico = new();
+    private List<ItemHistoricoAplicativo> _itensHistorico = new();
+    private HistoricoAplicativosLeitura? _historicoLeitura;
+    private string? _historicoErro;
+    private bool _historicoCarregando;
+    private int _historicoVersao;
+    private DateTime? _historicoUltimaTentativa;
     private DispatcherTimer? _timerPaginas;
     private bool _carregandoPaginas;
 
@@ -24,6 +31,7 @@ public partial class MainWindow
         LstInicio.ItemsSource = _linhasInicio;
         LstServicos.ItemsSource = _linhasServicos;
         LstUsuarios.ItemsSource = _linhasUsuarios;
+        LstHistorico.ItemsSource = _linhasHistorico;
         _timerPaginas = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timerPaginas.Tick += async (_, _) => await AtualizarPaginaAsync(_paginaAtual);
     }
@@ -57,6 +65,10 @@ public partial class MainWindow
             {
                 var sessoes = await Task.Run(PaginasSampler.LerSessoes);
                 Dispatcher.Invoke(() => PreencherUsuarios(sessoes));
+            }
+            if (pagina == Pagina.Historico)
+            {
+                await CarregarHistoricoAsync(forcar: false);
             }
         }
         catch { }
@@ -134,6 +146,148 @@ public partial class MainWindow
                 Disco = doSessao.Sum(p => p.DiscoBytesPorSegundo),
                 Rede = doSessao.Sum(p => p.RedeBytesPorSegundo),
             });
+        }
+    }
+
+    private async Task CarregarHistoricoAsync(bool forcar)
+    {
+        if (_historicoCarregando)
+        {
+            return;
+        }
+        if (!forcar && _historicoUltimaTentativa.HasValue
+            && DateTime.Now - _historicoUltimaTentativa.Value < TimeSpan.FromMinutes(5))
+        {
+            return;
+        }
+        _historicoCarregando = true;
+        _historicoUltimaTentativa = DateTime.Now;
+        int versao = ++_historicoVersao;
+        if (_linhasHistorico.Count == 0)
+        {
+            TxtHistoricoEstado.Text = "Lendo o histórico de aplicativos...";
+            TxtHistoricoEstado.Visibility = Visibility.Visible;
+        }
+        try
+        {
+            var leitura = await Task.Run(() => HistoricoSampler.Ler());
+            if (versao != _historicoVersao)
+            {
+                return;
+            }
+            _historicoLeitura = leitura;
+            _historicoErro = null;
+            _itensHistorico = leitura.Itens;
+            AplicarFiltroHistorico();
+        }
+        catch (HistoricoIndisponivelException ex)
+        {
+            if (versao != _historicoVersao)
+            {
+                return;
+            }
+            _historicoLeitura = null;
+            _historicoErro = ex.Message;
+            _itensHistorico = new List<ItemHistoricoAplicativo>();
+            AplicarFiltroHistorico();
+        }
+        catch (Exception ex)
+        {
+            if (versao != _historicoVersao)
+            {
+                return;
+            }
+            _historicoLeitura = null;
+            _historicoErro = ex.Message;
+            _itensHistorico = new List<ItemHistoricoAplicativo>();
+            AplicarFiltroHistorico();
+        }
+        finally
+        {
+            _historicoCarregando = false;
+        }
+    }
+
+    private void AplicarFiltroHistorico()
+    {
+        if (LstHistorico is null || TxtHistoricoEstado is null)
+        {
+            return;
+        }
+        string filtro = TxtBuscar?.Text ?? "";
+        bool todos = _config.MostrarHistoricoDeTodosOsProcessos;
+        var filtrados = _itensHistorico
+            .Where(i => todos || i.Tipo == TipoAplicativoHistorico.Pacote)
+            .Where(i => HistoricoSampler.CorrespondeABusca(i.NomeExibicao, filtro)
+                || HistoricoSampler.CorrespondeABusca(i.Nome, filtro))
+            .OrderBy(i => i.NomeExibicao, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        var existentes = _linhasHistorico.ToDictionary(l => l.Chave, StringComparer.Ordinal);
+        var novas = new List<HistoricoLinha>();
+        foreach (var item in filtrados)
+        {
+            if (!existentes.TryGetValue(item.Chave, out var linha))
+            {
+                linha = new HistoricoLinha { Chave = item.Chave };
+            }
+            linha.Nome = item.Nome;
+            linha.NomeExibicao = item.NomeExibicao;
+            linha.Tipo = item.Tipo;
+            linha.CaminhoImagem = item.CaminhoImagem;
+            linha.CpuSegundos = item.CpuSegundos;
+            linha.BytesRede = item.BytesRede;
+            linha.BytesNotificacoes = item.BytesNotificacoes;
+            novas.Add(linha);
+        }
+        if (novas.Count != _linhasHistorico.Count || novas.Zip(_linhasHistorico).Any(p => p.First.Chave != p.Second.Chave))
+        {
+            _linhasHistorico.Clear();
+            foreach (var l in novas)
+            {
+                _linhasHistorico.Add(l);
+            }
+        }
+
+        bool temLinhas = _linhasHistorico.Count > 0;
+        LstHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
+        BordaCabecalhoHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
+        TxtHistoricoEstado.Visibility = temLinhas ? Visibility.Collapsed : Visibility.Visible;
+        if (temLinhas)
+        {
+            TxtHistoricoEstado.Text = "";
+            if (_historicoLeitura is not null)
+            {
+                string desde = _historicoLeitura.DesdeUtc.ToLocalTime().ToString("dd/MM/yyyy");
+                string agora = DateTime.Now.ToString("HH:mm:ss");
+                TxtHistoricoResumo.Text = $"Uso dos últimos 30 dias, desde {desde} · atualizado às {agora}"
+                    + (_historicoLeitura.IncluiContasSistema ? "" : " · somente a sua conta");
+            }
+            else
+            {
+                TxtHistoricoResumo.Text = "";
+            }
+            return;
+        }
+
+        TxtHistoricoResumo.Text = "";
+        if (_historicoErro is not null)
+        {
+            TxtHistoricoEstado.Text = $"Não foi possível ler o histórico de aplicativos: {_historicoErro}. Verifique se o serviço de Política de Diagnóstico (DPS) do Windows está em execução.";
+        }
+        else if (_itensHistorico.Count == 0)
+        {
+            TxtHistoricoEstado.Text = _historicoLeitura is null
+                ? "Lendo o histórico de aplicativos..."
+                : "Nenhum uso de aplicativos foi registrado nos últimos 30 dias.";
+        }
+        else if (!string.IsNullOrWhiteSpace(filtro))
+        {
+            TxtHistoricoEstado.Text = "Nenhum aplicativo encontrado para a pesquisa.";
+        }
+        else
+        {
+            TxtHistoricoEstado.Text = "Nenhum pacote foi registrado nos últimos 30 dias.";
         }
     }
 

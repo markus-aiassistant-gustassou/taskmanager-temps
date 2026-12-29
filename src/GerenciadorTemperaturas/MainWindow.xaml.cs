@@ -342,6 +342,7 @@ public partial class MainWindow : Window
     {
         LblBuscarDica.Visibility = string.IsNullOrEmpty(TxtBuscar.Text) ? Visibility.Visible : Visibility.Collapsed;
         AtualizarListas();
+        AplicarFiltroHistorico();
     }
 
     private void BtnMinimizar_Click(object sender, RoutedEventArgs e)
@@ -454,5 +455,6 @@ public partial class MainWindow : Window
         _config.MostrarHistoricoDeTodosOsProcessos = ChkHistoricoTodos.IsChecked == true;
         _config.PerguntarAntesDoModoDeEficiencia = ChkPerguntarEficiencia.IsChecked == true;
         _config.Salvar();
+        AplicarFiltroHistorico();
     }
 }

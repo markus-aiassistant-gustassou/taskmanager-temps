@@ -91,7 +91,8 @@ observado. Nao contem codigo nem recursos extraidos do programa da Microsoft.
 ## Paginas restantes
 
 1. Historico de aplicativos: colunas Nome, Tempo de CPU, Rede e
-   Notificacoes. Dados do banco SRUM. Fica fora da primeira versao.
+   Notificacoes. Dados do banco SRUM, desde a versao 0.5.0 lidos pela
+   srumapi.dll, com validacao defensiva de memoria por ser API interna.
 2. Aplicativos de inicializacao: colunas Nome, Fornecedor, Status e
    Impacto na inicializacao. Texto no canto superior direito com a ultima
    hora do BIOS em segundos. Botoes Habilitar, Desabilitar e Propriedades.
@@ -126,5 +127,6 @@ observado. Nao contem codigo nem recursos extraidos do programa da Microsoft.
    de aplicativos, com icone proprio de termometro.
 2. Temperatura do processador no cartao e no rodape da pagina de CPU em
    Desempenho, porque o original so mostra a da GPU.
-3. Historico de aplicativos fora da primeira versao pela ausencia de API
-   publica estavel para o banco SRUM.
+3. Historico de aplicativos, desde a versao 0.5.0, lido do SRUM pela
+   srumapi.dll do Windows, com validacao defensiva de memoria e contagens
+   por ser API interna sem interface publica estavel.

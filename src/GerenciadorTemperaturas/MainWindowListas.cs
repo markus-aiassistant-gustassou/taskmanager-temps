@@ -146,6 +146,11 @@ public partial class MainWindow
             _ = AtualizarPaginaAsync(pagina);
             _timerPaginas?.Start();
         }
+        else if (pagina == Pagina.Historico)
+        {
+            _ = CarregarHistoricoAsync(forcar: true);
+            _timerPaginas?.Start();
+        }
         else
         {
             _timerPaginas?.Stop();
