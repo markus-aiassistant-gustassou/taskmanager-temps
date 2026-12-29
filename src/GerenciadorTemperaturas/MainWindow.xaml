@@ -442,7 +442,7 @@
       </StackPanel>
       <Border Grid.Column="1" Width="480" MaxWidth="480" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
               Background="{DynamicResource SearchBg}" BorderBrush="{DynamicResource SearchBorder}"
-              BorderThickness="1" CornerRadius="4">
+              BorderThickness="1" CornerRadius="4" WindowChrome.IsHitTestVisibleInChrome="True">
         <Grid Margin="10,0,10,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -450,15 +450,16 @@
           </Grid.ColumnDefinitions>
           <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
                      Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
-          <TextBox x:Name="TxtBuscar" Grid.Column="1" Style="{StaticResource SearchBox}" TextChanged="TxtBuscar_TextChanged" />
+          <TextBox x:Name="TxtBuscar" Grid.Column="1" Style="{StaticResource SearchBox}" TextChanged="TxtBuscar_TextChanged"
+                   WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Pesquisar" />
           <TextBlock x:Name="LblBuscarDica" Grid.Column="1" Text="Digite um nome, editor ou PID para pesquisar"
                      FontSize="14" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" IsHitTestVisible="False" />
         </Grid>
       </Border>
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-        <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="BtnMinimizar_Click" ToolTip="Minimizar" />
-        <Button x:Name="BtnMaximizar" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="BtnMaximizar_Click" ToolTip="Maximizar" />
-        <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" Click="BtnFechar_Click" ToolTip="Fechar" />
+        <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="BtnMinimizar_Click" ToolTip="Minimizar" WindowChrome.IsHitTestVisibleInChrome="True" />
+        <Button x:Name="BtnMaximizar" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="BtnMaximizar_Click" ToolTip="Maximizar" WindowChrome.IsHitTestVisibleInChrome="True" />
+        <Button Style="{StaticResource CloseCaptionButton}" Content="&#xE8BB;" Click="BtnFechar_Click" ToolTip="Fechar" WindowChrome.IsHitTestVisibleInChrome="True" />
       </StackPanel>
     </Grid>
 
