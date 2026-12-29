@@ -4,3 +4,4 @@ publicacao/
 *.user
 .vs/
 *.log
+tools/PawnIO_setup.exe

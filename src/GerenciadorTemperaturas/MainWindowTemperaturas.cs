@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using GerenciadorTemperaturas.Core.Models;
+using GerenciadorTemperaturas.Core.Sampling;
+using GerenciadorTemperaturas.Services;
 using GerenciadorTemperaturas.ViewModels;
 
 namespace GerenciadorTemperaturas;
@@ -11,6 +13,8 @@ public partial class MainWindow
 {
     private readonly ObservableCollection<CartaoTemperatura> _cartoesTemp = new();
     private CartaoTemperatura? _cardCpu, _cardGpu, _cardPlaca, _cardArmazenamento;
+    private bool _pawnIoPerguntado;
+    private bool _instalandoPawnIo;
 
     private void InicializarTemperaturas()
     {
@@ -42,11 +46,17 @@ public partial class MainWindow
         AtualizarCartaoArmazenamento(s, pt);
 
         bool driverAusente = !s.PawnIoInstalado;
+        bool precisaInstalar = SensorSampler.PrecisaInstalarPawnIo(s.PawnIoInstalado, s.VersaoPawnIo);
         bool leituraFalhou = s.PawnIoInstalado && !s.CpuTemTemperatura;
-        TempAvisoDriver.Visibility = driverAusente || leituraFalhou ? Visibility.Visible : Visibility.Collapsed;
+        TempAvisoDriver.Visibility = precisaInstalar || leituraFalhou ? Visibility.Visible : Visibility.Collapsed;
+        BtnInstalarPawnIo.Visibility = precisaInstalar ? Visibility.Visible : Visibility.Collapsed;
         if (driverAusente)
         {
-            TempAvisoTexto.Text = "Para ver processador e placa mãe, instale o driver PawnIO (winget install namazso.PawnIO) e abra como administrador.";
+            TempAvisoTexto.Text = "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.";
+        }
+        else if (precisaInstalar)
+        {
+            TempAvisoTexto.Text = "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.";
         }
         else if (leituraFalhou)
         {
@@ -59,6 +69,55 @@ public partial class MainWindow
         TempResumoPrincipal.Text = $"Processador {cpuTxt}   ·   GPU {gpuTxt}   ·   {_infoSistema?.NomeCpu ?? ""}";
         string estadoLeitura = s.CpuTemTemperatura ? "Leitura ao vivo" : driverAusente ? "Leitura parcial (driver ausente)" : "Leitura parcial";
         TempResumoDetalhe.Text = estadoLeitura + $"  ·   atualizado às {agora}  ·  mínimo e máximo desde a abertura do aplicativo";
+        VerificarPromptPawnIo(s);
+    }
+
+    private void VerificarPromptPawnIo(SensoresLeitura s)
+    {
+        if (_pawnIoPerguntado || _instalandoPawnIo) return;
+        if (!SensorSampler.PrecisaInstalarPawnIo(s.PawnIoInstalado, s.VersaoPawnIo)) return;
+        _pawnIoPerguntado = true;
+        string texto = s.PawnIoInstalado
+            ? "O driver PawnIO está desatualizado. Quer atualizar agora para ler a temperatura do processador?"
+            : "O driver PawnIO não está instalado. Ele é o componente que permite ler a temperatura do processador. Quer instalar agora?";
+        if (MessageBox.Show(this, texto, "PawnIO", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        {
+            _ = InstalarPawnIoAsync();
+        }
+    }
+
+    private void BtnInstalarPawnIo_Click(object sender, RoutedEventArgs e)
+    {
+        _ = InstalarPawnIoAsync();
+    }
+
+    private async Task InstalarPawnIoAsync()
+    {
+        if (_instalandoPawnIo) return;
+        _instalandoPawnIo = true;
+        try
+        {
+            int codigo = await Task.Run(() => PawnIoInstalador.Instalar());
+            var leitura = await Task.Run(() =>
+            {
+                _sensorSampler.Recarregar();
+                return _sensorSampler.Ler();
+            });
+            _ultimaSensores = leitura;
+            if (_paginaAtual == Pagina.Temperaturas) AtualizarTemperaturas(leitura);
+            if (codigo != 0 && !leitura.PawnIoInstalado)
+            {
+                MessageBox.Show(this, "A instalação do PawnIO não terminou como esperado. Tente de novo pelo botão Instalar PawnIO ou pelo winget install namazso.PawnIO.", "PawnIO", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "PawnIO", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _instalandoPawnIo = false;
+        }
     }
 
     private static LeituraSensor? Achar(List<LeituraSensor> lista, Func<LeituraSensor, bool> filtro)

@@ -97,6 +97,9 @@ Checar("dts tjmax dos bits 23:16", DtsIntel.TjMaxDoMsr(100UL << 16) == 100);
 Checar("dts temperatura tjmax menos delta", DtsIntel.TemperaturaDe(100, 0x8000_0000UL | (48UL << 16)) == 52);
 Checar("dts invalido sem bit de validade", DtsIntel.TemperaturaDe(100, 48UL << 16) is null);
 Checar("dts tjmax zero invalido", DtsIntel.TjMaxDoMsr(0) is null);
+Checar("pawnio ausente precisa instalar", SensorSampler.PrecisaInstalarPawnIo(false, ""));
+Checar("pawnio antigo precisa instalar", SensorSampler.PrecisaInstalarPawnIo(true, "1.9.0.0"));
+Checar("pawnio atual nao precisa instalar", !SensorSampler.PrecisaInstalarPawnIo(true, "2.2.0.0"));
 
 var hist = new HistoricoSimples(4);
 hist.Adicionar(1);

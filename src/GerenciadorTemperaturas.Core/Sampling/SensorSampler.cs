@@ -109,6 +109,27 @@ public sealed class SensorSampler : IDisposable
         return false;
     }
 
+    /// <summary>True quando o PawnIO está ausente ou abaixo da versão 2.0.</summary>
+    public static bool PrecisaInstalarPawnIo(bool instalado, string versao)
+    {
+        if (!instalado) return true;
+        return Version.TryParse(versao, out var v) && v < new Version(2, 0, 0, 0);
+    }
+
+    /// <summary>Fecha computador e reserva DTS; a próxima leitura reabre tudo.</summary>
+    public void Recarregar()
+    {
+        lock (_cadeado)
+        {
+            try { _dts?.Dispose(); } catch { }
+            _dts = null;
+            try { _computador?.Close(); } catch { }
+            _computador = null;
+            _aberto = false;
+            _mensagemErro = "";
+        }
+    }
+
     private static void DetectarPawnIo(SensoresLeitura leitura)
     {
         try

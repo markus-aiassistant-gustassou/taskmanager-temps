@@ -19,7 +19,7 @@ O **Histórico de aplicativos** ainda está como página informativa: o Windows 
 
 - Windows 11 x64.
 - Administrador para abrir (manifesto exige elevação; o driver de sensores exige para ler processador e placa mãe).
-- Para temperatura do processador e da placa mãe: driver PawnIO, instalado à parte com `winget install namazso.PawnIO`. Sem o driver, GPU e discos continuam funcionando; processador e placa mãe aparecem como indisponíveis.
+- Para temperatura do processador e da placa mãe: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Sem o driver, GPU e discos continuam funcionando; processador e placa mãe aparecem como indisponíveis.
 
 ## Onde ficam os dados
 
@@ -40,6 +40,14 @@ Pacote para outra máquina (exige o .NET 10 Desktop Runtime na máquina, ou use 
 ```
 dotnet publish src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publicacao
 ```
+
+Para embutir o instalador oficial do PawnIO na build de release (como faz o LibreHardwareMonitor), baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`), confira o hash e publique passando o caminho:
+
+```
+dotnet publish src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PawnIoSetupPath=C:\caminho\PawnIO_setup.exe -o publicacao
+```
+
+O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup). Sem a propriedade, a compilação sai sem o recurso embutido e o programa orienta instalar pelo winget.
 
 ## Estrutura
 

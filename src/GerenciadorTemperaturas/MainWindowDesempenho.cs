@@ -347,6 +347,7 @@ public partial class MainWindow
 
         AtualizarCabecalhoInfo();
         RedesenharGraficosPerf();
+        if (_ultimaSensores is not null) VerificarPromptPawnIo(_ultimaSensores);
         AtualizarTemperaturas(_ultimaSensores);
     }
 
