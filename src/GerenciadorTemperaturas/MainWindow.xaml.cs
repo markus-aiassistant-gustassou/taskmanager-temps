@@ -119,6 +119,17 @@ public partial class MainWindow : Window
         {
             AplicarTema();
             IrPara(_paginaAtual);
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    _sensorSampler.Abrir();
+                    var leitura = _sensorSampler.Ler();
+                    _sensoresProntos = true;
+                    Dispatcher.Invoke(() => _ultimaSensores = leitura);
+                }
+                catch { }
+            });
         };
         StateChanged += (_, _) => AtualizarGlifoMaximizar();
         SystemEvents.UserPreferenceChanged += (_, _) =>

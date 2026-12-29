@@ -37,6 +37,8 @@ public sealed class SensoresLeitura
     public List<LeituraSensor> Outros { get; set; } = new();
     public bool DriverDisponivel { get; set; }
     public bool PidValido { get; set; }
+    public bool PawnIoInstalado { get; set; }
+    public string VersaoPawnIo { get; set; } = "";
     public string Mensagem { get; set; } = "";
     public double TemperaturaCpu { get; set; }
     public bool CpuTemTemperatura { get; set; }

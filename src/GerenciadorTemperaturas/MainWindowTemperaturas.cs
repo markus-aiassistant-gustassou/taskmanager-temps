@@ -41,19 +41,24 @@ public partial class MainWindow
         AtualizarCartaoPlaca(s, pt);
         AtualizarCartaoArmazenamento(s, pt);
 
-        TempAvisoDriver.Visibility = s.DriverDisponivel ? Visibility.Collapsed : Visibility.Visible;
-        if (!s.DriverDisponivel)
+        bool driverAusente = !s.PawnIoInstalado;
+        bool leituraFalhou = s.PawnIoInstalado && !s.CpuTemTemperatura;
+        TempAvisoDriver.Visibility = driverAusente || leituraFalhou ? Visibility.Visible : Visibility.Collapsed;
+        if (driverAusente)
         {
-            TempAvisoTexto.Text = s.PidValido
-                ? "A leitura de processador e placa mãe não respondeu agora. Os demais sensores continuam funcionando."
-                : "Para ver processador e placa mãe, instale o driver PawnIO (winget install namazso.PawnIO) e abra como administrador.";
+            TempAvisoTexto.Text = "Para ver processador e placa mãe, instale o driver PawnIO (winget install namazso.PawnIO) e abra como administrador.";
+        }
+        else if (leituraFalhou)
+        {
+            TempAvisoTexto.Text = "A leitura de processador e placa mãe não respondeu agora. Os demais sensores continuam funcionando.";
         }
 
         string agora = s.UltimaAtualizacao.ToString("HH:mm:ss", pt);
         string cpuTxt = s.CpuTemTemperatura ? Math.Round(s.TemperaturaCpu) + " °C" : "—";
         string gpuTxt = s.GpuTemTemperatura ? Math.Round(s.TemperaturaGpu) + " °C" : "—";
         TempResumoPrincipal.Text = $"Processador {cpuTxt}   ·   GPU {gpuTxt}   ·   {_infoSistema?.NomeCpu ?? ""}";
-        TempResumoDetalhe.Text = (s.DriverDisponivel ? "Leitura ao vivo" : "Leitura parcial (driver ausente)") + $"  ·   atualizado às {agora}  ·  mínimo e máximo desde a abertura do aplicativo";
+        string estadoLeitura = s.CpuTemTemperatura ? "Leitura ao vivo" : driverAusente ? "Leitura parcial (driver ausente)" : "Leitura parcial";
+        TempResumoDetalhe.Text = estadoLeitura + $"  ·   atualizado às {agora}  ·  mínimo e máximo desde a abertura do aplicativo";
     }
 
     private static LeituraSensor? Achar(List<LeituraSensor> lista, Func<LeituraSensor, bool> filtro)
@@ -79,7 +84,7 @@ public partial class MainWindow
         else
         {
             card.ResumoTemperatura = "—";
-            card.ResumoSecundario = s.DriverDisponivel ? "pacote não exposto" : "driver ausente";
+            card.ResumoSecundario = s.PawnIoInstalado ? "pacote não exposto" : "driver ausente";
             card.CorResumo = RecursoBrush("TextSecondary");
         }
 

@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Management;
 using GerenciadorTemperaturas.Core.Models;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.PawnIo;
+using Microsoft.Win32;
 
 namespace GerenciadorTemperaturas.Core.Sampling;
 
@@ -15,6 +17,8 @@ public sealed class SensorSampler : IDisposable
     private string _mensagemErro = "";
     private readonly Dictionary<string, (DateTime Hora, double Valor)> _nvidiaCache = new();
     private DateTime _ultimaNvidia = DateTime.MinValue;
+    private DtsIntel? _dts;
+    private bool? _ehIntel;
 
     public void Abrir()
     {
@@ -57,11 +61,12 @@ public sealed class SensorSampler : IDisposable
             {
                 Abrir();
             }
+            DetectarPawnIo(leitura);
             if (!_aberto || _computador is null)
             {
                 leitura.DriverDisponivel = false;
                 leitura.PidValido = ServicoPawnIoEmExecucao();
-                leitura.Mensagem = leitura.PidValido
+                leitura.Mensagem = leitura.PawnIoInstalado
                     ? "Não foi possível abrir a leitura de hardware: " + _mensagemErro
                     : "A leitura de processador e placa mãe precisa do driver PawnIO. Instale-o e abra o aplicativo como administrador.";
                 PreencherFallback(leitura);
@@ -69,7 +74,7 @@ public sealed class SensorSampler : IDisposable
             }
 
             leitura.DriverDisponivel = true;
-            leitura.PidValido = true;
+            leitura.PidValido = ServicoPawnIoEmExecucao();
             try
             {
                 foreach (var hardware in _computador.Hardware)
@@ -80,6 +85,10 @@ public sealed class SensorSampler : IDisposable
             catch (Exception ex)
             {
                 leitura.Mensagem = "Alguma leitura falhou: " + ex.Message;
+            }
+            if (!leitura.CpuTemTemperatura && leitura.PawnIoInstalado && EhIntel())
+            {
+                TentarReservaDts(leitura);
             }
         }
         PreencherFallback(leitura);
@@ -98,6 +107,59 @@ public sealed class SensorSampler : IDisposable
         }
         catch { }
         return false;
+    }
+
+    private static void DetectarPawnIo(SensoresLeitura leitura)
+    {
+        try
+        {
+            leitura.PawnIoInstalado = PawnIo.IsInstalled;
+            leitura.VersaoPawnIo = PawnIo.Version?.ToString() ?? "";
+        }
+        catch { }
+    }
+
+    private bool EhIntel()
+    {
+        if (_ehIntel.HasValue) return _ehIntel.Value;
+        bool intel = false;
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            intel = string.Equals(key?.GetValue("VendorIdentifier") as string, "GenuineIntel", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { }
+        _ehIntel = intel;
+        return intel;
+    }
+
+    private void TentarReservaDts(SensoresLeitura leitura)
+    {
+        try
+        {
+            _dts ??= new DtsIntel();
+            if (_dts.TentarLerPacote(out double temp))
+            {
+                const string id = "dts/package";
+                AtualizarMinMax(id, temp);
+                leitura.TemperaturaCpu = temp;
+                leitura.CpuTemTemperatura = true;
+                leitura.Processador.Add(new LeituraSensor
+                {
+                    Id = id,
+                    Grupo = GrupoSensor.Processador,
+                    Nome = "CPU Package",
+                    Hardware = "Intel (DTS via PawnIO)",
+                    Valor = temp,
+                    Unidade = "°C",
+                    Minimo = _minimos[id],
+                    Maximo = _maximos[id],
+                    UltimaLeitura = DateTime.Now,
+                    Fonte = "PawnIO DTS",
+                });
+            }
+        }
+        catch { }
     }
 
     private void AtualizarHardware(IHardware hardware, IHardware? pai, SensoresLeitura leitura)
@@ -346,6 +408,8 @@ public sealed class SensorSampler : IDisposable
     {
         lock (_cadeado)
         {
+            try { _dts?.Dispose(); } catch { }
+            _dts = null;
             try { _computador?.Close(); } catch { }
             _computador = null;
             _aberto = false;

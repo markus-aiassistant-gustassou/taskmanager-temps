@@ -8,6 +8,20 @@ void Checar(string nome, bool ok, string detalhe = "")
     if (!ok) falhas++;
 }
 
+if (args.Length > 0 && args[0] == "--dts")
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    bool instalado = LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled;
+    Console.WriteLine($"PawnIO instalado={instalado} versao={LibreHardwareMonitor.PawnIo.PawnIo.Version}");
+    using var dts = new DtsIntel();
+    bool ok = dts.TentarLerPacote(out double tempDts);
+    Console.WriteLine($"DTS pacote ok={ok} temp={(ok ? tempDts.ToString("0") + " C" : "invalido")}");
+    using var sonda = new SensorSampler();
+    var leitura = sonda.Ler();
+    Console.WriteLine($"LHM cpuTem={leitura.CpuTemTemperatura} temp={(leitura.CpuTemTemperatura ? leitura.TemperaturaCpu.ToString("0") + " C" : "invalido")} pawnIoInstalado={leitura.PawnIoInstalado} versao={leitura.VersaoPawnIo} msg={leitura.Mensagem}");
+    return ok ? 0 : 1;
+}
+
 if (args.Length > 0 && args[0] == "--vivo")
 {
     Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -78,6 +92,11 @@ var item = new ProcessoLeitura { Pid = 4720, NomeExecutavel = "ApplicationFrameH
 Checar("busca por pid", Calculos.CorrespondeABusca(item, "4720"));
 Checar("busca por nome", Calculos.CorrespondeABusca(item, "applicationframe"));
 Checar("busca sem correspondencia", !Calculos.CorrespondeABusca(item, "zzzzinexistente"));
+
+Checar("dts tjmax dos bits 23:16", DtsIntel.TjMaxDoMsr(100UL << 16) == 100);
+Checar("dts temperatura tjmax menos delta", DtsIntel.TemperaturaDe(100, 0x8000_0000UL | (48UL << 16)) == 52);
+Checar("dts invalido sem bit de validade", DtsIntel.TemperaturaDe(100, 48UL << 16) is null);
+Checar("dts tjmax zero invalido", DtsIntel.TjMaxDoMsr(0) is null);
 
 var hist = new HistoricoSimples(4);
 hist.Adicionar(1);
