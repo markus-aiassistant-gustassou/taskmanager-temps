@@ -20,7 +20,7 @@ public partial class MainWindow
 {
     private static List<string> AplicarLinhas(
         ObservableCollection<object> destino, ListBox lista,
-        List<object> linhas, List<string> assinatura, List<string> assinaturaAtual)
+        List<object> linhas, List<string> assinatura, List<string> assinaturaAtual, bool seguirSelecionado = false)
     {
         if (assinatura.SequenceEqual(assinaturaAtual))
         {
@@ -41,6 +41,15 @@ public partial class MainWindow
         {
             var novo = linhas.OfType<GrupoLinha>().FirstOrDefault(x => x.Chave == gl.Chave);
             if (novo is not null) lista.SelectedItem = novo;
+        }
+        else if (selecionado is ArvoreLinha al)
+        {
+            var novo = linhas.OfType<ArvoreLinha>().FirstOrDefault(x => x.Pid == al.Pid);
+            if (novo is not null) lista.SelectedItem = novo;
+        }
+        if (seguirSelecionado && lista.SelectedItem is not null)
+        {
+            try { lista.ScrollIntoView(lista.SelectedItem); } catch { }
         }
         if (rolagem is not null && deslocamento > 0)
         {
@@ -175,6 +184,7 @@ public partial class MainWindow
     private void Lst_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         AtualizarBotoesAcao();
+        AtualizarDetalhesSeAberto();
     }
 
     private void AtualizarBotoesAcao()
@@ -182,19 +192,34 @@ public partial class MainWindow
         BtnFinalizarProcessos.IsEnabled = _paginaAtual == Pagina.Processos && LstProcessos.SelectedItem is not null;
         BtnFinalizarDetalhes.IsEnabled = _paginaAtual == Pagina.Detalhes && LstDetalhes.SelectedItem is not null;
         BtnEficienciaProcessos.IsEnabled = _paginaAtual == Pagina.Processos
-            && LstProcessos.SelectedItem is ProcessoLinha { Pid: > 4 };
+            && ProcessoSelecionado(LstProcessos) is ProcessoLinha { Pid: > 4 };
     }
 
     private ProcessoLinha? ProcessoSelecionado(ListBox lista)
     {
-        return lista.SelectedItem as ProcessoLinha;
+        return lista.SelectedItem switch
+        {
+            ProcessoLinha processo => processo,
+            ArvoreLinha arvore => arvore.Processo,
+            _ => null,
+        };
+    }
+
+    private static ProcessoLinha? Desembrulhar(object? item)
+    {
+        return item switch
+        {
+            ProcessoLinha processo => processo,
+            ArvoreLinha arvore => arvore.Processo,
+            _ => null,
+        };
     }
 
     private void LstProc_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (ItemDoEvento(e.OriginalSource) is ProcessoLinha linha)
+        if (Desembrulhar(ItemDoEvento(e.OriginalSource)) is ProcessoLinha linha)
         {
-            IrParaDetalhes(linha.Pid);
+            AbrirDetalhes(linha);
         }
         else if (ItemDoEvento(e.OriginalSource) is GrupoLinha grupo)
         {
@@ -209,9 +234,9 @@ public partial class MainWindow
 
     private void LstDet_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (ItemDoEvento(e.OriginalSource) is ProcessoLinha linha && linha.Caminho.Length > 0)
+        if (Desembrulhar(ItemDoEvento(e.OriginalSource)) is ProcessoLinha linha)
         {
-            AcoesProcesso.AbrirPropriedades(linha.Caminho);
+            AbrirDetalhes(linha);
         }
     }
 
@@ -248,7 +273,7 @@ public partial class MainWindow
         {
             FinalizarGrupo(grupo);
         }
-        else if (lista.SelectedItem is ProcessoLinha linha)
+        else if (ProcessoSelecionado(lista) is ProcessoLinha linha)
         {
             FinalizarProcesso(linha, arvore: false, perguntarSePrecisar: true);
         }

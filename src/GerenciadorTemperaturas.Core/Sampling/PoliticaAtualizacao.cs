@@ -35,7 +35,12 @@ internal static class PoliticaAtualizacao
 {
     public static PoliticaColeta Para(PaginaColeta pagina, bool janelaVisivel)
     {
-        if (!janelaVisivel)
+        return Para(pagina, janelaVisivel, pausado: false);
+    }
+
+    public static PoliticaColeta Para(PaginaColeta pagina, bool janelaVisivel, bool pausado)
+    {
+        if (!janelaVisivel || pausado)
         {
             return default;
         }

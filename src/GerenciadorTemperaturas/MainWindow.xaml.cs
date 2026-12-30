@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         };
         IniciarBandeja();
         SystemEvents.UserPreferenceChanged += (_, _) =>
-            Dispatcher.Invoke(() => { if (_config.Tema == "Sistema") AplicarTema(); });
+            Dispatcher.Invoke(() => AplicarTema());
         MouseLeftButtonDown += Janela_MouseLeftButtonDown;
     }
 
@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         ChkNomeCompleto.IsChecked = _config.MostrarNomeCompletoDaConta;
         ChkHistoricoTodos.IsChecked = _config.MostrarHistoricoDeTodosOsProcessos;
         ChkPerguntarEficiencia.IsChecked = _config.PerguntarAntesDoModoDeEficiencia;
+        ChkSeguirProcesso.IsChecked = _config.SeguirSelecionado;
         TxtVersaoAtual.Text = "Versão instalada: " + GerenciadorTemperaturas.Core.Atualizacao.Atualizador.VersaoAtual();
         _carregando = false;
     }
@@ -174,9 +175,12 @@ public partial class MainWindow : Window
             "Claro" => false,
             _ => TemaDoSistemaEscuro(),
         };
+        string temaArquivo = SystemParameters.HighContrast
+            ? "Themes/HighContrast.xaml"
+            : escuro ? "Themes/Dark.xaml" : "Themes/Light.xaml";
         var recurso = new ResourceDictionary
         {
-            Source = new Uri(escuro ? "Themes/Dark.xaml" : "Themes/Light.xaml", UriKind.Relative),
+            Source = new Uri(temaArquivo, UriKind.Relative),
         };
         var dicionarios = Application.Current.Resources.MergedDictionaries;
         if (dicionarios.Count > 0)
@@ -254,6 +258,10 @@ public partial class MainWindow : Window
 
     private void IrPara(Pagina pagina)
     {
+        if (pagina != _paginaAtual)
+        {
+            _pausadoPeloUsuario = false;
+        }
         _paginaAtual = pagina;
         TxtTituloPagina.Text = _titulos[pagina];
         foreach (var par in _paineis)
@@ -272,6 +280,7 @@ public partial class MainWindow : Window
         GrpUsuarios.Visibility = pagina == Pagina.Usuarios ? Visibility.Visible : Visibility.Collapsed;
         GrpServicos.Visibility = pagina == Pagina.Servicos ? Visibility.Visible : Visibility.Collapsed;
         AoMudarPagina(pagina);
+        AtualizarUiPausa();
     }
 
     private void DefinirFundoNav(Button botao, bool selecionado)

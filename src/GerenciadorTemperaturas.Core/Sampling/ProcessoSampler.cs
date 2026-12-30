@@ -277,6 +277,7 @@ public sealed partial class ProcessoSampler : IDisposable
                     Threads = threads,
                     Identificadores = identificadores,
                     ModoEficiencia = eficiencia,
+                    Inicio = inicioTicks > 0 ? DateTime.FromFileTimeUtc(inicioTicks) : default,
                     TempoCpuSegundos = tempoCpu,
                     JanelaPrincipal = janela,
                     TituloJanela = tituloJanela,

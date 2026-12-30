@@ -39,14 +39,18 @@ public partial class MainWindow
         }
         menu.Items.Clear();
         _itemMenuAtual = ItemDoEvento(e.OriginalSource);
-        object? item = _itemMenuAtual;
+        if (_itemMenuAtual is GerenciadorTemperaturas.ViewModels.ArvoreLinha arvoreSel)
+        {
+            LstProcessos.SelectedItem = arvoreSel;
+        }
+        object? item = Desembrulhar(_itemMenuAtual);
         if (item is ProcessoLinha selecionado)
         {
             if (_paginaAtual == Pagina.Detalhes)
             {
                 LstDetalhes.SelectedItem = selecionado;
             }
-            else
+            else if (_itemMenuAtual is ProcessoLinha)
             {
                 LstProcessos.SelectedItem = selecionado;
             }
@@ -101,6 +105,7 @@ public partial class MainWindow
 
     private void MontarMenuProcesso(ContextMenu menu, ProcessoLinha linha)
     {
+        menu.Items.Add(CriarItem("Ver detalhes", () => AbrirDetalhes(linha)));
         int noGrupo = _ultimaLeitura.Count(i => i.Grupo == linha.Grupo);
         menu.Items.Add(CriarItem("Expandir", () =>
         {
@@ -149,6 +154,7 @@ public partial class MainWindow
 
     private void MontarMenuDetalhes(ContextMenu menu, ProcessoLinha linha)
     {
+        menu.Items.Add(CriarItem("Ver detalhes", () => AbrirDetalhes(linha)));
         menu.Items.Add(CriarItem("Finalizar tarefa", () => FinalizarProcesso(linha, false, false), linha.Pid > 4));
         menu.Items.Add(CriarItem("Finalizar árvore de tarefas", () => FinalizarProcesso(linha, true, true), linha.Pid > 4));
         menu.Items.Add(Separador());

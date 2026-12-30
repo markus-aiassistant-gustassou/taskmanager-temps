@@ -29,7 +29,6 @@ public partial class MainWindow
         get => (bool)GetValue(MostrarGpuMemoriaProperty);
         set => SetValue(MostrarGpuMemoriaProperty, value);
     }
-
     public bool MostrarGpuMotor
     {
         get => (bool)GetValue(MostrarGpuMotorProperty);
@@ -58,13 +57,12 @@ public partial class MainWindow
         DataContext = this;
         LstProcessos.ItemsSource = _linhasProcessos;
         LstDetalhes.ItemsSource = _linhasDetalhes;
-        LstProcessos.ItemTemplateSelector = new SeletorTemplateProcessos
+        LstProcessos.ItemTemplateSelector = _seletorGrupos = new SeletorTemplateProcessos
         {
             GrupoTemplate = (DataTemplate)FindResource("TplGrupoProcessos"),
             ItemTemplate = (DataTemplate)FindResource("TplItemProcessos"),
         };
         LstDetalhes.ItemTemplate = (DataTemplate)FindResource("TplDetalhes");
-
         foreach (var lista in new[] { LstProcessos, LstDetalhes })
         {
             var menu = new ContextMenu { Style = (Style)FindResource("EstiloMenu") };
@@ -78,7 +76,6 @@ public partial class MainWindow
                 }
             };
         }
-
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs) };
         _timer.Tick += async (_, _) => await AtualizarAmostraAsync();
         Closed += (_, _) =>
@@ -93,13 +90,15 @@ public partial class MainWindow
             _tray = null;
         };
         IsVisibleChanged += (_, _) => AtualizarPausaPorVisibilidade();
+        PreviewKeyDown += Janela_PreviewKeyDown;
+        AtualizarBotaoModoLista();
+        AtualizarTextoFiltro();
         AjustarPainelProcessos();
         AjustarPainelDetalhes();
         InicializarDesempenho();
         InicializarTemperaturas();
         InicializarPaginas();
     }
-
     private void AoMudarPagina(Pagina pagina)
     {
         if (_timer is null)
@@ -108,8 +107,7 @@ public partial class MainWindow
         }
         _geracaoColeta++;
         PararTodosTemporizadores();
-
-        var politica = PoliticaAtualizacao.Para(ColetaDe(pagina), EstaAtiva());
+        var politica = PoliticaAtualizacao.Para(ColetaDe(pagina), EstaAtiva(), _pausadoPeloUsuario);
         if (politica.Processos)
         {
             _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
@@ -153,7 +151,6 @@ public partial class MainWindow
             _timerPaginas?.Start();
         }
     }
-
     private async Task AtualizarAmostraAsync()
     {
         if (_amostrando)
@@ -179,7 +176,6 @@ public partial class MainWindow
             _amostrando = false;
         }
     }
-
     private void AtualizarListas()
     {
         if (_ultimaLeitura.Count == 0)
@@ -193,7 +189,6 @@ public partial class MainWindow
             ? _ultimosTotais.RedeBytesPorSegundo
             : _ultimaLeitura.Sum(i => i.RedeBytesPorSegundo);
         MapaCalorConverter.GpuMemoriaMaxima = _ultimaLeitura.Count == 0 ? 0 : _ultimaLeitura.Max(i => i.GpuMemoriaBytes);
-
         switch (_paginaAtual)
         {
             case Pagina.Processos:
@@ -211,7 +206,6 @@ public partial class MainWindow
         AtualizarSetas();
         AtualizarBotoesAcao();
     }
-
     private ProcessoLinha ObterLinha(ProcessoLeitura leitura)
     {
         if (!_linhasPorPid.TryGetValue(leitura.Pid, out var linha))
@@ -245,11 +239,16 @@ public partial class MainWindow
 
     private void ReconstruirProcessos()
     {
+        if (_config.ModoLista == "Arvore")
+        {
+            ReconstruirArvore();
+            return;
+        }
+        if (_seletorGrupos is not null) LstProcessos.ItemTemplateSelector = _seletorGrupos;
         string filtro = TxtBuscar.Text;
         var linhasAtuais = SincronizarLinhas();
-
         var filtrados = _ultimaLeitura
-            .Where(i => Calculos.CorrespondeABusca(i, filtro))
+            .Where(i => Calculos.CorrespondeABusca(i, filtro) && PassaFiltrosRapidos(i))
             .Select(i => linhasAtuais[i.Pid])
             .ToList();
 
@@ -287,7 +286,7 @@ public partial class MainWindow
                 assinatura.Add("P|" + filho.Pid);
             }
         }
-        _assinaturaProc = AplicarLinhas(_linhasProcessos, LstProcessos, linhas, assinatura, _assinaturaProc);
+        _assinaturaProc = AplicarLinhas(_linhasProcessos, LstProcessos, linhas, assinatura, _assinaturaProc, _config.SeguirSelecionado);
     }
 
     private GrupoLinha ObterGrupo(string chave, List<ProcessoLinha> filhos)
@@ -330,13 +329,13 @@ public partial class MainWindow
     {
         string filtro = TxtBuscar.Text;
         var ordenados = _ultimaLeitura
-            .Where(i => Calculos.CorrespondeABusca(i, filtro))
+            .Where(i => Calculos.CorrespondeABusca(i, filtro) && PassaFiltrosRapidos(i))
             .Select(i => _linhasPorPid.TryGetValue(i.Pid, out var l) ? l : ObterLinha(i))
             .OrderBy(l => ValorLinhaDet(l, _colunaDet), ComparadorValores(_descDet))
             .ToList();
         var linhas = ordenados.Cast<object>().ToList();
         var assinatura = ordenados.Select(l => "P|" + l.Pid).ToList();
-        _assinaturaDet = AplicarLinhas(_linhasDetalhes, LstDetalhes, linhas, assinatura, _assinaturaDet);
+        _assinaturaDet = AplicarLinhas(_linhasDetalhes, LstDetalhes, linhas, assinatura, _assinaturaDet, _config.SeguirSelecionado);
     }
 
     private static IComparer<object?> ComparadorValores(bool decrescente)

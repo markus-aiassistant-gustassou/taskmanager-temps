@@ -158,6 +158,8 @@ public class ProcessoLeitura : INotifyPropertyChanged
         set { if (_modoEficiencia != value) { _modoEficiencia = value; Avisar(); } }
     }
 
+    public DateTime Inicio { get; set; }
+
     public double TempoCpuSegundos { get; set; }
     public IntPtr JanelaPrincipal { get; set; }
     public string TituloJanela { get; set; } = "";
@@ -195,6 +197,7 @@ public class ProcessoLeitura : INotifyPropertyChanged
         Threads = outro.Threads;
         Identificadores = outro.Identificadores;
         ModoEficiencia = outro.ModoEficiencia;
+        Inicio = outro.Inicio;
         TempoCpuSegundos = outro.TempoCpuSegundos;
         JanelaPrincipal = outro.JanelaPrincipal;
         TituloJanela = outro.TituloJanela;

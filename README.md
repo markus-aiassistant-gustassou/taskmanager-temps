@@ -4,8 +4,9 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 ## O que faz
 
-- **Processos**: lista agrupada com contagem, ícones, mapa de calor em CPU, memória, disco, rede e GPU, busca, ordenação por cabeçalho, menu de contexto (finalizar tarefa, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar, propriedades), executar nova tarefa e mapa de calor.
-- **Detalhes**: lista completa por processo, com PID, status, usuário, CPU, memória privada, arquitetura e descrição. Menu de contexto com finalizar tarefa, finalizar árvore, definir prioridade, definir afinidade, modo de eficiência, depurar, despejo e propriedades.
+- **Processos**: lista agrupada com contagem, ícones, mapa de calor em CPU, memória, disco, rede e GPU, busca (também por caminho, usuário e grupo), filtros rápidos (sem resposta, usando rede, GPU ou disco, sem editor identificado), ordenação por cabeçalho, modo árvore de processos pai e filho, pausa da atualização com coleta avulsa (F5), opção de seguir o processo selecionado, atalhos de teclado (Ctrl+F, Esc, Espaço e F5) e menu de contexto (ver detalhes, finalizar tarefa, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar, propriedades), executar nova tarefa e mapa de calor.
+- **Detalhes**: lista completa por processo, com PID, status, usuário, CPU, memória privada, arquitetura e descrição. Menu de contexto com ver detalhes, finalizar tarefa, finalizar árvore, definir prioridade, definir afinidade, modo de eficiência, depurar, despejo e propriedades. O painel de detalhes (menu ou duplo clique) mostra linha de comando, processo pai, processos filhos, serviços associados, editor do arquivo e estado da assinatura digital com publicador, tudo sob demanda.
+- **Acessibilidade**: foco de teclado visível nas listas, nomes em botões de ícone e tema de Alto Contraste quando o Windows está nesse modo.
 - **Desempenho**: cartões laterais com mini gráficos 60 segundos; gráficos e estatísticas de CPU, Memória, cada Disco, Rede e GPU. A CPU e a GPU mostram temperatura no cartão.
 - **Temperaturas (nova)**: cartões de Processador, Placa de vídeo, Placa mãe e ventoinhas e Armazenamento, com valor atual, faixa mínima e máxima, barras e calor.
 - **Aplicativos de inicialização**: itens das chaves Run e pastas de inicialização, habilitar e desabilitar, propriedades.

@@ -90,6 +90,9 @@ public static class Calculos
             || item.NomeExecutavel.Contains(termo, StringComparison.OrdinalIgnoreCase)
             || item.Descricao.Contains(termo, StringComparison.OrdinalIgnoreCase)
             || item.Editor.Contains(termo, StringComparison.OrdinalIgnoreCase)
+            || item.Caminho.Contains(termo, StringComparison.OrdinalIgnoreCase)
+            || item.Usuario.Contains(termo, StringComparison.OrdinalIgnoreCase)
+            || item.Grupo.Contains(termo, StringComparison.OrdinalIgnoreCase)
             || item.Pid.ToString().Equals(termo, StringComparison.Ordinal);
     }
 }

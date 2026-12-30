@@ -206,14 +206,12 @@ Checar("politica servicos periodico", PoliticaAtualizacao.Para(PaginaColeta.Serv
 Checar("politica historico periodico", PoliticaAtualizacao.Para(PaginaColeta.Historico, true).HistoricoPeriodico);
 Checar("politica minimizado nao coleta nada", !PoliticaAtualizacao.Para(PaginaColeta.Processos, false).Processos && !PoliticaAtualizacao.Para(PaginaColeta.Desempenho, false).Desempenho && !PoliticaAtualizacao.Para(PaginaColeta.Temperaturas, false).SensoresCompletos && !PoliticaAtualizacao.Para(PaginaColeta.Servicos, false).ServicosPeriodico);
 Checar("politica configuracoes nao coleta nada", !PoliticaAtualizacao.Para(PaginaColeta.Configuracoes, true).Processos && !PoliticaAtualizacao.Para(PaginaColeta.Configuracoes, true).Desempenho);
-
 var objA = new object(); var objB = new object(); var objC = new object(); var objD = new object();
 var destinoDiff = new System.Collections.ObjectModel.ObservableCollection<object> { objA, objB, objC };
 bool mudouDiff = DiffLista.Aplicar(destinoDiff, new List<object> { objC, objA, objD });
 Checar("diff move insere e remove", mudouDiff && destinoDiff.Count == 3 && ReferenceEquals(destinoDiff[0], objC) && ReferenceEquals(destinoDiff[1], objA) && ReferenceEquals(destinoDiff[2], objD));
 Checar("diff igual nao muda", !DiffLista.Aplicar(destinoDiff, new List<object> { objC, objA, objD }));
 Checar("diff esvazia", DiffLista.Aplicar(destinoDiff, new List<object>()) && destinoDiff.Count == 0);
-
 byte[] bufferRetrato = new byte[1024];
 BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x00), 256u);
 BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x04), 17u);
@@ -394,6 +392,8 @@ Checar("processo externo le saida", saidaRapida is not null && saidaRapida.Conta
 
 falhas += await AtualizacaoTestes.RodarAsync();
 falhas += TemaTestes.Rodar();
+falhas += ArvoreTestes.Rodar();
+falhas += DetalhesTestes.Rodar();
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;

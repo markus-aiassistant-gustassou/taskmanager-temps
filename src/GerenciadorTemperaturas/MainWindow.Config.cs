@@ -77,6 +77,7 @@ public partial class MainWindow
         _config.MostrarNomeCompletoDaConta = ChkNomeCompleto.IsChecked == true;
         _config.MostrarHistoricoDeTodosOsProcessos = ChkHistoricoTodos.IsChecked == true;
         _config.PerguntarAntesDoModoDeEficiencia = ChkPerguntarEficiencia.IsChecked == true;
+        _config.SeguirSelecionado = ChkSeguirProcesso.IsChecked == true;
         _config.Salvar();
         AplicarFiltroHistorico();
         if (!_config.OcultarAoMinimizar && _ocultoNaBandeja)

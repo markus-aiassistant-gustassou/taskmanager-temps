@@ -27,236 +27,6 @@
     <Geometry x:Key="GeoFolha">M4,12 C4,6.2 8,3 13,3 C13,9 10,13 5.2,13 C4.7,13 4.2,12.7 4,12 Z M4.8,12 C6.2,9.2 8.6,6.8 11.8,4.8</Geometry>
     <Geometry x:Key="GeoMaisJanela">M2.5,2.5 L13.5,2.5 L13.5,13.5 L2.5,13.5 Z M8,5.5 L8,10.5 M5.5,8 L10.5,8</Geometry>
 
-    <Style x:Key="CaptionButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-      <Setter Property="FontSize" Value="10" />
-      <Setter Property="Width" Value="46" />
-      <Setter Property="Height" Value="32" />
-      <Setter Property="VerticalAlignment" Value="Top" />
-      <Setter Property="Cursor" Value="Arrow" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}" />
-              </Trigger>
-              <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SelectedBg}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#E81123" />
-                <Setter Property="Foreground" Value="White" />
-              </Trigger>
-              <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="#C50F1F" />
-                <Setter Property="Foreground" Value="White" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <Style x:Key="GhostButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="FontFamily" Value="{StaticResource FontePrincipal}" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Padding" Value="10,5" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
-                    Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}" />
-              </Trigger>
-              <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SelectedBg}" />
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <Style x:Key="NavButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="FontFamily" Value="{StaticResource FontePrincipal}" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="Height" Value="40" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4"
-                    Margin="8,1" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-            </Border>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <Style x:Key="SearchBox" TargetType="TextBox">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="FontFamily" Value="{StaticResource FontePrincipal}" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="CaretBrush" Value="{DynamicResource TextPrimary}" />
-    </Style>
-
-    <Style x:Key="CabecalhoColuna" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{DynamicResource HeaderFg}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-
-    <conv:MapaCalorConverter x:Key="MapaCalor" />
-    <conv:BoolParaLarguraConverter x:Key="BoolLargura" />
-    <conv:FracaoParaLarguraConverter x:Key="FracaoLargura" />
-    <conv:AnguloExpansaoConverter x:Key="AnguloExp" />
-    <BooleanToVisibilityConverter x:Key="BoolVis" />
-
-    <Style x:Key="CelulaNumero" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="Padding" Value="0,5,8,0" />
-      <Setter Property="TextAlignment" Value="Right" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
-    <Style x:Key="CelulaTexto" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-    </Style>
-
-    <Style x:Key="BotaoCabecalho" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-      <Setter Property="Padding" Value="8,3" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{DynamicResource HeaderFg}" />
-    </Style>
-
-    <Style x:Key="LinhaLista" TargetType="ListBoxItem">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-              <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}" />
-              </Trigger>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource SelectedBg}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
-    <Style x:Key="EstiloMenu" TargetType="ContextMenu">
-      <Setter Property="Background" Value="{DynamicResource CardBg}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Padding" Value="4" />
-      <Setter Property="HasDropShadow" Value="True" />
-    </Style>
-
-    <Style x:Key="ItemMenu" TargetType="MenuItem">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="FontFamily" Value="{StaticResource FontePrincipal}" />
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Padding" Value="10,6" />
-      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="MenuItem">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="4" SnapsToDevicePixels="True">
-              <Grid Margin="{TemplateBinding Padding}">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="20" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="Marca" Grid.Column="0" Text="✓" FontSize="11" VerticalAlignment="Center"
-                           HorizontalAlignment="Center" Visibility="Collapsed" />
-                <ContentPresenter Grid.Column="1" ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                <TextBlock x:Name="Seta" Grid.Column="2" Text="›" FontSize="14" VerticalAlignment="Center"
-                           Margin="10,0,2,0" Visibility="Collapsed" Foreground="{DynamicResource TextSecondary}" />
-              </Grid>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBg}" />
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Marca" Property="Visibility" Value="Visible" />
-              </Trigger>
-              <Trigger Property="HasItems" Value="True">
-                <Setter TargetName="Seta" Property="Visibility" Value="Visible" />
-              </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <ContextMenu x:Key="MenuLinha" Style="{StaticResource EstiloMenu}" />
 
     <DataTemplate x:Key="TplGrupoProcessos" DataType="{x:Type vm:GrupoLinha}">
@@ -340,6 +110,56 @@
                    Visibility="{Binding MostrarGpuMemoria, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolVis}}"
                    Background="{Binding GpuMemoriaBytes, Converter={StaticResource MapaCalor}, ConverterParameter=GpuMemoria}" />
         <TextBlock Grid.Column="7" Text="{Binding GpuMotorTexto}" Style="{StaticResource CelulaNumero}"
+                   Visibility="{Binding MostrarGpuMotor, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolVis}}"
+                   Background="{Binding GpuMotorPercentual, Converter={StaticResource MapaCalor}, ConverterParameter=GpuMotor}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TplArvoreProcessos" DataType="{x:Type vm:ArvoreLinha}">
+      <Grid Height="28" Margin="{Binding Margem}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" MinWidth="200" />
+          <ColumnDefinition Width="130" />
+          <ColumnDefinition Width="84" />
+          <ColumnDefinition Width="136" />
+          <ColumnDefinition Width="90" />
+          <ColumnDefinition Width="90" />
+          <ColumnDefinition Width="{Binding MostrarGpuMemoria, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolLargura}, ConverterParameter=92}" />
+          <ColumnDefinition Width="{Binding MostrarGpuMotor, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolLargura}, ConverterParameter=110}" />
+        </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24" />
+            <ColumnDefinition Width="20" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="0" Width="24" Height="24" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                  Click="ArvoreExpandir_Click" FocusVisualStyle="{x:Null}"
+                  Visibility="{Binding TemFilhos, Converter={StaticResource BoolVis}}"
+                  AutomationProperties.Name="Expandir ou recolher processos filhos">
+            <Path Data="M6,3 L11,8 L6,13" Stroke="{DynamicResource TextPrimary}" StrokeThickness="1.5" Fill="Transparent"
+                  Width="12" Height="12" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+              <Path.RenderTransform>
+                <RotateTransform Angle="{Binding Expandido, Converter={StaticResource AnguloExp}}" />
+              </Path.RenderTransform>
+            </Path>
+          </Button>
+          <Image Grid.Column="1" Source="{Binding Icone}" Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True" />
+          <TextBlock Grid.Column="2" Text="{Binding NomeAmigavel}" Style="{StaticResource CelulaTexto}" Margin="6,0,4,0" />
+        </Grid>
+        <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource CelulaTexto}" Padding="0,0,8,0" />
+        <TextBlock Grid.Column="2" Text="{Binding CpuTexto}" Style="{StaticResource CelulaNumero}"
+                   Background="{Binding CpuPercentual, Converter={StaticResource MapaCalor}, ConverterParameter=CPU}" />
+        <TextBlock Grid.Column="3" Text="{Binding MemoriaTexto}" Style="{StaticResource CelulaNumero}"
+                   Background="{Binding MemoriaBytes, Converter={StaticResource MapaCalor}, ConverterParameter=Memoria}" />
+        <TextBlock Grid.Column="4" Text="{Binding DiscoTexto}" Style="{StaticResource CelulaNumero}"
+                   Background="{Binding DiscoBytesPorSegundo, Converter={StaticResource MapaCalor}, ConverterParameter=Disco}" />
+        <TextBlock Grid.Column="5" Text="{Binding RedeTexto}" Style="{StaticResource CelulaNumero}"
+                   Background="{Binding RedeBytesPorSegundo, Converter={StaticResource MapaCalor}, ConverterParameter=Rede}" />
+        <TextBlock Grid.Column="6" Text="{Binding GpuMemoriaTexto}" Style="{StaticResource CelulaNumero}"
+                   Visibility="{Binding MostrarGpuMemoria, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolVis}}"
+                   Background="{Binding GpuMemoriaBytes, Converter={StaticResource MapaCalor}, ConverterParameter=GpuMemoria}" />
+        <TextBlock Grid.Column="7" Text="{Binding GpuMotorTexto}" Style="{StaticResource CelulaNumero}" TextAlignment="Right"
                    Visibility="{Binding MostrarGpuMotor, RelativeSource={RelativeSource AncestorType={x:Type Window}}, Converter={StaticResource BoolVis}}"
                    Background="{Binding GpuMotorPercentual, Converter={StaticResource MapaCalor}, ConverterParameter=GpuMotor}" />
       </Grid>
@@ -596,8 +416,21 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TxtTituloPagina" Grid.Column="0" Text="Processos" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock x:Name="TxtTituloPagina" Text="Processos" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <Border x:Name="PausaAviso" Background="{DynamicResource Accent}" CornerRadius="8" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"
+                      AutomationProperties.Name="Atualização pausada">
+                <TextBlock Text="Atualização pausada" FontSize="11" Foreground="{DynamicResource AccentText}" />
+              </Border>
+            </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="BtnPausarAtualizacao" Style="{StaticResource GhostButton}" Click="BtnPausar_Click" ToolTip="Pausar a atualização desta página (Espaço). F5 atualiza uma vez mesmo pausado."
+                      AutomationProperties.Name="Pausar ou retomar a atualização">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE769;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                  <TextBlock x:Name="TxtPausarAtualizacao" Text="Pausar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
               <Button Style="{StaticResource GhostButton}" Click="BtnExecutarNovaTarefa_Click">
                 <StackPanel Orientation="Horizontal">
                   <Path Data="{StaticResource GeoMaisJanela}" Stroke="{DynamicResource TextPrimary}" StrokeThickness="1.2"
@@ -620,6 +453,20 @@
                     <TextBlock Text="Modo de eficiência" Margin="7,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
+                <Button x:Name="BtnModoLista" Style="{StaticResource GhostButton}" Click="BtnModoLista_Click" ToolTip="Alternar entre lista agrupada e árvore de processos"
+                        AutomationProperties.Name="Alternar entre lista agrupada e árvore de processos">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE8A9;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtModoLista" Text="Árvore" Margin="7,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="BtnFiltrarProcessos" Style="{StaticResource GhostButton}" Click="BtnFiltrar_Click" ToolTip="Filtros rápidos"
+                        AutomationProperties.Name="Filtros rápidos de processos">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE71C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtFiltrarProcessos" Text="Filtrar" Margin="7,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
               <StackPanel x:Name="GrpDetalhes" Orientation="Horizontal" Visibility="Collapsed">
                 <Border Width="1" Height="20" Background="{DynamicResource BorderBrush}" Margin="4,0" VerticalAlignment="Center" />
@@ -627,6 +474,13 @@
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Text="Finalizar tarefa" Margin="7,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button x:Name="BtnFiltrarDetalhes" Style="{StaticResource GhostButton}" Click="BtnFiltrar_Click" ToolTip="Filtros rápidos"
+                        AutomationProperties.Name="Filtros rápidos de processos">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE71C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtFiltrarDetalhes" Text="Filtrar" Margin="7,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -1650,6 +1504,7 @@
                     <CheckBox x:Name="ChkNomeCompleto" Content="Mostrar nome completo da conta" Style="{StaticResource CheckBoxTema}" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
                     <CheckBox x:Name="ChkHistoricoTodos" Content="Mostrar histórico de todos os processos" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
                     <CheckBox x:Name="ChkPerguntarEficiencia" Content="Pergunte-me antes de aplicar o Modo de eficiência" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <CheckBox x:Name="ChkSeguirProcesso" Content="Seguir o processo selecionado quando a lista se reorganizar" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
                   </StackPanel>
                 </Border>
                 <TextBlock Text="Atualizações" Style="{StaticResource TituloSecao}" Margin="0,18,0,8" />
@@ -1669,5 +1524,22 @@
         </Grid>
       </Border>
     </Grid>
+    <Border x:Name="PainelDetalhes" Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Stretch" Width="380" Margin="0,8,12,12" Panel.ZIndex="20" Visibility="Collapsed"
+            Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6"
+            AutomationProperties.Name="Detalhes do processo">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="14,10,8,6">
+          <TextBlock x:Name="TxtDetalhesTitulo" Text="Detalhes do processo" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+          <Button Content="&#xE711;" HorizontalAlignment="Right" Style="{StaticResource GhostButton}" Click="BtnFecharDetalhes_Click" AutomationProperties.Name="Fechar detalhes" ToolTip="Fechar (Esc)" />
+        </Grid>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="PainelDetalhesConteudo" Margin="14,0,14,14" />
+        </ScrollViewer>
+      </Grid>
+    </Border>
   </Grid>
 </Window>

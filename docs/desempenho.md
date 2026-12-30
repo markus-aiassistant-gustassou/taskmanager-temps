@@ -115,3 +115,26 @@ Observações honestas:
 - Falta repetir as medições no i5-9400F, que não é a máquina usada aqui.
   Para comparar, usar sempre "% de um núcleo" (100% = um núcleo), com a
   mesma acomodação de 10 a 15 segundos antes de medir.
+
+## Versão 0.8.0 (sem coleta nova por segundo)
+
+A 0.8.0 acrescenta pausa da atualização, árvore de processos, filtros
+rápidos e painel de detalhes. Nada disso roda nas amostras de 1 segundo:
+
+- Linha de comando, assinatura e publicador são lidos só com o painel de
+  detalhes aberto, fora da linha da interface, com cache por arquivo.
+- Árvore e filtros usam apenas a amostra que a página já leu.
+- O ETW de rede passou a ler o campo pelo índice descoberto uma vez por
+  tipo de evento, em vez de buscar pelo nome a cada pacote.
+
+Sonda `--perfil` na mesma máquina depois das mudanças: ProcessoSampler
+com mediana de 40,7 ms por chamada e 4,7% de um núcleo; DesempenhoSampler
+com 10,4 ms e 1,6%; SensorSampler completo com 198 ms e 6,3%. Sem
+regressão em relação à 0.7.4.
+
+Divisão de arquivos: estilos e conversores saíram do `MainWindow.xaml`
+para `Themes/EstilosBase.xaml`. As páginas ainda vivem na janela
+principal porque são 178 controles nomeados usados pelo código atual;
+a divisão em controles por página ficou como passo seguinte, com
+regressão visual própria, para não misturar a troca de estrutura com
+os recursos novos.
