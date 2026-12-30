@@ -10,4 +10,7 @@ description = "Leitura do Windows para o Gerenciador de Tarefas com Temperaturas
 gt-core = { path = "../gt-core" }
 ferrisetw = "1.2"
 nvapi = "0.1.4"
+serde_json.workspace = true
+sha2 = "0.10"
 thiserror.workspace = true
+ureq = { version = "2.12", default-features = false, features = ["native-tls"] }

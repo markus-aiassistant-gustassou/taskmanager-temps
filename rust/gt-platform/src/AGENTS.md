@@ -7,18 +7,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `caminho_area_trabalho` | 43-48 | none | Pasta da Area de Trabalho do usuario atual. |
-| `executar_shell` | 51-86 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
-| `abrir_local_do_arquivo` | 89-97 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
-| `abrir_propriedades` | 100-105 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
-| `codificar_consulta` | 108-119 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
-| `pesquisar_online` | 122-130 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
-| `alternar_para` | 133-145 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
-| `pasta_de_trabalho` | 148-157 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
-| `quotar_se_precisar` | 160-169 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
-| `executar_nova_tarefa` | 172-208 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
-| `test.quotar_argumentos` | 217-221 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
-| `test.nova_tarefa_vazia_recusa` | 225-227 | none | Comando vazio e recusado sem tocar no Shell. |
+| `caminho_area_trabalho` | 52-57 | none | Pasta da Area de Trabalho do usuario atual. |
+| `executar_shell` | 60-110 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
+| `abrir_local_do_arquivo` | 113-121 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
+| `abrir_propriedades` | 124-129 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
+| `codificar_consulta` | 132-143 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
+| `pesquisar_online` | 146-154 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
+| `alternar_para` | 157-169 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
+| `pasta_de_trabalho` | 172-181 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
+| `quotar_se_precisar` | 184-193 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
+| `executar_nova_tarefa` | 196-232 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
+| `test.quotar_argumentos` | 241-245 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
+| `test.nova_tarefa_vazia_recusa` | 249-251 | none | Comando vazio e recusado sem tocar no Shell. |
 
 ### `acoes.rs`
 
@@ -73,6 +73,75 @@
 | `resolver` | 105-164 | `caminho_atalho: &str` | Resolve o atalho com o COM ja inicializado nesta thread. |
 | `test.resolve_atalho_real` | 173-195 | none | Atalho criado pelo Windows e resolvido para o destino escolhido. |
 | `test.atalho_inexistente` | 199-201 | none | Atalho inexistente devolve None. |
+
+### `atualizador_download.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `erro_download_conexao` | 14-18 | none | Erro de download quando a conexao ou a escrita falham. |
+| `erro_download_http` | 21-25 | `codigo: u16` | Erro de download quando o GitHub responde fora de 2xx. |
+| `apagar_se_existir` | 28-30 | `caminho: &Path` | Apaga o arquivo baixado quando a atualizacao falha. |
+| `copiar_fluxo` | 33-56 | `caminho: &Path, corpo: &mut R, total: u64, progresso: Option<&dyn Fn(u32)>` | Copia o fluxo para o arquivo avisando a porcentagem quando ha total. |
+| `sha256_arquivo` | 59-76 | `caminho: &Path` | SHA-256 do arquivo em hexadecimal maiusculo. |
+| `baixar_instalador` | 84-141 | `info: &InfoAtualizacao, destino: Option<&Path>, progresso: Option<&dyn Fn(u32)>` | Baixa o instalador conferindo tamanho e SHA-256; apaga o arquivo se nao conferir. |
+
+### `atualizador_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `servidor` | 27-39 | `resposta: Vec<u8>` | Sobe um servidor local que responde uma unica requisicao. |
+| `resposta_200` | 42-50 | `corpo: &[u8]` | Monta uma resposta HTTP 200 com corpo binario. |
+| `destino_temporario` | 53-59 | `nome: &str` | Caminho temporario unico para o arquivo de teste. |
+| `info_para` | 62-75 | `url: &str, tamanho: i64, sha256: &str` | Monta a informacao da release apontando para o servidor local. |
+| `verificar_encontra_versao_nova` | 79-87 | none | Verificar encontra versao maior no JSON devolvido pelo servidor local. |
+| `verificar_mesma_versao_nao_anuncia` | 91-97 | none | Versao atual igual a publicada nao anuncia atualizacao. |
+| `verificar_http_404` | 101-112 | none | Resposta HTTP de erro vira mensagem com o codigo. |
+| `verificar_json_invalido` | 116-125 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
+| `baixar_confere_hash_e_progresso` | 129-148 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
+| `baixar_hash_errado_apaga` | 152-165 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
+| `baixar_tamanho_errado_apaga` | 169-183 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
+| `baixar_http_erro` | 187-201 | none | Erro HTTP no download usa a mensagem com codigo. |
+| `baixar_sem_instalador` | 205-210 | none | Release sem instalador recusa o download antes da rede. |
+| `compara_pastas_do_instalador` | 214-217 | none | Comparacao de pastas ignora caixa e barra final. |
+| `iniciar_instalador_inexistente` | 221-224 | none | Caminho inexistente nao inicia instalador. |
+| `sha256_arquivo_de` | 227-234 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
+
+### `atualizador.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ErroAtualizacao.nova` | 31-35 | `texto: impl Into<String>` | Cria o erro com a mensagem exibida. |
+| `ErroAtualizacao.mensagem` | 38-40 | `&self` | Texto da falha, como mostrado na pagina Configuracoes. |
+| `ErroAtualizacao.fmt` | 45-47 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem amigavel. |
+| `erro_verificar_conexao` | 53-57 | none | Erro de verificacao quando a conexao ou o JSON falham. |
+| `erro_verificar_http` | 60-64 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
+| `url_api_ultima_release` | 67-69 | none | URL da ultima release publicada. |
+| `versao_atual` | 72-78 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
+| `verificar_em` | 81-120 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
+| `verificar` | 128-130 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
+| `mesma_pasta` | 133-141 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
+| `pasta_instalada` | 144-161 | none | Pasta de instalacao registrada no Windows, quando existir. |
+| `esta_instalado` | 164-175 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
+| `iniciar_instalador` | 178-188 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
+
+### `bandeja.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `comando_do_id` | 22-28 | `id: u32` | Traduz o id do item de menu para a acao correspondente. |
+| `nome_classe` | 76-79 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
+| `mostrar_menu` | 82-112 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
+| `procedimento_janela` | 115-157 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
+| `registrar_classe` | 160-181 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
+| `carregar_icone` | 184-209 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
+| `Bandeja.nova` | 223-264 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
+| `Bandeja.dados` | 267-292 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
+| `Bandeja.mostrar` | 295-303 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
+| `Bandeja.ocultar` | 306-312 | `&self` | Esconde o icone da bandeja. |
+| `Bandeja.tentar_comando` | 315-317 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
+| `Bandeja.drop` | 322-346 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
+| `test.comando_do_menu` | 355-359 | none | Os ids do menu viram as duas acoes da bandeja. |
+| `test.cria_mostra_e_destroi` | 363-372 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
 
 ### `certificado_nome.rs`
 
@@ -129,6 +198,18 @@
 | `indice_da_instancia` | 356-363 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
 | `caminho_nvidia_smi` | 366-382 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
 | `executar_nvidia_smi` | 385-388 | `argumentos: &str` | Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida. |
+
+### `diagnostico.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `agora_formatado` | 29-48 | none | Data e hora local no formato do C#, como `2026-12-30 20:15:03`. |
+| `caminho_padrao` | 51-56 | none | Caminho padrao do log dentro da pasta de configuracoes do aplicativo. |
+| `registrar_em` | 59-85 | `caminho: &Path, contexto: &str, mensagem: &str` | Rotaciona o log quando passou do limite e acrescenta uma linha. |
+| `registrar` | 88-90 | `contexto: &str, mensagem: &str` | Registra uma falha; nunca lanca excecao nem derruba o aplicativo. |
+| `test.pasta_temporaria` | 98-104 | `nome: &str` | Pasta temporaria unica para cada teste. |
+| `test.registra_linha_com_contexto` | 108-116 | none | Registrar cria pasta e arquivo com data, contexto e mensagem. |
+| `test.rotaciona_log_grande` | 120-133 | none | Arquivo acima do limite vira .antigo e o novo comeca pequeno. |
 
 ### `discos.rs`
 
@@ -196,6 +277,28 @@
 | `test.ciclos_e_sid` | 233-237 | none | Ciclos por segundo e SID atual respondem no Windows real. |
 | `test.le_historico_real` | 241-246 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
 
+### `http.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `agente` | 26-37 | `segundos_total: u64, segundos_leitura: u64` | Agente com limite total, de conexao e de leitura em segundos. |
+| `obter` | 40-65 | `url: &str, cabecalhos: &[(&str, &str)], agente: &ureq::Agent` | Faz um GET e devolve a resposta sem consumir o corpo. |
+
+### `icones.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `RecursosIcone.drop` | 109-122 | `&mut self` | Libera os bitmaps e o DC uma unica vez. |
+| `cabecalho` | 126-140 | `largura: u32, altura: u32, bits: u16` | Monta o cabecalho de um bitmap de 32 bits ou de mascara de 1 bit. |
+| `converter_icone` | 143-261 | `icone: *mut c_void` | Converte um HICON em RGBA usando a cor e a mascara do proprio icone. |
+| `carregar_icone` | 264-286 | `arquivo: &str` | Extrai o primeiro icone do arquivo como HICON; quem chama deve destruir. |
+| `icone_do_arquivo` | 289-300 | `arquivo: &str` | Extrai o primeiro icone do arquivo em RGBA, sem cache. |
+| `cache` | 303-306 | none | Cache de icones por caminho, como o IconeProvider do C#. |
+| `obter_icone` | 309-327 | `arquivo: &str` | Extrai o icone do arquivo reaproveitando o resultado em cache. |
+| `test.arquivo_vazio_ou_inexistente` | 335-338 | none | Caminho vazio ou inexistente nao produz imagem. |
+| `test.icone_real_do_explorer` | 342-362 | none | O Explorer tem icone real com parte transparente e parte visivel. |
+| `test.cache_devolve_mesmo_icone` | 366-371 | none | O cache devolve a mesma imagem na segunda leitura. |
+
 ### `info_sistema.rs`
 
 | Function | Lines | Parameters | Description |
@@ -226,6 +329,18 @@
 | `test.extrai_caminho` | 236-241 | none | Caminho com aspas e sem aspas e extraido como no C#. |
 | `test.bytes_aprovados` | 245-249 | none | Bytes de aprovacao: 3 para desabilitar e 2 para habilitar. |
 | `test.le_inicializacao_real` | 253-264 | none | A leitura real devolve itens coerentes e ordenados. |
+
+### `janela.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `escuro_pelo_valor` | 31-33 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
+| `tema_do_sistema_escuro` | 36-43 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
+| `aplicar_modo_escuro_na_moldura` | 46-61 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
+| `primeiro_plano_e_do_processo_atual` | 66-80 | none | Diz se a janela em primeiro plano pertence a este processo. |
+| `test.interpreta_tema_pelo_registro` | 88-92 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
+| `test.moldura_sem_janela_nao_falha` | 96-99 | none | Sem janela, aplicar a moldura apenas devolve falso. |
+| `test.consultas_reais_respondem` | 103-107 | none | As consultas reais respondem sem entrar em panico. |
 
 ### `linha_comando.rs`
 

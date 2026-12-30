@@ -3,6 +3,18 @@
 <!-- agents-index:begin -->
 ## Index
 
+### `atualizacao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sondar` | 6-40 | none | Consulta a ultima release e imprime o resultado no formato do C#. |
+
+### `bandeja.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sondar` | 8-26 | none | Cria a bandeja, mostra por quatro segundos e oculta. |
+
 ### `desempenho.rs`
 
 | Function | Lines | Parameters | Description |
@@ -20,7 +32,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 11-20 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
+| `main` | 13-28 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
 
 ### `paginas.rs`
 

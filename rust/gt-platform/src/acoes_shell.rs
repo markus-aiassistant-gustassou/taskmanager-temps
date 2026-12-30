@@ -13,6 +13,15 @@ unsafe extern "system" {
     fn ShellExecuteExW(informacao: *mut InfoShell) -> i32;
 }
 
+#[link(name = "ole32")]
+unsafe extern "system" {
+    fn CoInitializeEx(reservado: *mut c_void, tipo: u32) -> i32;
+    fn CoUninitialize();
+}
+
+const COINIT_APARTMENTTHREADED: u32 = 0x2;
+const COINIT_DISABLE_OLE1DDE: u32 = 0x4;
+
 #[link(name = "user32")]
 unsafe extern "system" {
     fn ShowWindow(janela: *mut c_void, comando: i32) -> i32;
@@ -48,7 +57,7 @@ pub(crate) fn caminho_area_trabalho() -> PathBuf {
 }
 
 /// Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais.
-fn executar_shell(
+pub(crate) fn executar_shell(
     verbo: Option<&str>,
     arquivo: &str,
     parametros: Option<&str>,
@@ -81,7 +90,22 @@ fn executar_shell(
     };
     // SAFETY: todas as cadeias vivem ate o fim da chamada e a estrutura tem
     // o tamanho declarado no primeiro campo.
+    // ShellExecuteEx pode chamar extensoes do Shell, que esperam o thread
+    // em apartamento STA. Se o thread ja estiver em outro modo, so segue.
+    let inicializou = unsafe {
+        let resultado = CoInitializeEx(
+            std::ptr::null_mut(),
+            COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE,
+        );
+        resultado == 0 || resultado == 1
+    };
     let ok = unsafe { ShellExecuteExW(&mut info) };
+    if inicializou {
+        // SAFETY: este thread recebeu a inicializacao acima e ainda nao saiu.
+        unsafe {
+            CoUninitialize();
+        }
+    }
     ok != 0
 }
 

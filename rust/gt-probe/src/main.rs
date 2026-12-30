@@ -1,5 +1,7 @@
 //! Sonda de diagnostico do taskmanager-temps, sem abrir a interface.
 
+mod atualizacao;
+mod bandeja;
 mod desempenho;
 mod historico;
 mod paginas;
@@ -15,6 +17,12 @@ fn main() {
         Some("paginas") => paginas::sondar(),
         Some("historico") => historico::sondar(),
         Some("sensores") => sensores_unificados::sondar(),
+        Some("atualizacao") => {
+            if !atualizacao::sondar() {
+                std::process::exit(1);
+            }
+        }
+        Some("bandeja") => bandeja::sondar(),
         _ => sensores::sondar(),
     }
 }
