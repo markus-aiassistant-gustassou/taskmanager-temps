@@ -67,6 +67,14 @@
 | `test.velocidade_rapida_e_lenta` | 162-170 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
 | `test.ida_e_volta_em_temporario` | 174-190 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
 
+### `desempenho.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tipo_disco_de` | 117-131 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
+| `test.tipo_disco` | 139-145 | none | Classificacao de disco segue as regras do C#. |
+| `test.leitura_padrao` | 149-154 | none | Leitura padrao comeca zerada e sem listas. |
+
 ### `diff.rs`
 
 | Function | Lines | Parameters | Description |
@@ -100,14 +108,16 @@
 | `inteiro` | 100-102 | `valor: i64` | Formata um inteiro com separador de milhar. |
 | `tempo_cpu` | 105-114 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
 | `uso_mb` | 117-123 | `bytes: u64` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
-| `test.percentual_um_decimal` | 131-135 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 139-144 | none | Percentual total arredonda para inteiro com meio para par. |
-| `test.memoria_em_mb_e_k` | 148-153 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
-| `test.velocidades` | 157-161 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
-| `test.inteiro_com_milhar_pt` | 165-168 | none | Inteiro ganha ponto de milhar em pt-BR. |
-| `test.abaixo_de_um_mantem_zero` | 172-177 | none | Valores abaixo de um mantem o zero antes da virgula. |
-| `test.tempo_cpu_formata` | 181-186 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
-| `test.uso_mb_formata` | 190-194 | none | Uso em MB sem sinal segue o padrao do historico. |
+| `cache_kb` | 126-132 | `kb: f64` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
+| `test.percentual_um_decimal` | 140-144 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 148-153 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 157-162 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
+| `test.velocidades` | 166-170 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
+| `test.inteiro_com_milhar_pt` | 174-177 | none | Inteiro ganha ponto de milhar em pt-BR. |
+| `test.abaixo_de_um_mantem_zero` | 181-186 | none | Valores abaixo de um mantem o zero antes da virgula. |
+| `test.tempo_cpu_formata` | 190-195 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 199-203 | none | Uso em MB sem sinal segue o padrao do historico. |
+| `test.cache_formata` | 207-211 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
 
 ### `historico_agregador.rs`
 
@@ -137,8 +147,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ItemHistoricoAplicativo.bytes_rede` | 67-69 | `&self` | Total de rede enviada e recebida. |
-| `test.bytes_rede_soma` | 97-110 | none | Total de rede soma enviado e recebido com saturacao. |
+| `ItemHistoricoAplicativo.bytes_rede` | 63-65 | `&self` | Total de rede enviada e recebida. |
+| `test.bytes_rede_soma` | 93-106 | none | Total de rede soma enviado e recebido com saturacao. |
 
 ### `historico.rs`
 

@@ -9,6 +9,7 @@ pub mod atualizacao;
 pub mod calculos;
 pub mod configuracao;
 pub mod diff;
+pub mod desempenho;
 pub mod filtros;
 pub mod formatacao;
 pub mod historico;

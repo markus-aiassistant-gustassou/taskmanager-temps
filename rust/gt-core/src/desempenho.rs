@@ -1,0 +1,155 @@
+//! Modelos da pagina Desempenho e classificacao de tipo de disco.
+
+/// Leitura de um disco fisico na pagina Desempenho.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DiscoLeitura {
+    /// Chave estavel do cartao, como `disco:0 C:`.
+    pub chave: String,
+    /// Modelo do disco.
+    pub modelo: String,
+    /// Letras de unidade, como `C:`.
+    pub letra: String,
+    /// Tipo classificado, como SSD (NVMe), SSD, HDD ou Desconhecido.
+    pub tipo: String,
+    /// Interface ou barramento de origem.
+    pub interface: String,
+    /// Capacidade total em bytes.
+    pub capacidade_bytes: i64,
+    /// Verdadeiro quando e o disco do sistema.
+    pub disco_do_sistema: bool,
+    /// Verdadeiro quando hospeda o arquivo de paginacao.
+    pub arquivo_de_pagina: bool,
+    /// Percentual de atividade, de 0 a 100.
+    pub atividade_percentual: f64,
+    /// Leitura em bytes por segundo.
+    pub leitura_bytes_por_segundo: f64,
+    /// Escrita em bytes por segundo.
+    pub escrita_bytes_por_segundo: f64,
+    /// Tempo medio de resposta em milissegundos.
+    pub tempo_resposta_ms: f64,
+    /// Temperatura do disco em graus Celsius, quando lida.
+    pub temperatura_c: f64,
+    /// Verdadeiro quando a temperatura esta disponivel.
+    pub tem_temperatura: bool,
+}
+
+/// Leitura de um adaptador de rede na pagina Desempenho.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AdaptadorRedeLeitura {
+    /// Identificador da instancia do contador.
+    pub nome: String,
+    /// Descricao do adaptador.
+    pub descricao: String,
+    /// Envio em bytes por segundo.
+    pub envio_bytes_por_segundo: f64,
+    /// Recebimento em bytes por segundo.
+    pub recebimento_bytes_por_segundo: f64,
+}
+
+/// Leitura completa da pagina Desempenho em um instante.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DesempenhoLeitura {
+    /// Numero de processos.
+    pub processos: i64,
+    /// Numero de threads.
+    pub threads: i64,
+    /// Numero de identificadores abertos.
+    pub identificadores: i64,
+    /// Uso total de processador em percentual.
+    pub cpu_percentual: f64,
+    /// Velocidade atual do processador em GHz.
+    pub cpu_velocidade_ghz: f64,
+    /// Percentual de memoria fisica em uso.
+    pub memoria_percentual: f64,
+    /// Memoria em uso em bytes.
+    pub memoria_em_uso_bytes: i64,
+    /// Memoria total em bytes.
+    pub memoria_total_bytes: i64,
+    /// Memoria disponivel em bytes.
+    pub memoria_disponivel_bytes: i64,
+    /// Memoria confirmada em bytes.
+    pub memoria_confirmada_bytes: i64,
+    /// Memoria em cache em bytes.
+    pub memoria_em_cache_bytes: i64,
+    /// Reserva paginavel em bytes.
+    pub memoria_reservada_paginavel: i64,
+    /// Reserva nao paginavel em bytes.
+    pub memoria_reservada_nao_paginavel: i64,
+    /// Memoria compactada em bytes.
+    pub memoria_compactada_bytes: i64,
+    /// Uso total de GPU em percentual.
+    pub gpu_percentual: f64,
+    /// Motor 3D da GPU em percentual.
+    pub gpu_motor_3d: f64,
+    /// Motor de copia da GPU em percentual.
+    pub gpu_motor_copy: f64,
+    /// Motor de codificacao da GPU em percentual.
+    pub gpu_motor_encode: f64,
+    /// Motor de decodificacao da GPU em percentual.
+    pub gpu_motor_decode: f64,
+    /// Memoria dedicada da GPU em bytes.
+    pub gpu_dedicada_bytes: i64,
+    /// Memoria compartilhada da GPU em bytes.
+    pub gpu_compartilhada_bytes: i64,
+    /// Nome da GPU.
+    pub gpu_nome: String,
+    /// Memoria dedicada total da GPU em bytes.
+    pub gpu_dedicada_total_bytes: i64,
+    /// Temperatura da GPU em graus Celsius.
+    pub gpu_temperatura: f64,
+    /// Verdadeiro quando a temperatura da GPU esta disponivel.
+    pub gpu_tem_temperatura: bool,
+    /// Temperatura da CPU em graus Celsius.
+    pub cpu_temperatura: f64,
+    /// Verdadeiro quando a temperatura da CPU esta disponivel.
+    pub cpu_tem_temperatura: bool,
+    /// Discos fisicos lidos.
+    pub discos: Vec<DiscoLeitura>,
+    /// Adaptadores de rede lidos.
+    pub redes: Vec<AdaptadorRedeLeitura>,
+    /// Total de rede em bytes por segundo.
+    pub rede_total_bytes_por_segundo: f64,
+    /// Percentual total de disco, de 0 a 100.
+    pub disco_total_percentual: f64,
+}
+
+/// Tipo do disco a partir da midia, do barramento e do modelo.
+pub fn tipo_disco_de(media_type: &str, bus_type: &str, modelo: &str) -> String {
+    let media = media_type.trim();
+    let bus = bus_type.trim();
+    let modelo = modelo.trim();
+    if bus.to_lowercase().contains("nvme") || modelo.to_lowercase().contains("nvme") {
+        return "SSD (NVMe)".to_string();
+    }
+    if media.to_lowercase().contains("ssd") || media.to_lowercase().contains("scm") {
+        return "SSD".to_string();
+    }
+    if media.to_lowercase().contains("hdd") {
+        return "HDD".to_string();
+    }
+    "Desconhecido".to_string()
+}
+
+#[cfg(test)]
+mod test {
+    use super::tipo_disco_de;
+
+    // Classificacao de disco segue as regras do C#.
+    #[test]
+    fn tipo_disco() {
+        assert_eq!(tipo_disco_de("SSD", "NVMe", "qualquer"), "SSD (NVMe)");
+        assert_eq!(tipo_disco_de("HDD", "SATA", "x"), "HDD");
+        assert_eq!(tipo_disco_de("SSD", "SATA", "x"), "SSD");
+        assert_eq!(tipo_disco_de("", "", "x"), "Desconhecido");
+        assert_eq!(tipo_disco_de("", "SCSI", "Samsung 980 NVMe"), "SSD (NVMe)");
+    }
+
+    // Leitura padrao comeca zerada e sem listas.
+    #[test]
+    fn leitura_padrao() {
+        let leitura = super::DesempenhoLeitura::default();
+        assert!(leitura.discos.is_empty());
+        assert!(leitura.redes.is_empty());
+        assert!(!leitura.gpu_tem_temperatura);
+    }
+}

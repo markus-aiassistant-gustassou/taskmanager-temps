@@ -87,19 +87,60 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ContadoresPdh.new` | 69-82 | none | Abre a consulta PDH vazia. |
-| `ContadoresPdh.registrar` | 85-90 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
-| `ContadoresPdh.coletar` | 93-101 | `&mut self` | Expande instancias quando preciso e coleta todos os contadores. |
-| `ContadoresPdh.instancias` | 104-113 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima expansao. |
-| `ContadoresPdh.ler` | 116-141 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
-| `ContadoresPdh.tentar_pid` | 144-151 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
-| `ContadoresPdh.atualizar_instancias_se_preciso` | 154-232 | `&mut self` | Atualiza o conjunto de instancias e os contadores de cada categoria. |
-| `ContadoresPdh.fechar` | 235-245 | `&mut self` | Fecha a consulta uma unica vez. |
-| `ContadoresPdh.default` | 250-252 | none | Consulta PDH nova, como `new`. |
-| `ContadoresPdh.drop` | 257-259 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
-| `enumerar_instancias` | 263-314 | `categoria: &str` | Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`. |
-| `dividir_multi_string` | 317-331 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
-| `test.tenta_pid_da_instancia` | 339-347 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `ContadoresPdh.new` | 71-84 | none | Abre a consulta PDH vazia. |
+| `ContadoresPdh.registrar` | 87-92 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
+| `ContadoresPdh.coletar` | 95-103 | `&mut self` | Expande instancias quando preciso e coleta todos os contadores. |
+| `ContadoresPdh.instancias` | 106-115 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima expansao. |
+| `ContadoresPdh.ler` | 118-143 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
+| `ContadoresPdh.tentar_pid` | 146-153 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
+| `ContadoresPdh.atualizar_instancias_se_preciso` | 156-234 | `&mut self` | Atualiza o conjunto de instancias e os contadores de cada categoria. |
+| `ContadoresPdh.fechar` | 237-247 | `&mut self` | Fecha a consulta uma unica vez. |
+| `ContadoresPdh.default` | 252-254 | none | Consulta PDH nova, como `new`. |
+| `ContadoresPdh.drop` | 259-261 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
+| `enumerar_instancias` | 265-318 | `categoria: &str` | Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`. |
+| `nome_objeto_localizado` | 322-352 | `ingles: &str` | Traduz o nome ingles de um objeto de desempenho para o nome localizado do Windows, consultando as tabelas do Perflib uma unica vez. |
+| `dividir_multi_string` | 355-369 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
+| `test.tenta_pid_da_instancia` | 377-385 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+
+### `desempenho_sampler.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `DesempenhoSampler.new` | 41-53 | none | Amostrador novo, sem contadores registrados. |
+| `DesempenhoSampler.amostrar` | 56-90 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
+| `DesempenhoSampler.ler_cpu_total` | 93-101 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
+| `DesempenhoSampler.ler_memoria` | 104-126 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
+| `DesempenhoSampler.ler_velocidade_cpu` | 129-137 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
+| `DesempenhoSampler.ler_gpu` | 140-225 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
+| `DesempenhoSampler.ler_discos` | 228-323 | `&mut self` | Discos fisicos com taxas, atividade, letras e tipo real. |
+| `DesempenhoSampler.ler_redes` | 326-345 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
+| `DesempenhoSampler.default` | 350-352 | none | Amostrador novo, como `new`. |
+| `indice_da_instancia` | 356-363 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
+| `caminho_nvidia_smi` | 366-382 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
+| `executar_nvidia_smi` | 385-388 | `argumentos: &str` | Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida. |
+
+### `discos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `abrir_dispositivo` | 35-54 | `caminho: &str` | Abre um caminho de dispositivo com acesso zero e compartilhamento total. |
+| `ioctl` | 57-81 | `handle: Handle, codigo: u32, entrada: &[u8], saida: &mut [u8]` | Executa um IOCTL de entrada e saida buffers, devolvendo os bytes lidos. |
+| `texto_ansi` | 84-95 | `buffer: &[u8], deslocamento: i32` | Le uma cadeia ANSI terminada em zero dentro de um buffer. |
+| `nome_barramento` | 98-111 | `tipo: u32` | Nome do barramento a partir do enum STORAGE_BUS_TYPE. |
+| `consultar_propriedade` | 114-119 | `handle: Handle, propriedade: u32, saida: &mut [u8]` | Consulta a propriedade de um dispositivo de armazenamento. |
+| `ler_info_disco` | 122-191 | `indice: u32` | Le as informacoes de um disco fisico pelo numero informado. |
+| `letras_por_disco` | 194-241 | none | Mapa de numero do disco fisico para as letras de unidade montadas. |
+| `test.disco_zero_tem_info` | 249-252 | none | O disco do sistema aparece na tabela real com capacidade e modelo. |
+| `test.letras_tem_c` | 256-262 | none | Letras de unidade montadas apontam para algum disco fisico. |
+| `test.disco_inexistente` | 266-268 | none | Disco inexistente devolve None sem erro. |
+
+### `energia_cpu.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `velocidade_cpu_ghz` | 24-52 | none | Frequencia atual da CPU em GHz pelo `CallNtPowerInformation` nivel 11. |
+| `frequencia_registro_ghz` | 55-63 | none | Frequencia nominal da CPU gravada no registro, em GHz. |
+| `test.velocidade_disponivel` | 71-81 | none | A velocidade atual ou a do registro responde na maquina de referencia. |
 
 ### `hawk_chip.rs`
 
@@ -114,6 +155,19 @@
 | `Hawk.ler_registrador_chip` | 286-313 | `&self, handle: u32, registrador: u8` | Le um registrador em tempo de execucao de um chip registrado. |
 | `test.tamanhos_batem_com_o_protocolo` | 322-327 | none | Tamanhos dos pacotes de chip batem com o protocolo. |
 | `test.codigos_batem_com_as_constantes` | 331-337 | none | Codigos de controle de chip batem com as constantes do DriverAPI. |
+
+### `info_sistema.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `caches_por_nivel` | 26-73 | `buffer: &[u8]` | Bytes de cache por nivel presentes na maquina (10 = nucleos, 20 = L2, 30 = L3). |
+| `caches_sistema` | 76-93 | none | Le os registros de cache do Windows e devolve (L1, L2, L3) em KB. |
+| `contar_nucleos_fisicos` | 96-128 | none | Conta os nucleos fisicos pelos registros de processador do Windows. |
+| `adaptador_video` | 131-148 | none | Nome e versao do driver da placa de video pela classe de adaptadores. |
+| `versao_windows` | 151-171 | none | Versao do Windows como o C# mostrava: nome, edicao e build. |
+| `formatar_cache` | 174-180 | `kb: f64` | Formula uma temperatura de cache em KB para o formato da tela. |
+| `ler` | 183-238 | none | Le todas as informacoes estaticas do sistema. |
+| `test.info_real_preenchida` | 246-257 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
 
 ### `linha_comando.rs`
 
@@ -206,14 +260,15 @@
 | --- | --- | --- | --- |
 | `FileTime.para_i64` | 16-18 | `self` | Valor como inteiro de 64 bits. |
 | `FileTime.de_ticks` | 21-27 | `ticks: i64` | Monta um `FILETIME` a partir dos ticks. |
-| `obter_tempos` | 93-119 | `pid: u32` | Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo. |
-| `obter_memorias` | 122-156 | `pid: u32` | Conjunto de trabalho e memoria privada do processo. |
-| `obter_sessao` | 159-168 | `pid: u32` | Sessao do Windows do processo. |
-| `obter_classe_prioridade` | 171-180 | `pid: u32` | Classe de prioridade crua do Windows, quando legivel. |
-| `totais_memoria_fisica` | 183-204 | none | Memoria fisica total e em uso, do `GlobalMemoryStatusEx`. |
-| `componentes_agora_local` | 207-221 | none | Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo. |
-| `formatar_filetime_local` | 224-245 | `ticks: i64` | Formata um FILETIME como data e hora locais `dd/MM/aaaa HH:mm:ss`. |
-| `test.arquivo_zero_e_agora_local` | 253-258 | none | FILETIME zero formata vazio e a hora local atual tem ano plausivel. |
+| `obter_tempos` | 131-157 | `pid: u32` | Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo. |
+| `obter_memorias` | 160-194 | `pid: u32` | Conjunto de trabalho e memoria privada do processo. |
+| `obter_sessao` | 197-206 | `pid: u32` | Sessao do Windows do processo. |
+| `obter_classe_prioridade` | 209-218 | `pid: u32` | Classe de prioridade crua do Windows, quando legivel. |
+| `totais_memoria_fisica` | 221-242 | none | Memoria fisica total e em uso, do `GlobalMemoryStatusEx`. |
+| `performance_sistema` | 245-277 | none | Contadores globais de memoria, processo e threads do sistema. |
+| `componentes_agora_local` | 280-294 | none | Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo. |
+| `formatar_filetime_local` | 297-318 | `ticks: i64` | Formata um FILETIME como data e hora locais `dd/MM/aaaa HH:mm:ss`. |
+| `test.arquivo_zero_e_agora_local` | 326-331 | none | FILETIME zero formata vazio e a hora local atual tem ano plausivel. |
 
 ### `processo_sampler_contadores.rs`
 
@@ -261,6 +316,23 @@
 | `eh_sessao_orfa` | 264-275 | `nome_sessao: &str, pid_atual: u32, pids_vivos: &HashSet<u32>` | Verdadeiro para sessao deste programa cujo PID nao esta vivo. |
 | `limpar_sessoes_orfas` | 278-313 | none | Encerra sessoes ETW deixadas por execucoes encerradas a forca. |
 | `test.sessao_orfa` | 321-333 | none | Sessao orfa: PID morto e este programa, nao a sessao propria nem outro nome. |
+
+### `registro.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `para_wide` | 47-49 | `texto: &str` | Converte um texto para UTF-16 terminado em zero. |
+| `ChaveRegistro.abrir` | 58-76 | `subchave: &str` | Abre uma subchave de HKLM com acesso de leitura. |
+| `ChaveRegistro.texto` | 79-119 | `&self, nome: &str` | Le um valor de texto da chave, sem expandir variaveis de ambiente. |
+| `ChaveRegistro.dword` | 122-143 | `&self, nome: &str` | Le um valor DWORD da chave. |
+| `ChaveRegistro.qword` | 146-167 | `&self, nome: &str` | Le um valor QWORD da chave. |
+| `ChaveRegistro.multi_string` | 170-220 | `&self, nome: &str` | Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib. |
+| `ChaveRegistro.subchaves` | 223-270 | `&self` | Lista os nomes das subchaves diretas, em ordem de enumeracao. |
+| `ChaveRegistro.drop` | 275-283 | `&mut self` | Fecha a chave aberta uma unica vez. |
+| `ler_texto` | 287-289 | `subchave: &str, nome: &str` | Le um texto direto de uma subchave de HKLM. |
+| `ler_dword` | 292-294 | `subchave: &str, nome: &str` | Le um DWORD direto de uma subchave de HKLM. |
+| `test.le_nome_do_processador` | 302-306 | none | O registro real traz o nome do processador da maquina de referencia. |
+| `test.subchave_inexistente` | 310-312 | none | Subchave inexistente devolve None sem erro. |
 
 ### `retrato.rs`
 
@@ -314,6 +386,26 @@
 | `obter_todos_servicos` | 73-144 | none | Todos os servicos do SCM (nome, exibicao, estado e PID) numa enumeracao so. |
 | `obter_servicos_por_pid` | 147-159 | none | Servicos agrupados pelo PID hospedeiro, so com nome de exibicao. |
 | `test.enumera_servicos_reais` | 167-171 | none | A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia. |
+
+### `smbios.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `EstruturaSmbios.u8_em` | 30-32 | `&self, deslocamento: usize` | Valor de um byte da parte formatada, ou zero quando fora do limite. |
+| `EstruturaSmbios.u16_em` | 35-43 | `&self, deslocamento: usize` | Valor de um inteiro de 16 bits da parte formatada. |
+| `EstruturaSmbios.u32_em` | 46-55 | `&self, deslocamento: usize` | Valor de um inteiro de 32 bits da parte formatada. |
+| `EstruturaSmbios.texto` | 58-66 | `&self, indice: u8` | Texto pelo indice de string do SMBIOS, com zero ou fora da lista vazios. |
+| `ler_tabela_crua` | 70-86 | none | Le a tabela SMBIOS crua do firmware; vazia quando o Windows nao a oferece. |
+| `interpretar` | 89-139 | `dados: &[u8]` | Interpreta todos os registros SMBIOS de uma tabela crua. |
+| `ler` | 142-144 | none | Le e interpreta a tabela SMBIOS do computador. |
+| `primeira` | 147-149 | `estruturas: &[EstruturaSmbios], tipo: u8` | Primeira estrutura de um tipo, quando existir. |
+| `todas` | 152-154 | `estruturas: &[EstruturaSmbios], tipo: u8` | Todas as estruturas de um tipo, na ordem da tabela. |
+| `memoria` | 170-206 | `estruturas: &[EstruturaSmbios]` | Extrai slots e modulos de memoria das estruturas SMBIOS. |
+| `placa_mae` | 209-217 | `estruturas: &[EstruturaSmbios]` | Nome da placa mae: fabricante e produto separados por espaco. |
+| `contagem` | 220-222 | `estruturas: &[EstruturaSmbios]` | Ventilador e temperatura do SMBIOS nao sao usados; funcao so para testes. |
+| `test.tabela_sintetica` | 229-266 | none | Monta uma tabela SMBIOS sintetica no formato RawSMBIOSData. |
+| `test.interpreta_tabela_sintetica` | 270-279 | none | Parser le placa, slots, velocidade e formato da tabela sintetica. |
+| `test.tabela_real_tem_placa_e_memoria` | 283-290 | none | A tabela real do computador de referencia traz placa e memoria. |
 
 ### `snapshot.rs`
 

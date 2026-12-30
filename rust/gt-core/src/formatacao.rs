@@ -122,6 +122,15 @@ pub fn uso_mb(bytes: u64) -> String {
     format!("{} MB", um_decimal(mb))
 }
 
+/// Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB.
+pub fn cache_kb(kb: f64) -> String {
+    if kb >= 1024.0 {
+        format!("{} MB", um_decimal(kb / 1024.0))
+    } else {
+        format!("{} KB", kb.round() as i64)
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -191,5 +200,13 @@ mod test {
         assert_eq!(uso_mb(0), "0 MB");
         assert_eq!(uso_mb(1_048_576), "1,0 MB");
         assert_eq!(uso_mb(200_000), "0,2 MB");
+    }
+
+    // Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa.
+    #[test]
+    fn cache_formata() {
+        assert_eq!(cache_kb(384.0), "384 KB");
+        assert_eq!(cache_kb(1536.0), "1,5 MB");
+        assert_eq!(cache_kb(12288.0), "12,0 MB");
     }
 }

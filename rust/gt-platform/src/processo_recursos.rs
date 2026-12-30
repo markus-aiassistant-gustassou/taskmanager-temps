@@ -68,6 +68,43 @@ struct StatusMemoria {
     disponivel_estendida: u64,
 }
 
+#[repr(C)]
+struct PerformanceInformation {
+    cb: u32,
+    commit_total: usize,
+    commit_limit: usize,
+    commit_peak: usize,
+    physical_total: usize,
+    physical_available: usize,
+    system_cache: usize,
+    kernel_total: usize,
+    kernel_paged: usize,
+    kernel_nonpaged: usize,
+    page_size: usize,
+    handle_count: u32,
+    process_count: u32,
+    thread_count: u32,
+}
+
+/// Contadores globais do sistema devolvidos por `GetPerformanceInfo`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PerformanceSistema {
+    /// Bytes confirmados (commit total).
+    pub commit_total_bytes: i64,
+    /// Bytes em cache do sistema.
+    pub cache_sistema_bytes: i64,
+    /// Bytes do kernel paginaveis.
+    pub kernel_paginavel_bytes: i64,
+    /// Bytes do kernel nao paginaveis.
+    pub kernel_nao_paginavel_bytes: i64,
+    /// Total de identificadores abertos.
+    pub handles: u32,
+    /// Total de processos.
+    pub processos: u32,
+    /// Total de threads.
+    pub threads: u32,
+}
+
 unsafe extern "system" {
     fn GetProcessTimes(
         handle: Handle,
@@ -87,6 +124,7 @@ unsafe extern "system" {
 #[link(name = "psapi")]
 unsafe extern "system" {
     fn GetProcessMemoryInfo(handle: Handle, contadores: *mut ContadoresMemoria, tamanho: u32) -> i32;
+    fn GetPerformanceInfo(info: *mut PerformanceInformation, tamanho: u32) -> i32;
 }
 
 /// Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo.
@@ -201,6 +239,41 @@ pub fn totais_memoria_fisica() -> (i64, i64) {
         status.total_fisica as i64,
         (status.total_fisica - status.disponivel_fisica) as i64,
     )
+}
+
+/// Contadores globais de memoria, processo e threads do sistema.
+pub fn performance_sistema() -> Option<PerformanceSistema> {
+    let mut pi = PerformanceInformation {
+        cb: std::mem::size_of::<PerformanceInformation>() as u32,
+        commit_total: 0,
+        commit_limit: 0,
+        commit_peak: 0,
+        physical_total: 0,
+        physical_available: 0,
+        system_cache: 0,
+        kernel_total: 0,
+        kernel_paged: 0,
+        kernel_nonpaged: 0,
+        page_size: 0,
+        handle_count: 0,
+        process_count: 0,
+        thread_count: 0,
+    };
+    // SAFETY: a estrutura tem o tamanho declarado no primeiro campo.
+    let ok = unsafe { GetPerformanceInfo(&mut pi, std::mem::size_of::<PerformanceInformation>() as u32) };
+    if ok == 0 {
+        return None;
+    }
+    let pagina = pi.page_size as i64;
+    Some(PerformanceSistema {
+        commit_total_bytes: pi.commit_total as i64 * pagina,
+        cache_sistema_bytes: pi.system_cache as i64 * pagina,
+        kernel_paginavel_bytes: pi.kernel_paged as i64 * pagina,
+        kernel_nao_paginavel_bytes: pi.kernel_nonpaged as i64 * pagina,
+        handles: pi.handle_count,
+        processos: pi.process_count,
+        threads: pi.thread_count,
+    })
 }
 
 /// Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo.

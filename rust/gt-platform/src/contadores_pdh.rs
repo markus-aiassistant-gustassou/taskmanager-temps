@@ -2,9 +2,11 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use crate::hawk::winapi::para_wide;
+use crate::registro::ChaveRegistro;
 
 type Handle = *mut c_void;
 
@@ -261,7 +263,9 @@ impl Drop for ContadoresPdh {
 
 /// Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`.
 fn enumerar_instancias(categoria: &str) -> Vec<String> {
-    let categoria_wide = para_wide(categoria);
+    // O PDH enumera pelo nome localizado do objeto; o caminho dos
+    // contadores usa o nome ingles por meio de PdhAddEnglishCounterW.
+    let categoria_wide = para_wide(&nome_objeto_localizado(categoria));
     let mut tamanho_contadores: u32 = 0;
     let mut tamanho_instancias: u32 = 0;
     // SAFETY: buffer nulo com tamanho zero apenas consulta o tamanho necessario.
@@ -274,7 +278,7 @@ fn enumerar_instancias(categoria: &str) -> Vec<String> {
             &mut tamanho_contadores,
             std::ptr::null_mut(),
             &mut tamanho_instancias,
-            100,
+            400,
             0,
         )
     };
@@ -296,7 +300,7 @@ fn enumerar_instancias(categoria: &str) -> Vec<String> {
                 &mut tamanho_contadores_atual,
                 instancias.as_mut_ptr(),
                 &mut tamanho_instancias_atual,
-                100,
+                400,
                 0,
             )
         };
@@ -311,6 +315,40 @@ fn enumerar_instancias(categoria: &str) -> Vec<String> {
         return dividir_multi_string(&instancias);
     }
     Vec::new()
+}
+
+/// Traduz o nome ingles de um objeto de desempenho para o nome localizado
+/// do Windows, consultando as tabelas do Perflib uma unica vez.
+fn nome_objeto_localizado(ingles: &str) -> String {
+    static MAPA: OnceLock<HashMap<String, String>> = OnceLock::new();
+    let mapa = MAPA.get_or_init(|| {
+        let mut resultado: HashMap<String, String> = HashMap::new();
+        let ingles_tabela = ChaveRegistro::abrir(
+            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Perflib\009",
+        )
+        .and_then(|chave| chave.multi_string("Counter"))
+        .unwrap_or_default();
+        let local_tabela = ChaveRegistro::abrir(
+            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Perflib\CurrentLanguage",
+        )
+        .and_then(|chave| chave.multi_string("Counter"))
+        .unwrap_or_default();
+        let mut por_indice: HashMap<&str, &str> = HashMap::new();
+        for par in local_tabela.chunks_exact(2) {
+            por_indice.insert(par[0].as_str(), par[1].as_str());
+        }
+        for par in ingles_tabela.chunks_exact(2) {
+            if let Some(localizado) = por_indice.get(par[0].as_str()) {
+                resultado
+                    .entry(par[1].to_lowercase())
+                    .or_insert_with(|| (*localizado).to_string());
+            }
+        }
+        resultado
+    });
+    mapa.get(&ingles.to_lowercase())
+        .cloned()
+        .unwrap_or_else(|| ingles.to_string())
 }
 
 /// Divide uma cadeia multipla terminada em zero duplo em textos.
