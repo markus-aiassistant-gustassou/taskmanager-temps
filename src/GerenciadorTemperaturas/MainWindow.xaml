@@ -152,17 +152,6 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <Style x:Key="ComboTema" TargetType="ComboBox">
-      <Setter Property="Height" Value="34" />
-      <Setter Property="Width" Value="260" />
-      <Setter Property="Background" Value="{DynamicResource CardBg}" />
-      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="FontFamily" Value="{StaticResource FontePrincipal}" />
-      <Setter Property="FontSize" Value="13" />
-    </Style>
-
     <conv:MapaCalorConverter x:Key="MapaCalor" />
     <conv:BoolParaLarguraConverter x:Key="BoolLargura" />
     <conv:FracaoParaLarguraConverter x:Key="FracaoLargura" />
@@ -388,36 +377,6 @@
       </Grid>
     </DataTemplate>
   
-    <Style x:Key="ScrollDiscreto" TargetType="ScrollBar">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Width" Value="14" />
-      <Setter Property="MinWidth" Value="14" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ScrollBar">
-            <Grid Background="Transparent">
-              <Track x:Name="PART_Track" IsDirectionReversed="True">
-                <Track.DecreaseRepeatButton>
-                  <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" />
-                </Track.DecreaseRepeatButton>
-                <Track.IncreaseRepeatButton>
-                  <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" />
-                </Track.IncreaseRepeatButton>
-                <Track.Thumb>
-                  <Thumb>
-                    <Thumb.Template>
-                      <ControlTemplate TargetType="Thumb">
-                        <Border Background="{DynamicResource BorderBrush}" CornerRadius="3" Margin="2,2" />
-                      </ControlTemplate>
-                    </Thumb.Template>
-                  </Thumb>
-                </Track.Thumb>
-              </Track>
-            </Grid>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
   </Window.Resources>
 
   <Grid>
@@ -1614,38 +1573,44 @@
             </Grid>
 
             <!-- Configurações -->
-            <ScrollViewer x:Name="PnlConfiguracoes" Margin="20,0,20,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="PnlConfiguracoes" Margin="20,0,20,0" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <ScrollViewer.Resources>
+                <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollDiscreto}" />
+              </ScrollViewer.Resources>
               <StackPanel Margin="8,6,8,20" MaxWidth="1120" HorizontalAlignment="Stretch">
-                <TextBlock Text="Aparência" FontSize="14" FontWeight="SemiBold" Margin="0,8,0,8" />
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12" Margin="0,0,0,18">
+                <TextBlock Text="Aparência" Style="{StaticResource TituloSecao}" Margin="0,8,0,8" />
+                <Border Style="{StaticResource CartaoConfiguracao}" Margin="0,0,0,8">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                      <TextBlock Text="Tema do aplicativo" FontSize="14" />
-                      <TextBlock Text="Selecionar o tema do aplicativo a ser exibido" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+                      <TextBlock Text="Tema do aplicativo" Style="{StaticResource TituloOpcao}" />
+                      <TextBlock Text="Selecionar o tema do aplicativo a ser exibido" Style="{StaticResource DescricaoOpcao}" />
                     </StackPanel>
-                    <ComboBox x:Name="CmbTema" Grid.Column="1" Style="{StaticResource ComboTema}" SelectionChanged="CmbTema_SelectionChanged">
+                    <ComboBox x:Name="CmbTema" Grid.Column="1" Style="{StaticResource ComboTema}" VerticalAlignment="Top" Margin="16,0,0,0"
+                              SelectionChanged="CmbTema_SelectionChanged" AutomationProperties.Name="Tema do aplicativo">
                       <ComboBoxItem Content="Usar a configuração do sistema" />
                       <ComboBoxItem Content="Claro" />
                       <ComboBoxItem Content="Escuro" />
                     </ComboBox>
                   </Grid>
                 </Border>
-                <TextBlock Text="Geral" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12" Margin="0,0,0,8">
+                <TextBlock Text="Geral" Style="{StaticResource TituloSecao}" Margin="0,18,0,8" />
+                <Border Style="{StaticResource CartaoConfiguracao}" Margin="0,0,0,8">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                      <TextBlock Text="Página inicial padrão" FontSize="14" />
-                      <TextBlock Text="Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+                      <TextBlock Text="Página inicial padrão" Style="{StaticResource TituloOpcao}" />
+                      <TextBlock Text="Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas" Style="{StaticResource DescricaoOpcao}" />
                     </StackPanel>
-                    <ComboBox x:Name="CmbPaginaInicial" Grid.Column="1" Style="{StaticResource ComboTema}" SelectionChanged="CmbPaginaInicial_SelectionChanged">
+                    <ComboBox x:Name="CmbPaginaInicial" Grid.Column="1" Style="{StaticResource ComboTema}" VerticalAlignment="Top" Margin="16,0,0,0"
+                              SelectionChanged="CmbPaginaInicial_SelectionChanged" AutomationProperties.Name="Página inicial padrão">
                       <ComboBoxItem Content="Processos" />
                       <ComboBoxItem Content="Desempenho" />
                       <ComboBoxItem Content="Temperaturas" />
@@ -1653,47 +1618,48 @@
                     </ComboBox>
                   </Grid>
                 </Border>
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12" Margin="0,0,0,8">
+                <Border Style="{StaticResource CartaoConfiguracao}" Margin="0,0,0,8">
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />
                       <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                      <TextBlock Text="Velocidade de atualização em tempo real" FontSize="14" />
-                      <TextBlock Text="Escolha com que frequência atualizar o relatório de uso de recursos do sistema" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+                      <TextBlock Text="Velocidade de atualização em tempo real" Style="{StaticResource TituloOpcao}" />
+                      <TextBlock Text="Escolha com que frequência atualizar o relatório de uso de recursos do sistema" Style="{StaticResource DescricaoOpcao}" />
                     </StackPanel>
-                    <ComboBox x:Name="CmbVelocidade" Grid.Column="1" Style="{StaticResource ComboTema}" SelectionChanged="CmbVelocidade_SelectionChanged">
+                    <ComboBox x:Name="CmbVelocidade" Grid.Column="1" Style="{StaticResource ComboTema}" VerticalAlignment="Top" Margin="16,0,0,0"
+                              SelectionChanged="CmbVelocidade_SelectionChanged" AutomationProperties.Name="Velocidade de atualização em tempo real">
                       <ComboBoxItem Content="Normal" />
                       <ComboBoxItem Content="Rápida" />
                       <ComboBoxItem Content="Lenta" />
                     </ComboBox>
                   </Grid>
                 </Border>
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12" Margin="0,0,0,18">
+                <Border Style="{StaticResource CartaoConfiguracao}" Margin="0,0,0,8">
                   <StackPanel>
-                    <TextBlock Text="Gerenciamento de janelas" FontSize="14" />
-                    <CheckBox x:Name="ChkSempreVisivel" Content="Sempre visível" Margin="0,12,0,0" FontSize="13" Checked="ChkSempreVisivel_Changed" Unchecked="ChkSempreVisivel_Changed" />
-                    <CheckBox x:Name="ChkMinimizarEmUso" Content="Minimizar em uso" Margin="0,8,0,0" FontSize="13" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
-                    <CheckBox x:Name="ChkOcultarAoMinimizar" Content="Ocultar ao minimizar" Margin="0,8,0,0" FontSize="13" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <TextBlock Text="Gerenciamento de janelas" Style="{StaticResource TituloOpcao}" />
+                    <CheckBox x:Name="ChkSempreVisivel" Content="Sempre visível" Style="{StaticResource CheckBoxTema}" Margin="0,12,0,0" Checked="ChkSempreVisivel_Changed" Unchecked="ChkSempreVisivel_Changed" />
+                    <CheckBox x:Name="ChkMinimizarEmUso" Content="Minimizar em uso" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <CheckBox x:Name="ChkOcultarAoMinimizar" Content="Ocultar ao minimizar" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
                   </StackPanel>
                 </Border>
-                <TextBlock Text="Outras opções" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8" />
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12">
+                <TextBlock Text="Outras opções" Style="{StaticResource TituloSecao}" Margin="0,18,0,8" />
+                <Border Style="{StaticResource CartaoConfiguracao}" Margin="0,0,0,8">
                   <StackPanel>
-                    <CheckBox x:Name="ChkNomeCompleto" Content="Mostrar nome completo da conta" FontSize="13" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
-                    <CheckBox x:Name="ChkHistoricoTodos" Content="Mostrar histórico de todos os processos" Margin="0,8,0,0" FontSize="13" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
-                    <CheckBox x:Name="ChkPerguntarEficiencia" Content="Pergunte-me antes de aplicar o Modo de eficiência" Margin="0,8,0,0" FontSize="13" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <CheckBox x:Name="ChkNomeCompleto" Content="Mostrar nome completo da conta" Style="{StaticResource CheckBoxTema}" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <CheckBox x:Name="ChkHistoricoTodos" Content="Mostrar histórico de todos os processos" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
+                    <CheckBox x:Name="ChkPerguntarEficiencia" Content="Pergunte-me antes de aplicar o Modo de eficiência" Style="{StaticResource CheckBoxTema}" Margin="0,8,0,0" Checked="ChkOpcoes_Changed" Unchecked="ChkOpcoes_Changed" />
                   </StackPanel>
                 </Border>
-                <TextBlock Text="Atualizações" FontSize="14" FontWeight="SemiBold" Margin="0,18,0,8" />
-                <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="4" Padding="16,12">
+                <TextBlock Text="Atualizações" Style="{StaticResource TituloSecao}" Margin="0,18,0,8" />
+                <Border Style="{StaticResource CartaoConfiguracao}">
                   <StackPanel>
-                    <TextBlock x:Name="TxtVersaoAtual" Text="Versão instalada: ..." FontSize="14" />
-                    <TextBlock x:Name="TxtAtualizacaoStatus" Text="Toque em Verificar atualizações para procurar uma versão nova no GitHub." FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                      <Button x:Name="BtnVerificarAtualizacao" Content="Verificar atualizações" Padding="12,5" Click="BtnVerificarAtualizacao_Click" AutomationProperties.Name="Verificar atualizações" />
-                      <Button x:Name="BtnInstalarAtualizacao" Content="Baixar e instalar" Padding="12,5" Margin="10,0,0,0" Visibility="Collapsed" Click="BtnInstalarAtualizacao_Click" AutomationProperties.Name="Baixar e instalar atualização" />
+                    <TextBlock x:Name="TxtVersaoAtual" Text="Versão instalada: ..." Style="{StaticResource TituloOpcao}" />
+                    <TextBlock x:Name="TxtAtualizacaoStatus" Text="Toque em Verificar atualizações para procurar uma versão nova no GitHub." Style="{StaticResource DescricaoOpcao}" Margin="0,6,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                      <Button x:Name="BtnVerificarAtualizacao" Content="Verificar atualizações" Style="{StaticResource BotaoSecundario}" Click="BtnVerificarAtualizacao_Click" AutomationProperties.Name="Verificar atualizações" />
+                      <Button x:Name="BtnInstalarAtualizacao" Content="Baixar e instalar" Style="{StaticResource BotaoPrimario}" Margin="10,0,0,0" Visibility="Collapsed" Click="BtnInstalarAtualizacao_Click" AutomationProperties.Name="Baixar e instalar atualização" />
                     </StackPanel>
                   </StackPanel>
                 </Border>

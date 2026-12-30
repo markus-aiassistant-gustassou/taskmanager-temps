@@ -6,6 +6,7 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Themes/Dark.xaml" />
+        <ResourceDictionary Source="Themes/Controles.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <FontFamily x:Key="FontePrincipal">Segoe UI Variable Text, Segoe UI</FontFamily>
     </ResourceDictionary>

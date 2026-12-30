@@ -208,6 +208,7 @@ Checar("busca historico acerta", HistoricoAgregador.CorrespondeABusca("Aplicativ
 Checar("busca historico nao acerta", !HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "zzzz"));
 
 falhas += await AtualizacaoTestes.RodarAsync();
+falhas += TemaTestes.Rodar();
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;
