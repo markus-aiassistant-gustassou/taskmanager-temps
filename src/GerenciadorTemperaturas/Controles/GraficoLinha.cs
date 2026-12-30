@@ -15,7 +15,15 @@ public sealed class GraficoLinha : FrameworkElement
         public string Nome { get; set; } = "";
         public double Espessura { get; set; } = 1.3;
         public bool Tracejada { get; set; }
+
+        internal Pen? CanetaCache;
+        internal Brush? CanetaCorCache;
+        internal double CanetaEspessuraCache = -1;
+        internal bool CanetaTracejadaCache;
     }
+
+    private Pen? _canetaGrade;
+    private Brush? _canetaGradeCor;
 
     public List<Serie> Series { get; } = new();
     public int Capacidade { get; set; } = 60;
@@ -78,8 +86,13 @@ public sealed class GraficoLinha : FrameworkElement
 
         if (MostrarGrade)
         {
-            var caneta = new Pen(CorGrade, 0.8);
-            caneta.Freeze();
+            if (_canetaGrade is null || !ReferenceEquals(_canetaGradeCor, CorGrade))
+            {
+                _canetaGrade = new Pen(CorGrade, 0.8);
+                _canetaGrade.Freeze();
+                _canetaGradeCor = CorGrade;
+            }
+            var caneta = _canetaGrade;
             for (int i = 1; i < 10; i++)
             {
                 double x = w * i / 10.0;
@@ -142,10 +155,25 @@ public sealed class GraficoLinha : FrameworkElement
                 dc.DrawGeometry(serie.Preenchimento, null, area);
             }
             pontos.Freeze();
-            var caneta = new Pen(serie.Cor, serie.Espessura);
-            if (serie.Tracejada) caneta.DashStyle = DashStyles.Dash;
-            caneta.Freeze();
-            dc.DrawGeometry(null, caneta, pontos);
+            Pen canetaSerie;
+            if (serie.CanetaCache is not null
+                && ReferenceEquals(serie.CanetaCorCache, serie.Cor)
+                && serie.CanetaEspessuraCache == serie.Espessura
+                && serie.CanetaTracejadaCache == serie.Tracejada)
+            {
+                canetaSerie = serie.CanetaCache;
+            }
+            else
+            {
+                canetaSerie = new Pen(serie.Cor, serie.Espessura);
+                if (serie.Tracejada) canetaSerie.DashStyle = DashStyles.Dash;
+                canetaSerie.Freeze();
+                serie.CanetaCache = canetaSerie;
+                serie.CanetaCorCache = serie.Cor;
+                serie.CanetaEspessuraCache = serie.Espessura;
+                serie.CanetaTracejadaCache = serie.Tracejada;
+            }
+            dc.DrawGeometry(null, canetaSerie, pontos);
         }
     }
 }

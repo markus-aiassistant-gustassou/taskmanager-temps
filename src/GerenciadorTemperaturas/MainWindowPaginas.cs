@@ -26,7 +26,17 @@ public partial class MainWindow
         LstUsuarios.ItemsSource = _linhasUsuarios;
         LstHistorico.ItemsSource = _linhasHistorico;
         _timerPaginas = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _timerPaginas.Tick += async (_, _) => await AtualizarPaginaAsync(_paginaAtual);
+        _timerPaginas.Tick += async (_, _) =>
+        {
+            if (_paginaAtual == Pagina.Servicos)
+            {
+                await AtualizarPaginaAsync(Pagina.Servicos);
+            }
+            else if (_paginaAtual == Pagina.Historico)
+            {
+                await CarregarHistoricoAsync(forcar: false);
+            }
+        };
     }
 
     private async Task AtualizarPaginaAsync(Pagina pagina)
@@ -35,12 +45,12 @@ public partial class MainWindow
         _carregandoPaginas = true;
         try
         {
-            if (pagina == Pagina.Inicializacao || _linhasInicio.Count == 0)
+            if (pagina == Pagina.Inicializacao)
             {
                 var itens = await Task.Run(PaginasSampler.LerInicializacao);
                 Dispatcher.Invoke(() => PreencherInicio(itens));
             }
-            if (pagina == Pagina.Servicos || _linhasServicos.Count == 0)
+            if (pagina == Pagina.Servicos)
             {
                 var itens = await Task.Run(PaginasSampler.LerServicos);
                 var grupos = await Task.Run(PaginasSampler.LerGruposServicosPorPid);

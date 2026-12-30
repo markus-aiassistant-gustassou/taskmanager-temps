@@ -35,10 +35,8 @@ public partial class MainWindow
         get => (bool)GetValue(MostrarGpuMotorProperty);
         set => SetValue(MostrarGpuMotorProperty, value);
     }
-
     private enum ColunaProc { Nome, Status, Cpu, Memoria, Disco, Rede, GpuMemoria, GpuMotor }
     private enum ColunaDet { Nome, Pid, Status, Usuario, Cpu, Memoria, Arquitetura, Descricao }
-
     private readonly ProcessoSampler _sampler = new();
     private DispatcherTimer? _timer;
     private bool _amostrando;
@@ -55,7 +53,6 @@ public partial class MainWindow
     private bool _descProc = true;
     private ColunaDet _colunaDet = ColunaDet.Nome;
     private bool _descDet;
-
     private void InicializarListas()
     {
         DataContext = this;
@@ -95,6 +92,7 @@ public partial class MainWindow
             _tray?.Dispose();
             _tray = null;
         };
+        IsVisibleChanged += (_, _) => AtualizarPausaPorVisibilidade();
         AjustarPainelProcessos();
         AjustarPainelDetalhes();
         InicializarDesempenho();
@@ -108,73 +106,52 @@ public partial class MainWindow
         {
             return;
         }
-        if (pagina == Pagina.Processos)
+        _geracaoColeta++;
+        PararTodosTemporizadores();
+
+        var politica = PoliticaAtualizacao.Para(ColetaDe(pagina), EstaAtiva());
+        if (politica.Processos)
         {
-            _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
-            _assinaturaProc = new List<string>();
-            _assinaturaDet = new List<string>();
-            _linhasProcessos.Clear();
-            LstProcessos.ItemsSource = null;
-            LstProcessos.ItemsSource = _linhasProcessos;
-            LstProcessos.InvalidateMeasure();
-            _ = AtualizarAmostraAsync();
-            _timer.Start();
-            return;
-        }
-        if (pagina == Pagina.Detalhes)
-        {
-            _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
-            _assinaturaProc = new List<string>();
-            _ = AtualizarAmostraAsync();
-            _timer.Start();
-            return;
-        }
-        if (pagina == Pagina.Usuarios)
-        {
-            // Usuários usa a mesma amostra de processos; sem parar o timer os números congelam.
             _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
             _ = AtualizarAmostraAsync();
             _timer.Start();
-            _ = AtualizarPaginaAsync(pagina);
-            _timerPaginas?.Start();
+            if (politica.Usuarios)
+            {
+                _ = AtualizarPaginaAsync(pagina);
+            }
             return;
         }
-        _timer.Stop();
-        if (pagina == Pagina.Desempenho || pagina == Pagina.Temperaturas)
+        if (politica.Desempenho || politica.SensoresCompletos)
         {
+            GarantirInfoSistema();
             if (_timerPerf is not null)
             {
                 _timerPerf.Interval = TimeSpan.FromMilliseconds(1000);
                 _ = AtualizarDesempenhoAsync();
                 _timerPerf.Start();
             }
+            if (pagina == Pagina.Temperaturas && _ultimaSensores is not null)
+            {
+                Dispatcher.BeginInvoke(new Action(() => AtualizarTemperaturas(_ultimaSensores)), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+            return;
         }
-        else if (_timerPerf is not null)
+        if (politica.InicializacaoUmaVez)
         {
-            _timerPerf.Stop();
+            _ = AtualizarPaginaAsync(pagina);
+            return;
         }
-        if (pagina is Pagina.Inicializacao or Pagina.Servicos or Pagina.Usuarios)
+        if (politica.ServicosPeriodico)
         {
             _ = AtualizarPaginaAsync(pagina);
             _timerPaginas?.Start();
+            return;
         }
-        else if (pagina == Pagina.Historico)
+        if (politica.HistoricoPeriodico)
         {
             _ = CarregarHistoricoAsync(forcar: true);
             _timerPaginas?.Start();
         }
-        else
-        {
-            _timerPaginas?.Stop();
-        }
-        if (pagina == Pagina.Temperaturas && _ultimaSensores is not null)
-        {
-            Dispatcher.BeginInvoke(new Action(() => AtualizarTemperaturas(_ultimaSensores)), System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-        _assinaturaProc = new List<string>();
-        _assinaturaDet = new List<string>();
-        _linhasProcessos.Clear();
-        _linhasDetalhes.Clear();
     }
 
     private async Task AtualizarAmostraAsync()
@@ -184,9 +161,11 @@ public partial class MainWindow
             return;
         }
         _amostrando = true;
+        int geracao = _geracaoColeta;
         try
         {
             var resultado = await Task.Run(() => _sampler.Amostrar(_config.MostrarNomeCompletoDaConta));
+            if (geracao != _geracaoColeta || !EstaAtiva()) return;
             _ultimaLeitura = resultado.Itens;
             _ultimosTotais = resultado.Totais;
             AtualizarListas();
@@ -215,9 +194,20 @@ public partial class MainWindow
             : _ultimaLeitura.Sum(i => i.RedeBytesPorSegundo);
         MapaCalorConverter.GpuMemoriaMaxima = _ultimaLeitura.Count == 0 ? 0 : _ultimaLeitura.Max(i => i.GpuMemoriaBytes);
 
-        ReconstruirProcessos();
-        ReconstruirDetalhes();
-        AtualizarTotaisCabecalho();
+        switch (_paginaAtual)
+        {
+            case Pagina.Processos:
+                ReconstruirProcessos();
+                AtualizarTotaisCabecalho();
+                break;
+            case Pagina.Detalhes:
+                SincronizarLinhas();
+                ReconstruirDetalhes();
+                break;
+            case Pagina.Usuarios:
+                PreencherUsuarios(PaginasSampler.LerSessoes(_config.MostrarNomeCompletoDaConta));
+                break;
+        }
         AtualizarSetas();
         AtualizarBotoesAcao();
     }
@@ -238,9 +228,9 @@ public partial class MainWindow
         return linha;
     }
 
-    private void ReconstruirProcessos()
+    /// <summary>Copia a leitura nova para as linhas reutilizáveis e descarta PIDs mortos.</summary>
+    private Dictionary<int, ProcessoLinha> SincronizarLinhas()
     {
-        string filtro = TxtBuscar.Text;
         var linhasAtuais = new Dictionary<int, ProcessoLinha>();
         foreach (var leitura in _ultimaLeitura)
         {
@@ -250,6 +240,13 @@ public partial class MainWindow
         {
             _linhasPorPid.Remove(pid);
         }
+        return linhasAtuais;
+    }
+
+    private void ReconstruirProcessos()
+    {
+        string filtro = TxtBuscar.Text;
+        var linhasAtuais = SincronizarLinhas();
 
         var filtrados = _ultimaLeitura
             .Where(i => Calculos.CorrespondeABusca(i, filtro))
@@ -303,14 +300,28 @@ public partial class MainWindow
         grupo.Nome = chave;
         grupo.Contagem = filhos.Count;
         grupo.Expandido = _gruposExpandidos.Contains(chave);
-        grupo.Pids = filhos.Select(f => f.Pid).ToList();
-        grupo.CpuPercentual = filhos.Sum(f => f.CpuPercentual);
-        grupo.MemoriaBytes = filhos.Sum(f => f.MemoriaBytes);
-        grupo.DiscoBytesPorSegundo = filhos.Sum(f => f.DiscoBytesPorSegundo);
-        grupo.RedeBytesPorSegundo = filhos.Sum(f => f.RedeBytesPorSegundo);
-        grupo.GpuMemoriaBytes = filhos.Sum(f => f.GpuMemoriaBytes);
-        grupo.GpuMotorPercentual = filhos.Sum(f => f.GpuMotorPercentual);
-        var principal = filhos.OrderByDescending(f => f.MemoriaBytes).FirstOrDefault();
+        double cpu = 0, disco = 0, rede = 0, gpuMotor = 0;
+        long memoria = 0, gpuMemoria = 0;
+        ProcessoLinha? principal = null;
+        var pids = new List<int>(filhos.Count);
+        foreach (var filho in filhos)
+        {
+            pids.Add(filho.Pid);
+            cpu += filho.CpuPercentual;
+            memoria += filho.MemoriaBytes;
+            disco += filho.DiscoBytesPorSegundo;
+            rede += filho.RedeBytesPorSegundo;
+            gpuMemoria += filho.GpuMemoriaBytes;
+            gpuMotor += filho.GpuMotorPercentual;
+            if (principal is null || filho.MemoriaBytes > principal.MemoriaBytes) principal = filho;
+        }
+        grupo.Pids = pids;
+        grupo.CpuPercentual = cpu;
+        grupo.MemoriaBytes = memoria;
+        grupo.DiscoBytesPorSegundo = disco;
+        grupo.RedeBytesPorSegundo = rede;
+        grupo.GpuMemoriaBytes = gpuMemoria;
+        grupo.GpuMotorPercentual = gpuMotor;
         grupo.Icone = principal?.Icone;
         return grupo;
     }

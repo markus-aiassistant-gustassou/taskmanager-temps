@@ -57,12 +57,37 @@ public sealed partial class ProcessoSampler : IDisposable
     private PerformanceCounter? _cpuTotal;
     private PerformanceCounter? _discoPercentual;
     private RedePorProcessoEtw? _etw;
+    private readonly ContadoresPdh _pdh = new();
     private Dictionary<int, List<string>> _servicos = new();
     private DateTime _ultimaLeituraServicos = DateTime.MinValue;
     private DateTime _ultimaAmostra = DateTime.MinValue;
     private bool _etwTentado;
 
     public bool RedeDisponivel => _etw?.Disponivel == true;
+
+    // Diagnóstico de custo por etapa da última amostra (usado pela sonda --perfil).
+    internal long DiagEtwMs;
+    internal long DiagServicosMs;
+    internal long DiagGpuMs;
+    internal long DiagRetratoMs;
+    internal long DiagJanelasMs;
+    internal long DiagLoopMs;
+    internal long DiagGetProcessesMs;
+    internal long DiagTotaisMs;
+
+    private static long MsDesde(long inicio)
+    {
+        return (Stopwatch.GetTimestamp() - inicio) * 1000 / Stopwatch.Frequency;
+    }
+
+    /// <summary>Encerra a sessão ETW de rede (janela minimizada/escondida); a próxima amostra a recria.</summary>
+    public void PausarRede()
+    {
+        try { _etw?.Dispose(); } catch { }
+        _etw = null;
+        _etwTentado = false;
+        _ultimaAmostra = DateTime.MinValue;
+    }
 
     public (List<ProcessoLeitura> Itens, TotaisSistema Totais) Amostrar(bool nomeCompleto = false)
     {
@@ -77,22 +102,42 @@ public sealed partial class ProcessoSampler : IDisposable
             _etwTentado = true;
             try { _etw = new RedePorProcessoEtw(); } catch { _etw = null; }
         }
+        long tEtapa = Stopwatch.GetTimestamp();
         var redePorPid = _etw?.LerBytesPorSegundo(segundosGlobal) ?? new Dictionary<int, double>();
+        DiagEtwMs = MsDesde(tEtapa);
 
+        tEtapa = Stopwatch.GetTimestamp();
         if ((agora - _ultimaLeituraServicos).TotalSeconds > 30)
         {
             _ultimaLeituraServicos = agora;
             try { _servicos = ProcessoNativo.ObterServicosPorPid(); } catch { _servicos = new(); }
         }
+        DiagServicosMs = MsDesde(tEtapa);
 
+        _pdh.Registrar("Processor", "% Processor Time");
+        _pdh.Registrar("PhysicalDisk", "% Disk Time");
+        _pdh.Registrar("Network Interface", "Bytes Total/sec");
+        tEtapa = Stopwatch.GetTimestamp();
         var gpu = LerGpuPorPid();
+        DiagGpuMs = MsDesde(tEtapa);
+
+        tEtapa = Stopwatch.GetTimestamp();
+        var retrato = RetratoProcessos.TentarLer();
+        DiagRetratoMs = MsDesde(tEtapa);
+        tEtapa = Stopwatch.GetTimestamp();
+        Dictionary<int, IntPtr>? janelas = retrato is not null ? MapearJanelas() : null;
+        DiagJanelasMs = MsDesde(tEtapa);
+
         var itens = new List<ProcessoLeitura>();
         var vistos = new HashSet<int>();
         int processadores = Math.Max(1, Environment.ProcessorCount);
 
+        tEtapa = Stopwatch.GetTimestamp();
         Process[] processos;
         try { processos = Process.GetProcesses(); }
         catch { processos = Array.Empty<Process>(); }
+        DiagGetProcessesMs = MsDesde(tEtapa);
+        tEtapa = Stopwatch.GetTimestamp();
 
         foreach (var proc in processos)
         {
@@ -103,11 +148,42 @@ public sealed partial class ProcessoSampler : IDisposable
                 vistos.Add(pid);
 
                 long inicioTicks = 0;
-                try { inicioTicks = proc.StartTime.ToFileTimeUtc(); } catch { }
                 long ticks = 0;
-                try { ticks = proc.TotalProcessorTime.Ticks; } catch { }
                 ulong leitura = 0, escrita = 0;
-                ProcessoNativo.ObterIo(pid, out leitura, out escrita);
+                long memoria = 0, memoriaPrivada = 0;
+                int threads = 0;
+                int identificadores = 0;
+                int sessao = 0;
+                IntPtr janela = IntPtr.Zero;
+                string tituloJanela = "";
+                string status = "Em execução";
+                RegistroRetrato? reg = null;
+                bool usarRetrato = retrato is not null && retrato.TryGetValue(pid, out reg);
+                if (usarRetrato)
+                {
+                    inicioTicks = reg!.InicioTicks;
+                    ticks = reg.TicksCpu;
+                    leitura = reg.LeituraBytes;
+                    escrita = reg.EscritaBytes;
+                    memoria = reg.MemoriaBytes;
+                    memoriaPrivada = reg.MemoriaPrivadaBytes;
+                    threads = reg.Threads;
+                    identificadores = reg.Identificadores;
+                    sessao = reg.SessaoId;
+                    if (janelas is not null && janelas.TryGetValue(pid, out var mapJanela))
+                    {
+                        janela = mapJanela;
+                        // Título da janela não é exibido pelo programa; buscá-lo
+                        // a cada amostra trava a coleta em janela que não responde.
+                        try { if (IsHungAppWindow(janela)) status = "Não respondendo"; } catch { }
+                    }
+                }
+                else
+                {
+                    try { inicioTicks = proc.StartTime.ToFileTimeUtc(); } catch { }
+                    try { ticks = proc.TotalProcessorTime.Ticks; } catch { }
+                    ProcessoNativo.ObterIo(pid, out leitura, out escrita);
+                }
 
                 double cpu = 0;
                 double disco = 0;
@@ -128,41 +204,56 @@ public sealed partial class ProcessoSampler : IDisposable
                 var info = ObterInfo(proc, pid, inicioTicks, nomeCompleto);
                 string prioridadeTexto = "";
                 bool eficiencia = false;
-                try
+                if (usarRetrato)
                 {
-                    var classe = proc.PriorityClass;
-                    prioridadeTexto = classe switch
+                    // Prioridade base do retrato: sem consultar cada processo.
+                    int prioridadeBase = reg!.PrioridadeBase;
+                    prioridadeTexto = prioridadeBase switch
                     {
-                        ProcessPriorityClass.Idle => "Baixa",
-                        ProcessPriorityClass.BelowNormal => "Abaixo do normal",
-                        ProcessPriorityClass.Normal => "Normal",
-                        ProcessPriorityClass.AboveNormal => "Acima do normal",
-                        ProcessPriorityClass.High => "Alta",
-                        ProcessPriorityClass.RealTime => "Tempo real",
-                        _ => "Normal",
+                        <= 4 => "Baixa",
+                        <= 6 => "Abaixo do normal",
+                        <= 9 => "Normal",
+                        <= 12 => "Acima do normal",
+                        <= 23 => "Alta",
+                        _ => "Tempo real",
                     };
-                    eficiencia = classe == ProcessPriorityClass.Idle;
+                    eficiencia = prioridadeBase <= 4;
                 }
-                catch { }
-
-                string status = "Em execução";
-                try { if (!proc.Responding) status = "Não respondendo"; } catch { }
-
-                long memoria = 0, memoriaPrivada = 0;
-                try { memoria = proc.WorkingSet64; } catch { }
-                try { memoriaPrivada = proc.PrivateMemorySize64; } catch { }
-                int threads = 0;
-                try { threads = proc.Threads.Count; } catch { }
-                IntPtr janela = IntPtr.Zero;
-                string tituloJanela = "";
-                try
+                else
                 {
-                    janela = proc.MainWindowHandle;
-                    if (janela != IntPtr.Zero) tituloJanela = proc.MainWindowTitle ?? "";
+                    try
+                    {
+                        var classe = proc.PriorityClass;
+                        prioridadeTexto = classe switch
+                        {
+                            ProcessPriorityClass.Idle => "Baixa",
+                            ProcessPriorityClass.BelowNormal => "Abaixo do normal",
+                            ProcessPriorityClass.Normal => "Normal",
+                            ProcessPriorityClass.AboveNormal => "Acima do normal",
+                            ProcessPriorityClass.High => "Alta",
+                            ProcessPriorityClass.RealTime => "Tempo real",
+                            _ => "Normal",
+                        };
+                        eficiencia = classe == ProcessPriorityClass.Idle;
+                    }
+                    catch { }
                 }
-                catch { }
-                int sessao = 0;
-                try { sessao = proc.SessionId; } catch { }
+
+                if (!usarRetrato)
+                {
+                    try { if (!proc.Responding) status = "Não respondendo"; } catch { }
+                    try { memoria = proc.WorkingSet64; } catch { }
+                    try { memoriaPrivada = proc.PrivateMemorySize64; } catch { }
+                    try { threads = proc.Threads.Count; } catch { }
+                    try
+                    {
+                        janela = proc.MainWindowHandle;
+                        if (janela != IntPtr.Zero) tituloJanela = proc.MainWindowTitle ?? "";
+                    }
+                    catch { }
+                    try { sessao = proc.SessionId; } catch { }
+                    identificadores = ProcessoNativo.ObterQuantidadeDeIdentificadores(pid);
+                }
 
                 var item = new ProcessoLeitura
                 {
@@ -184,7 +275,7 @@ public sealed partial class ProcessoSampler : IDisposable
                     DiscoBytesPorSegundo = disco,
                     RedeBytesPorSegundo = redePorPid.TryGetValue(pid, out var bps) ? bps : 0,
                     Threads = threads,
-                    Identificadores = ProcessoNativo.ObterQuantidadeDeIdentificadores(pid),
+                    Identificadores = identificadores,
                     ModoEficiencia = eficiencia,
                     TempoCpuSegundos = tempoCpu,
                     JanelaPrincipal = janela,
@@ -215,6 +306,9 @@ public sealed partial class ProcessoSampler : IDisposable
             }
         }
 
+        DiagLoopMs = MsDesde(tEtapa);
+        tEtapa = Stopwatch.GetTimestamp();
+
         foreach (int pid in _anterior.Keys.Where(k => !vistos.Contains(k)).ToList())
         {
             _anterior.Remove(pid);
@@ -238,6 +332,7 @@ public sealed partial class ProcessoSampler : IDisposable
             totais.MemoriaTotalBytes = (long)mem.TotalPhys;
             totais.MemoriaEmUsoBytes = (long)(mem.TotalPhys - mem.AvailPhys);
         }
+        DiagTotaisMs = MsDesde(tEtapa);
         return (itens, totais);
     }
 
@@ -251,6 +346,10 @@ public sealed partial class ProcessoSampler : IDisposable
     {
         if (_info.TryGetValue(pid, out var cache) && cache.InicioTicks == inicioTicks && cache.NomeCompleto == nomeCompleto)
         {
+            if (_servicos.TryGetValue(pid, out var listaServicos) && listaServicos.Count > 0)
+            {
+                cache.PrimeiroServico = listaServicos[0];
+            }
             return cache;
         }
         string caminho = ProcessoNativo.ObterCaminhoImagem(pid) ?? "";

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="GerenciadorTemperaturas.Testes" />
+    <InternalsVisibleTo Include="taskmanager-temps" />
   </ItemGroup>
 
   <ItemGroup>

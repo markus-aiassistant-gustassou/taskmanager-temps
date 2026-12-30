@@ -166,28 +166,20 @@ public sealed partial class SensorSampler : IDisposable
         return nome.Replace("  ", " ").Trim();
     }
 
-    private void PreencherFallback(SensoresLeitura leitura)
+    private void PreencherFallback(SensoresLeitura leitura, bool somenteCpuEGpu)
     {
-        if (DateTime.UtcNow - _ultimaNvidia > TimeSpan.FromSeconds(1))
+        bool precisaNvidia = !leitura.GpuTemTemperatura || leitura.ClockGpuMhz is null || leitura.PotenciaGpuW is null;
+        if (precisaNvidia && DateTime.UtcNow - _ultimaNvidia > TimeSpan.FromSeconds(5))
         {
             _ultimaNvidia = DateTime.UtcNow;
-            try
-            {
-                var temp = LerNvidiaSmi("temperature.gpu");
-                var clock = LerNvidiaSmi("clocks.gr");
-                var memClock = LerNvidiaSmi("clocks.mem");
-                var power = LerNvidiaSmi("power.draw");
-                _nvidiaCache["temp"] = (DateTime.UtcNow, temp ?? 0);
-                _nvidiaCache["clock"] = (DateTime.UtcNow, clock ?? 0);
-                _nvidiaCache["mem"] = (DateTime.UtcNow, memClock ?? 0);
-                _nvidiaCache["power"] = (DateTime.UtcNow, power ?? 0);
-            }
+            try { AtualizarCacheNvidia(); }
             catch { }
         }
         if (!leitura.GpuTemTemperatura && _nvidiaCache.TryGetValue("temp", out var nv) && nv.Valor > 0)
         {
             leitura.TemperaturaGpu = nv.Valor;
             leitura.GpuTemTemperatura = true;
+            AtualizarMinMax("nvidia-smi/temp", nv.Valor);
             leitura.PlacaDeVideo.Add(new LeituraSensor
             {
                 Id = "nvidia-smi/temp",
@@ -196,8 +188,8 @@ public sealed partial class SensorSampler : IDisposable
                 Hardware = "NVIDIA",
                 Valor = nv.Valor,
                 Unidade = "°C",
-                Minimo = nv.Valor,
-                Maximo = nv.Valor,
+                Minimo = _minimos["nvidia-smi/temp"],
+                Maximo = _maximos["nvidia-smi/temp"],
                 UltimaLeitura = DateTime.Now,
                 Fonte = "nvidia-smi",
             });
@@ -207,23 +199,31 @@ public sealed partial class SensorSampler : IDisposable
         if (leitura.PotenciaGpuW is null && _nvidiaCache.TryGetValue("power", out var pw) && pw.Valor > 0) leitura.PotenciaGpuW = pw.Valor;
     }
 
-    private static double? LerNvidiaSmi(string campo)
+    private static string? CaminhoNvidiaSmi()
     {
-        try
+        string caminho = Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe");
+        if (File.Exists(caminho)) return caminho;
+        caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe");
+        return File.Exists(caminho) ? caminho : null;
+    }
+
+    /// <summary>Uma chamada só ao nvidia-smi para temperatura, clocks e potência.</summary>
+    private void AtualizarCacheNvidia()
+    {
+        string? caminho = CaminhoNvidiaSmi();
+        if (caminho is null) return;
+        string? texto = ProcessoExterno.Executar(caminho,
+            "--query-gpu=temperature.gpu,clocks.gr,clocks.mem,power.draw --format=csv,noheader,nounits", 1500);
+        if (texto is null) return;
+        int quebra = texto.IndexOf('\n');
+        if (quebra >= 0) texto = texto[..quebra];
+        string[] partes = texto.Split(',');
+        string[] chaves = { "temp", "clock", "mem", "power" };
+        for (int i = 0; i < chaves.Length && i < partes.Length; i++)
         {
-            string caminho = Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe");
-            if (!File.Exists(caminho))
-            {
-                caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe");
-            }
-            if (!File.Exists(caminho)) return null;
-            string? texto = ProcessoExterno.Executar(caminho, $"--query-gpu={campo} --format=csv,noheader,nounits", 1000);
-            if (texto is null) return null;
-            int quebra = texto.IndexOf('\n');
-            if (quebra >= 0) texto = texto[..quebra];
-            return double.TryParse(texto.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double valor) ? valor : null;
+            double valor = double.TryParse(partes[i].Trim().Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double lido) ? lido : 0;
+            _nvidiaCache[chaves[i]] = (DateTime.UtcNow, valor);
         }
-        catch { return null; }
     }
 
     public void Dispose()

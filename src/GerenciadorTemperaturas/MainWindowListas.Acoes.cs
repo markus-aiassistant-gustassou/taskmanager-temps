@@ -30,11 +30,7 @@ public partial class MainWindow
         var rolagem = EncontrarRolagem(lista);
         double deslocamento = rolagem?.VerticalOffset ?? 0;
 
-        destino.Clear();
-        foreach (object linha in linhas)
-        {
-            destino.Add(linha);
-        }
+        DiffLista.Aplicar(destino, linhas);
 
         if (selecionado is ProcessoLinha pl)
         {

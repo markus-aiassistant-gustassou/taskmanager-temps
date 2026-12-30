@@ -53,11 +53,19 @@ public partial class MainWindow
     private HistoricoSimples _histGpuCompartilhada = new(60);
     private DateTime _ultimaSondaSensores = DateTime.MinValue;
     private bool _sensoresProntos;
+    private bool _infoCarregando;
 
     private void InicializarDesempenho()
     {
         _timerPerf = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
         _timerPerf.Tick += async (_, _) => await AtualizarDesempenhoAsync();
+    }
+
+    /// <summary>Lê as informações fixas do sistema só na primeira visita à página.</summary>
+    private void GarantirInfoSistema()
+    {
+        if (_infoSistema is not null || _infoCarregando) return;
+        _infoCarregando = true;
         _ = InicializarInfoSistemaAsync();
     }
 
@@ -71,10 +79,12 @@ public partial class MainWindow
         {
             _infoSistema = new InfoSistema();
         }
+        _infoCarregando = false;
         Dispatcher.Invoke(() =>
         {
             MontarCartoesDesempenho();
             AtualizarCabecalhoInfo();
+            if (_ultimoDesempenho is not null) RedesenharGraficosPerf();
         });
     }
 
@@ -221,11 +231,13 @@ public partial class MainWindow
             return;
         }
         _amostrandoPerf = true;
+        int geracao = _geracaoColeta;
+        bool temperaturas = _paginaAtual == Pagina.Temperaturas;
         try
         {
             var dados = await Task.Run(() =>
             {
-                var d = _desempenhoSampler.Amostrar();
+                DesempenhoLeitura? d = temperaturas ? null : _desempenhoSampler.Amostrar();
                 SensoresLeitura? s = null;
                 if (!_sensoresProntos || (DateTime.Now - _ultimaSondaSensores).TotalSeconds >= 1)
                 {
@@ -233,15 +245,24 @@ public partial class MainWindow
                     try
                     {
                         if (!_sensoresProntos) { _sensorSampler.Abrir(); _sensoresProntos = true; }
-                        s = _sensorSampler.Ler();
+                        s = _sensorSampler.Ler(!temperaturas);
                     }
                     catch { s = new SensoresLeitura(); }
                 }
                 return (d, s);
             });
-            _ultimoDesempenho = dados.d;
-            if (dados.s is not null) _ultimaSensores = dados.s;
-            AplicarDesempenho();
+            if (geracao != _geracaoColeta || !EstaAtiva()) return;
+            if (dados.d is not null)
+            {
+                _ultimoDesempenho = dados.d;
+                if (dados.s is not null) _ultimaSensores = dados.s;
+                AplicarDesempenho();
+            }
+            else if (dados.s is not null)
+            {
+                _ultimaSensores = dados.s;
+                AtualizarTemperaturas(dados.s);
+            }
         }
         catch
         {

@@ -1,0 +1,117 @@
+# Uso de CPU do programa
+
+Registro das medições de CPU do taskmanager-temps e das otimizações feitas
+para reduzir esse consumo sem perder páginas, colunas, ações ou sensores.
+
+## Como medir
+
+- Sonda por coletor (custo de cada leitura, no projeto de testes):
+  `dotnet run --project tests\GerenciadorTemperaturas.Testes\GerenciadorTemperaturas.Testes.csproj -c Release -- --perfil`
+- Processo inteiro (no Windows, com o programa aberto):
+  `powershell -File tools\medir-cpu.ps1` mede por 10 segundos e informa a
+  CPU de um núcleo (100% = um núcleo inteiro; a máquina toda é esse valor
+  dividido pelo número de processadores lógicos).
+
+## Linha de base (versão 0.7.3, antes das otimizações)
+
+Máquina de referência acessível por SSH em 30/12/2026: Intel i5-10400F,
+6 núcleos e 12 threads, RTX 4070, 216 processos. Observação: essa máquina
+não é o i5-9400F; os resultados finais naquele computador ficam pendentes
+de medição direta.
+
+Programa instalado, janela minimizada, página Processos, 10 segundos:
+`CPU_UM_NUCLEO_PCT=31,2` (2,6% da máquina com 12 threads), 23 threads,
+886 identificadores, 63,9 MB de RAM.
+
+Sonda `--perfil` na mesma máquina (215 processos, 2 discos, 2 redes),
+mediana de 8 amostras de 1 segundo:
+
+| Coletor | Chamada (ms) | CPU por segundo | % de um núcleo |
+|---|---:|---:|---:|
+| ProcessoSampler | 276,6 | 265,6 ms | 26,6% |
+| DesempenhoSampler | 467,0 | 281,3 ms | 28,1% |
+| SensorSampler completo | 430,0 | 78,1 ms | 7,8% |
+
+Ou seja: páginas como Processos ficam perto de metade do intervalo só
+para montar uma amostra, e o Desempenho completo passa de 450 ms.
+
+Causas encontradas na leitura do código:
+
+1. Ao sair de Desempenho para Processos, Detalhes ou Usuários, o
+   temporizador de desempenho não era desligado e continuava coletando.
+2. Informações de discos e velocidade da CPU eram buscadas no WMI a cada
+   segundo, inclusive consultas associativas por letra de disco.
+3. GPU por processo lia 415 instâncias de GPU Engine e 33 de GPU Process
+   Memory individualmente, a cada segundo, nos dois amostradores.
+4. A sessão ETW de rede por processo detalhava cada pacote com busca de
+   campo por nome e lista criada por evento; havia 5 sessões ETW de
+   execuções antigas ainda ativas no Windows.
+5. `nvidia-smi` era executado 5 vezes por segundo para coleta de reserva.
+6. As listas escondidas eram reconstruídas a cada amostra e a lista
+   visível era apagada e recriada quando a ordem mudava.
+7. Pincéis novos eram criados a cada redesenho dos gráficos e o endereço
+   IP era consultado a cada segundo na página de rede.
+
+## Depois das otimizações (0.7.4)
+
+O que mudou:
+
+- Uma única agenda (`MainWindow.Agenda` + `PoliticaAtualizacao` no Core)
+  decide o que coleta: só a página visível coleta, e minimizar ou esconder
+  na bandeja para tudo, inclusive a sessão ETW de rede. Ao restaurar, a
+  página atual recomeça na hora. Isso também corrige o temporizador de
+  desempenho que nunca desligava ao sair da página.
+- Sensores e informações do sistema só são abertos na primeira visita à
+  página que os mostra. A página Desempenho lê sensores só de CPU e GPU;
+  a página Temperaturas não roda a coleta de desempenho.
+- Processos usa um retrato único do sistema (`NtQuerySystemInformation`,
+  com o caminho antigo de reserva) e contadores PDH em bloco, com uma
+  coleta por amostra para GPU, rede e totais.
+- Discos: modelo, letra e tipo ficam em cache de 60 segundos (ou até a
+  lista de discos mudar). Velocidade da CPU vem da informação de energia
+  do Windows, sem WMI por segundo.
+- `nvidia-smi` virou uma chamada só, no máximo a cada 5 segundos, e só
+  quando faltam temperatura, clock ou potência da GPU.
+- Rede por processo: o índice do campo de tamanho é descoberto uma vez
+  por tipo de evento e reusado (`PayloadValue`), sem lista nova por pacote.
+  Sessões ETW de execuções encerradas à força são encerradas na abertura
+  (`logman stop -ets`, só para PIDs que não são de outra cópia viva).
+- Serviços: estado e PID vêm do gerenciador de serviços do Windows;
+  nome de exibição e descrição ficam em cache de 60 segundos.
+- A interface reconstrói só a lista da página visível, com ajuste mínimo
+  de linhas (mover, inserir, remover) em vez de apagar e recriar, e
+  pincéis, canetas e endereço IP ficam em cache.
+
+Medições na mesma máquina (i5-10400F, 216 processos), programa aberto com
+acomodação de 14 segundos antes de medir:
+
+| Página | Antes (0.7.3) | Depois (0.7.4) |
+|---|---:|---:|
+| Processos (visível) | 31,2% minimizado | 6,6% a 7,0% de um núcleo |
+| Desempenho (visível) | coleta de 467 ms por amostra | 4,4% a 5,5% de um núcleo |
+| Temperaturas (visível) | coleta de 430 ms por amostra | 6,6% a 7,0% de um núcleo |
+| Minimizado | 31,2% de um núcleo | 0,0% de um núcleo |
+
+Sonda `--perfil` depois das otimizações (mediana):
+
+| Coletor | Chamada (ms) | % de um núcleo |
+|---|---:|---:|
+| ProcessoSampler | cerca de 41 | 4,7% a 6,3% |
+| DesempenhoSampler | cerca de 11 | 0,0% a 1,6% |
+| SensorSampler completo | cerca de 200 | 4,7% a 6,3% |
+
+Observações honestas:
+
+- Redução de cerca de 75% a 80% nas páginas medidas, sem perder páginas,
+  colunas, ações ou sensores. Minimizado, o consumo foi 0,0% na medição.
+- A meta de 5% de um núcleo na página Processos não foi atingida nesta
+  máquina ocupada (216 processos e tráfego de rede constante da ponte e
+  da VPN): ficou entre 6,6% e 7,0%. O restante é a leitura dos 216
+  processos e a análise de pacotes de rede por processo a cada segundo,
+  que são o trabalho principal da página.
+- As 5 sessões ETW órfãs encontradas no Windows foram encerradas pela
+  limpeza nova. Encerrar o programa à força ainda deixa a sessão para a
+  próxima abertura limpar; fechar normalmente sempre encerra a sessão.
+- Falta repetir as medições no i5-9400F, que não é a máquina usada aqui.
+  Para comparar, usar sempre "% de um núcleo" (100% = um núcleo), com a
+  mesma acomodação de 10 a 15 segundos antes de medir.

@@ -1,7 +1,5 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using GerenciadorTemperaturas.Core.Models;
-using GerenciadorTemperaturas.Core.Native;
 
 namespace GerenciadorTemperaturas.Core.Sampling;
 
@@ -10,6 +8,35 @@ public sealed partial class ProcessoSampler : IDisposable
     private Dictionary<int, (long Memoria, double Motor)> LerGpuPorPid()
     {
         var resultado = new Dictionary<int, (long Memoria, double Motor)>();
+        if (_pdh.Disponivel)
+        {
+            _pdh.Registrar("GPU Process Memory", "Local Usage");
+            _pdh.Registrar("GPU Engine", "Utilization Percentage");
+            _pdh.Coletar();
+            foreach (string nome in _pdh.Instancias("GPU Process Memory"))
+            {
+                if (!ContadoresPdh.TentarPid(nome, out int pid)) continue;
+                long valor = (long)_pdh.Ler("GPU Process Memory", "Local Usage", nome);
+                if (valor > 0)
+                {
+                    var atual = resultado.GetValueOrDefault(pid);
+                    resultado[pid] = (atual.Memoria + valor, atual.Motor);
+                }
+            }
+            foreach (string nome in _pdh.Instancias("GPU Engine"))
+            {
+                if (!ContadoresPdh.TentarPid(nome, out int pid)) continue;
+                double valor = _pdh.Ler("GPU Engine", "Utilization Percentage", nome);
+                if (valor > 0.01)
+                {
+                    var atual = resultado.GetValueOrDefault(pid);
+                    resultado[pid] = (atual.Memoria, atual.Motor + valor);
+                }
+            }
+            return resultado;
+        }
+
+        // Reserva: contadores individuais, como antes.
         try
         {
             var catMem = new PerformanceCounterCategory("GPU Process Memory");
@@ -60,6 +87,17 @@ public sealed partial class ProcessoSampler : IDisposable
 
     private double LerRedeTotal(List<ProcessoLeitura> itens)
     {
+        if (_pdh.Disponivel)
+        {
+            double somaPdh = 0;
+            foreach (string nome in _pdh.Instancias("Network Interface"))
+            {
+                somaPdh += _pdh.Ler("Network Interface", "Bytes Total/sec", nome);
+            }
+            if (somaPdh > 0) return somaPdh;
+            return itens.Sum(i => i.RedeBytesPorSegundo);
+        }
+
         try
         {
             var cat = new PerformanceCounterCategory("Network Interface");
@@ -111,13 +149,16 @@ public sealed partial class ProcessoSampler : IDisposable
 
     private static bool TryParsePid(string instancia, out int pid)
     {
-        pid = 0;
-        var partes = instancia.Split('_');
-        return partes.Length > 1 && partes[0] == "pid" && int.TryParse(partes[1], out pid);
+        return ContadoresPdh.TentarPid(instancia, out pid);
     }
 
-    private static double LerValor(ref PerformanceCounter? campo, string categoria, string contador, string instancia)
+    private double LerValor(ref PerformanceCounter? campo, string categoria, string contador, string instancia)
     {
+        if (_pdh.Disponivel)
+        {
+            _pdh.Registrar(categoria, contador);
+            return _pdh.Ler(categoria, contador, instancia);
+        }
         try
         {
             campo ??= new PerformanceCounter(categoria, contador, instancia, true);
@@ -133,6 +174,7 @@ public sealed partial class ProcessoSampler : IDisposable
     {
         _etw?.Dispose();
         _etw = null;
+        _pdh.Dispose();
         foreach (var mapa in new[] { _gpuEngine, _gpuMemoria, _rede })
         {
             foreach (var c in mapa.Values) { try { c.Dispose(); } catch { } }

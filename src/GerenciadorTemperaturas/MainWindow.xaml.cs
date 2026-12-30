@@ -120,17 +120,6 @@ public partial class MainWindow : Window
         {
             AplicarTema();
             IrPara(_paginaAtual);
-            _ = Task.Run(() =>
-            {
-                try
-                {
-                    _sensorSampler.Abrir();
-                    var leitura = _sensorSampler.Ler();
-                    _sensoresProntos = true;
-                    Dispatcher.Invoke(() => _ultimaSensores = leitura);
-                }
-                catch (Exception ex) { Diagnostico.Registrar("Sensores.Aquecer", ex); }
-            });
         };
         IniciarBandeja();
         SystemEvents.UserPreferenceChanged += (_, _) =>

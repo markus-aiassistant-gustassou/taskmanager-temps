@@ -59,6 +59,7 @@ public partial class MainWindow
     private void Janela_StateChanged(object? sender, EventArgs e)
     {
         AtualizarGlifoMaximizar();
+        AtualizarPausaPorVisibilidade();
         if (WindowState == WindowState.Minimized && _config.OcultarAoMinimizar && !_ocultoNaBandeja)
         {
             _ocultoNaBandeja = true;

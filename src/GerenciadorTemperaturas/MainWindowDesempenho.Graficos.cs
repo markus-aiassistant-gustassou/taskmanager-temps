@@ -14,13 +14,35 @@ namespace GerenciadorTemperaturas;
 
 public partial class MainWindow
 {
-    private static void InscreverCorSerie(GraficoLinha grafico, string hex)
+    private static readonly Dictionary<string, (Brush Cor, Brush Area)> CacheCoresSerie = new(StringComparer.Ordinal);
+    private static readonly Dictionary<Color, (Brush Cor, Brush Area)> CacheCores = new();
+    private string? _ipPrincipalCache;
+
+    private static Brush CriarCongelado(Color cor)
     {
-        Color cor = (Color)ColorConverter.ConvertFromString(hex);
         var pincel = new SolidColorBrush(cor);
         pincel.Freeze();
-        var area = new SolidColorBrush(Color.FromArgb(70, cor.R, cor.G, cor.B));
-        area.Freeze();
+        return pincel;
+    }
+
+    private static readonly Brush AzulCpu = CriarCongelado(Color.FromRgb(60, 190, 240));
+    private static readonly Brush AreaCpu = CriarCongelado(Color.FromArgb(62, 40, 150, 210));
+    private static readonly Brush AzulMemoria = CriarCongelado(Color.FromRgb(70, 140, 255));
+    private static readonly Brush AreaMemoria = CriarCongelado(Color.FromArgb(66, 40, 90, 220));
+    private static readonly Brush TempAlta = CriarCongelado(Color.FromRgb(232, 100, 90));
+    private static readonly Brush TempMedia = CriarCongelado(Color.FromRgb(240, 170, 60));
+    private static readonly Brush TempBaixa = CriarCongelado(Color.FromRgb(200, 225, 255));
+
+    private static void InscreverCorSerie(GraficoLinha grafico, string hex)
+    {
+        if (!CacheCoresSerie.TryGetValue(hex, out var par))
+        {
+            Color cor = (Color)ColorConverter.ConvertFromString(hex);
+            par = (CriarCongelado(cor), CriarCongelado(Color.FromArgb(70, cor.R, cor.G, cor.B)));
+            CacheCoresSerie[hex] = par;
+        }
+        var pincel = par.Cor;
+        var area = par.Area;
         if (grafico.Series.Count == 0)
         {
             grafico.Series.Add(new GraficoLinha.Serie { Cor = pincel, Preenchimento = area });
@@ -35,7 +57,7 @@ public partial class MainWindow
     private void RedesenharGraficosPerf()
     {
         var d = _ultimoDesempenho;
-        if (d is null || _infoSistema is null) return;
+        if (d is null) return;
         var texto = RecursoBrush("TextSecondary");
         var grade = RecursoBrush("GridLine");
         var chart = RecursoBrush("ChartBg");
@@ -99,8 +121,8 @@ public partial class MainWindow
         if (decorrido.TotalDays >= 1) PerfCpuTempo.Text = $"{decorrido.Days}:{decorrido:hh\\:mm\\:ss}";
         else PerfCpuTempo.Text = $"{(int)decorrido.TotalHours}:{decorrido.Minutes:00}:{decorrido.Seconds:00}";
 
-        var azul = new SolidColorBrush(Color.FromRgb(60, 190, 240));
-        var area = new SolidColorBrush(Color.FromArgb(62, 40, 150, 210));
+        var azul = AzulCpu;
+        var area = AreaCpu;
         GrafCpu.Maximo = 100;
         GrafCpu.CorGrade = RecursoBrush("GridLine");
         GrafCpu.CorFundo = RecursoBrush("ChartBg");
@@ -120,8 +142,8 @@ public partial class MainWindow
         PerfMemPaginavel.Text = FormatacaoPtBr.MemoriaMB(d.MemoriaReservadaPaginavel);
         PerfMemNaoPaginavel.Text = FormatacaoPtBr.MemoriaMB(d.MemoriaReservadaNaoPaginavel);
         PerfMemTotalTitulo.Text = FormatacaoPtBr.MemoriaMB(_infoSistema?.MemoriaTotalBytes ?? d.MemoriaTotalBytes);
-        var azul = new SolidColorBrush(Color.FromRgb(70, 140, 255));
-        var area = new SolidColorBrush(Color.FromArgb(66, 40, 90, 220));
+        var azul = AzulMemoria;
+        var area = AreaMemoria;
         GrafMemoria.Maximo = 100;
         GrafMemoria.CorGrade = RecursoBrush("GridLine");
         GrafMemoria.CorFundo = RecursoBrush("ChartBg");
@@ -184,10 +206,13 @@ public partial class MainWindow
 
     private static void InscreverCor(GraficoLinha grafico, Color cor)
     {
-        var pincel = new SolidColorBrush(cor);
-        pincel.Freeze();
-        var area = new SolidColorBrush(Color.FromArgb(40, cor.R, cor.G, cor.B));
-        area.Freeze();
+        if (!CacheCores.TryGetValue(cor, out var par))
+        {
+            par = (CriarCongelado(cor), CriarCongelado(Color.FromArgb(40, cor.R, cor.G, cor.B)));
+            CacheCores[cor] = par;
+        }
+        var pincel = par.Cor;
+        var area = par.Area;
         if (grafico.Series.Count == 0)
         {
             grafico.Series.Add(new GraficoLinha.Serie { Cor = pincel, Preenchimento = area });
@@ -221,7 +246,7 @@ public partial class MainWindow
             GrafRede.Series.Add(new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(224, 86, 154)), Nome = "Receber" });
         }
         GrafRede.AtualizarSeries(he, _histRedeReceb[rede.Nome]);
-        PerfRedeIp.Text = ObterIpv4Principal();
+        PerfRedeIp.Text = _ipPrincipalCache ??= ObterIpv4Principal();
     }
 
     private static string ObterIpv4Principal()
@@ -293,8 +318,8 @@ public partial class MainWindow
 
     private static Brush BrushTemperatura(double celsius)
     {
-        if (celsius >= 85) return new SolidColorBrush(Color.FromRgb(232, 100, 90));
-        if (celsius >= 70) return new SolidColorBrush(Color.FromRgb(240, 170, 60));
-        return new SolidColorBrush(Color.FromRgb(200, 225, 255));
+        if (celsius >= 85) return TempAlta;
+        if (celsius >= 70) return TempMedia;
+        return TempBaixa;
     }
 }

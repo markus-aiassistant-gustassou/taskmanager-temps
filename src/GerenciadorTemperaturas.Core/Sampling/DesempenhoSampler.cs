@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using System.Management;
 using System.Runtime.InteropServices;
 using GerenciadorTemperaturas.Core.Models;
+using Microsoft.Win32;
 
 namespace GerenciadorTemperaturas.Core.Sampling;
 
@@ -113,6 +113,8 @@ public sealed partial class DesempenhoSampler : IDisposable
     private readonly Dictionary<string, double> _anteriorTempoDisco = new();
     private readonly Dictionary<string, PerformanceCounter> _gpuEngines = new();
     private readonly Dictionary<string, PerformanceCounter> _gpuMotores = new();
+    private readonly ContadoresPdh _pdh = new();
+    private double? _velMaxGhzCache;
     private DateTime _ultima = DateTime.MinValue;
 
     /// <summary>Leitor injetável de contadores usado só pelos testes.</summary>
@@ -123,6 +125,21 @@ public sealed partial class DesempenhoSampler : IDisposable
     {
         _ultima = DateTime.UtcNow;
         var leitura = new DesempenhoLeitura();
+
+        if (LeitorContadorTeste is null && _pdh.Disponivel)
+        {
+            _pdh.Registrar("Processor", "% Processor Time");
+            _pdh.Registrar("PhysicalDisk", "Disk Read Bytes/sec");
+            _pdh.Registrar("PhysicalDisk", "Disk Write Bytes/sec");
+            _pdh.Registrar("PhysicalDisk", "% Disk Time");
+            _pdh.Registrar("PhysicalDisk", "Avg. Disk sec/Transfer");
+            _pdh.Registrar("Network Interface", "Bytes Sent/sec");
+            _pdh.Registrar("Network Interface", "Bytes Received/sec");
+            _pdh.Registrar("GPU Engine", "Utilization Percentage");
+            _pdh.Registrar("GPU Process Memory", "Dedicated Usage");
+            _pdh.Registrar("GPU Process Memory", "Shared Usage");
+            _pdh.Coletar();
+        }
 
         leitura.CpuPercentual = LerCpuTotal();
 
@@ -171,6 +188,10 @@ public sealed partial class DesempenhoSampler : IDisposable
 
     private double LerCpuTotal()
     {
+        if (LeitorContadorTeste is null && _pdh.Disponivel)
+        {
+            return Math.Clamp(_pdh.Ler("Processor", "% Processor Time", "_Total"), 0, 100);
+        }
         try
         {
             if (!_contadores.TryGetValue("cpu", out var c))
@@ -184,23 +205,51 @@ public sealed partial class DesempenhoSampler : IDisposable
         catch { return 0; }
     }
 
-    private static double LerVelocidadeCpuGhz()
+    [DllImport("kernel32.dll", EntryPoint = "GetActiveProcessorCount")]
+    private static extern uint GetActiveProcessorCount(ushort grupo);
+
+    [DllImport("powrprof.dll", EntryPoint = "CallNtPowerInformation")]
+    private static extern uint CallNtPowerInformation(int nivel, IntPtr entrada, uint tamanhoEntrada, IntPtr saida, uint tamanhoSaida);
+
+    /// <summary>
+    /// Velocidade atual pela informação de energia do processador
+    /// (PROCESSOR_POWER_INFORMATION, nível 11), sem WMI por segundo.
+    /// </summary>
+    private unsafe double LerVelocidadeCpuGhz()
     {
         try
         {
-            double? melhor = null;
-            using var searcher = new ManagementObjectSearcher("SELECT CurrentClockSpeed FROM Win32_Processor");
-            foreach (ManagementObject item in searcher.Get())
+            int quantidade = Math.Max(1, (int)GetActiveProcessorCount(0xffff));
+            var info = new uint[6 * quantidade];
+            fixed (uint* dados = info)
             {
-                if (item["CurrentClockSpeed"] is uint atual && atual > 0)
+                if (CallNtPowerInformation(11, IntPtr.Zero, 0, (IntPtr)dados, (uint)(info.Length * sizeof(uint))) == 0)
                 {
-                    double ghz = atual / 1000.0;
-                    if (melhor is null || ghz > melhor) melhor = ghz;
+                    uint maiorAtual = 0;
+                    for (int i = 2; i < info.Length; i += 6)
+                    {
+                        maiorAtual = Math.Max(maiorAtual, info[i]);
+                    }
+                    if (maiorAtual > 0) return maiorAtual / 1000.0;
                 }
             }
-            return melhor ?? 0;
         }
-        catch { return 0; }
+        catch { }
+
+        // Reserva: velocidade máxima do registro, lida uma vez só.
+        if (_velMaxGhzCache is null)
+        {
+            try
+            {
+                using var chave = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+                if (chave?.GetValue("~MHz") is int mhz && mhz > 0)
+                {
+                    _velMaxGhzCache = mhz / 1000.0;
+                }
+            }
+            catch { }
+        }
+        return _velMaxGhzCache ?? 0;
     }
 
 }

@@ -7,30 +7,57 @@ namespace GerenciadorTemperaturas.Core.Sampling;
 
 public sealed partial class DesempenhoSampler : IDisposable
 {
+    private List<(int Indice, string Modelo, string Tipo, string Media, long Bytes)>? _discosInfoCache;
+    private Dictionary<int, string>? _discosLetrasCache;
+    private Dictionary<int, (string Media, string Bus)>? _discosMsftCache;
+    private DateTime _discosInfoEm = DateTime.MinValue;
+    private string _discosAssinatura = "";
+    private DateTime _ultimaNvidiaSmi = DateTime.MinValue;
+    private string _gpuNomeCache = "";
+    private double _gpuUsadoCacheMb;
+    private double _gpuTotalCacheMb;
+    private double _gpuTempCache;
+    private bool _gpuTempCacheOk;
+
+    /// <summary>Instâncias da categoria: pelo PDH em bloco, ou pela enumeração antiga.</summary>
+    private string[] InstanciasDe(string categoria)
+    {
+        if (LeitorContadorTeste is null && _pdh.Disponivel)
+        {
+            return _pdh.Instancias(categoria).ToArray();
+        }
+        try
+        {
+            return new PerformanceCounterCategory(categoria).GetInstanceNames();
+        }
+        catch
+        {
+            return Array.Empty<string>();
+        }
+    }
     private List<DiscoLeitura> LerDiscos()
     {
         var resultado = new List<DiscoLeitura>();
         try
         {
-            var infos = new List<(int Indice, string Modelo, string Tipo, string Media, long Bytes)>();
-            try
+            string[] instanciasDisco = InstanciasDe("PhysicalDisk");
+            string assinatura = string.Join("\n", instanciasDisco);
+            bool reconstruirInfo = _discosInfoCache is null
+                || assinatura != _discosAssinatura
+                || (DateTime.UtcNow - _discosInfoEm) >= TimeSpan.FromSeconds(60);
+            if (reconstruirInfo)
             {
-                using var searcher = new ManagementObjectSearcher("SELECT Model, Size, InterfaceType, Index, MediaType FROM Win32_DiskDrive");
-                foreach (ManagementObject item in searcher.Get())
-                {
-                    infos.Add((Convert.ToInt32(item["Index"] ?? 0),
-                        (item["Model"] ?? "").ToString()!.Trim(),
-                        (item["InterfaceType"] ?? "").ToString()!,
-                        (item["MediaType"] ?? "").ToString()!,
-                        item["Size"] is null ? 0 : Convert.ToInt64(item["Size"])));
-                }
+                _discosInfoCache = LerInfosDiscosWmi();
+                _discosLetrasCache = ObterLetrasPorDisco();
+                _discosMsftCache = ObterTiposMsft();
+                _discosInfoEm = DateTime.UtcNow;
+                _discosAssinatura = assinatura;
             }
-            catch { }
-            var letras = ObterLetrasPorDisco();
-            var msft = ObterTiposMsft();
+            var infos = _discosInfoCache!;
+            var letras = _discosLetrasCache!;
+            var msft = _discosMsftCache!;
 
-            var categoria = new PerformanceCounterCategory("PhysicalDisk");
-            foreach (string instancia in categoria.GetInstanceNames())
+            foreach (string instancia in instanciasDisco)
             {
                 if (instancia.StartsWith("_Total", StringComparison.OrdinalIgnoreCase)) continue;
                 int indice = -1;
@@ -72,7 +99,24 @@ public sealed partial class DesempenhoSampler : IDisposable
         catch { }
         return resultado.OrderBy(d => d.Chave).ToList();
     }
-
+    private static List<(int Indice, string Modelo, string Tipo, string Media, long Bytes)> LerInfosDiscosWmi()
+    {
+        var infos = new List<(int Indice, string Modelo, string Tipo, string Media, long Bytes)>();
+        try
+        {
+            using var searcher = new ManagementObjectSearcher("SELECT Model, Size, InterfaceType, Index, MediaType FROM Win32_DiskDrive");
+            foreach (ManagementObject item in searcher.Get())
+            {
+                infos.Add((Convert.ToInt32(item["Index"] ?? 0),
+                    (item["Model"] ?? "").ToString()!.Trim(),
+                    (item["InterfaceType"] ?? "").ToString()!,
+                    (item["MediaType"] ?? "").ToString()!,
+                    item["Size"] is null ? 0 : Convert.ToInt64(item["Size"])));
+            }
+        }
+        catch { }
+        return infos;
+    }
     private static Dictionary<int, string> ObterLetrasPorDisco()
     {
         var map = new Dictionary<int, string>();
@@ -111,7 +155,6 @@ public sealed partial class DesempenhoSampler : IDisposable
         catch { }
         return map;
     }
-
     private static Dictionary<int, (string Media, string Bus)> ObterTiposMsft()
     {
         var mapa = new Dictionary<int, (string Media, string Bus)>();
@@ -132,14 +175,12 @@ public sealed partial class DesempenhoSampler : IDisposable
         catch { }
         return mapa;
     }
-
     private List<AdaptadorRedeLeitura> LerRedes()
     {
         var resultado = new List<AdaptadorRedeLeitura>();
         try
         {
-            var categoria = new PerformanceCounterCategory("Network Interface");
-            foreach (string instancia in categoria.GetInstanceNames())
+            foreach (string instancia in InstanciasDe("Network Interface"))
             {
                 // Estes contadores já devolvem taxa por segundo pronta.
                 double envioBps = Math.Max(0, LerContador(_contadores, "Network Interface", "Bytes Sent/sec", instancia));
@@ -156,38 +197,52 @@ public sealed partial class DesempenhoSampler : IDisposable
         catch { }
         return resultado;
     }
-
     private void LerGpu(DesempenhoLeitura leitura)
     {
         try
         {
             double total = 0;
             double motor3d = 0, copy = 0, encode = 0, decode = 0;
-            var categoria = new PerformanceCounterCategory("GPU Engine");
-            var instancias = categoria.GetInstanceNames();
-            foreach (string inst in instancias)
+            if (LeitorContadorTeste is null && _pdh.Disponivel)
             {
-                if (!_gpuEngines.TryGetValue(inst, out var contador))
+                foreach (string inst in _pdh.Instancias("GPU Engine"))
                 {
-                    try
-                    {
-                        contador = new PerformanceCounter("GPU Engine", "Utilization Percentage", inst, true);
-                        _gpuEngines[inst] = contador;
-                        contador.NextValue();
-                        continue;
-                    }
-                    catch { continue; }
+                    double valor = _pdh.Ler("GPU Engine", "Utilization Percentage", inst);
+                    if (valor <= 0) continue;
+                    total += valor;
+                    if (ContemIgnoreCase(inst, "3d")) motor3d += valor;
+                    else if (ContemIgnoreCase(inst, "copy")) copy += valor;
+                    else if (ContemIgnoreCase(inst, "encode")) encode += valor;
+                    else if (ContemIgnoreCase(inst, "decode")) decode += valor;
                 }
-                double valor;
-                try { valor = contador.NextValue(); }
-                catch { continue; }
-                if (valor <= 0) continue;
-                total += valor;
-                string motor = inst.ToLowerInvariant();
-                if (motor.Contains("3d")) motor3d += valor;
-                else if (motor.Contains("copy")) copy += valor;
-                else if (motor.Contains("encode")) encode += valor;
-                else if (motor.Contains("decode")) decode += valor;
+            }
+            else
+            {
+                var categoria = new PerformanceCounterCategory("GPU Engine");
+                var instancias = categoria.GetInstanceNames();
+                foreach (string inst in instancias)
+                {
+                    if (!_gpuEngines.TryGetValue(inst, out var contador))
+                    {
+                        try
+                        {
+                            contador = new PerformanceCounter("GPU Engine", "Utilization Percentage", inst, true);
+                            _gpuEngines[inst] = contador;
+                            contador.NextValue();
+                            continue;
+                        }
+                        catch { continue; }
+                    }
+                    double valor;
+                    try { valor = contador.NextValue(); }
+                    catch { continue; }
+                    if (valor <= 0) continue;
+                    total += valor;
+                    if (ContemIgnoreCase(inst, "3d")) motor3d += valor;
+                    else if (ContemIgnoreCase(inst, "copy")) copy += valor;
+                    else if (ContemIgnoreCase(inst, "encode")) encode += valor;
+                    else if (ContemIgnoreCase(inst, "decode")) decode += valor;
+                }
             }
             leitura.GpuPercentual = Math.Clamp(total, 0, 100);
             leitura.GpuMotor3d = Math.Clamp(motor3d, 0, 100);
@@ -198,8 +253,7 @@ public sealed partial class DesempenhoSampler : IDisposable
             long dedicada = 0, compartilhada = 0;
             try
             {
-                var catMem = new PerformanceCounterCategory("GPU Process Memory");
-                foreach (string inst in catMem.GetInstanceNames())
+                foreach (string inst in InstanciasDe("GPU Process Memory"))
                 {
                     if (!inst.StartsWith("pid_", StringComparison.OrdinalIgnoreCase)) continue;
                     long ded = (long)LerContador(_contadores, "GPU Process Memory", "Dedicated Usage", inst);
@@ -216,30 +270,47 @@ public sealed partial class DesempenhoSampler : IDisposable
 
         try
         {
-            var saida = ExecutarNvidiaSmi("--query-gpu=name,temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw --format=csv,noheader,nounits");
-            if (saida is not null)
+            if ((DateTime.UtcNow - _ultimaNvidiaSmi) >= TimeSpan.FromSeconds(5))
             {
-                var partes = saida.Split(',').Select(p => p.Trim()).ToArray();
-                if (partes.Length >= 6)
+                _ultimaNvidiaSmi = DateTime.UtcNow;
+                var saida = ExecutarNvidiaSmi("--query-gpu=name,temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw --format=csv,noheader,nounits");
+                if (saida is not null)
                 {
-                    leitura.GpuNome = partes[0];
-                    if (double.TryParse(partes[3], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double usado))
+                    var partes = saida.Split(',').Select(p => p.Trim()).ToArray();
+                    if (partes.Length >= 6)
                     {
-                        leitura.GpuDedicadaBytes = (long)(usado * 1024 * 1024);
-                    }
-                    if (double.TryParse(partes[4], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double total))
-                    {
-                        leitura.GpuDedicadaTotalBytes = (long)(total * 1024 * 1024);
-                    }
-                    if (double.TryParse(partes[1], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double temp))
-                    {
-                        leitura.GpuTemperatura = temp;
-                        leitura.GpuTemTemperatura = temp > 0;
+                        _gpuNomeCache = partes[0];
+                        if (double.TryParse(partes[3], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double usado))
+                        {
+                            _gpuUsadoCacheMb = usado;
+                        }
+                        if (double.TryParse(partes[4], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double totalMb))
+                        {
+                            _gpuTotalCacheMb = totalMb;
+                        }
+                        if (double.TryParse(partes[1], System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double temp))
+                        {
+                            _gpuTempCache = temp;
+                            _gpuTempCacheOk = temp > 0;
+                        }
                     }
                 }
             }
+            if (_gpuNomeCache.Length > 0) leitura.GpuNome = _gpuNomeCache;
+            if (_gpuUsadoCacheMb > 0) leitura.GpuDedicadaBytes = (long)(_gpuUsadoCacheMb * 1024 * 1024);
+            if (_gpuTotalCacheMb > 0) leitura.GpuDedicadaTotalBytes = (long)(_gpuTotalCacheMb * 1024 * 1024);
+            if (_gpuTempCacheOk)
+            {
+                leitura.GpuTemperatura = _gpuTempCache;
+                leitura.GpuTemTemperatura = true;
+            }
         }
         catch { }
+    }
+
+    private static bool ContemIgnoreCase(string texto, string parte)
+    {
+        return texto.IndexOf(parte, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static string? ExecutarNvidiaSmi(string argumentos)
@@ -286,6 +357,11 @@ public sealed partial class DesempenhoSampler : IDisposable
         {
             return LeitorContadorTeste(categoria, contador, instancia);
         }
+        if (_pdh.Disponivel)
+        {
+            _pdh.Registrar(categoria, contador);
+            return _pdh.Ler(categoria, contador, instancia);
+        }
         string chave = categoria + "|" + contador + "|" + instancia;
         try
         {
@@ -311,6 +387,7 @@ public sealed partial class DesempenhoSampler : IDisposable
 
     public void Dispose()
     {
+        _pdh.Dispose();
         foreach (var par in _contadores.Concat(_gpuEngines).Concat(_gpuMotores))
         {
             try { par.Value.Dispose(); } catch { }

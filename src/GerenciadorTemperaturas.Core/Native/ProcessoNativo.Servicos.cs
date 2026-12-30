@@ -4,6 +4,15 @@ using System.Text;
 
 namespace GerenciadorTemperaturas.Core.Native;
 
+/// <summary>Um serviço enumerado do SCM: nome, exibição, estado (código SERVICE_STATUS) e PID.</summary>
+internal sealed class RegistroServico
+{
+    public string Nome = "";
+    public string NomeExibicao = "";
+    public uint Estado;
+    public uint Pid;
+}
+
 public static partial class ProcessoNativo
 {
     [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -38,6 +47,26 @@ public static partial class ProcessoNativo
     public static Dictionary<int, List<string>> ObterServicosPorPid()
     {
         var resultado = new Dictionary<int, List<string>>();
+        foreach (var registro in ObterTodosServicos())
+        {
+            if (registro.Pid == 0 || string.IsNullOrWhiteSpace(registro.NomeExibicao))
+            {
+                continue;
+            }
+            if (!resultado.TryGetValue((int)registro.Pid, out var lista))
+            {
+                lista = new List<string>();
+                resultado[(int)registro.Pid] = lista;
+            }
+            lista.Add(registro.NomeExibicao);
+        }
+        return resultado;
+    }
+
+    /// <summary>Todos os serviços do SCM (nome, exibição, estado e PID) numa enumeração só.</summary>
+    internal static List<RegistroServico> ObterTodosServicos()
+    {
+        var resultado = new List<RegistroServico>();
         IntPtr gerente = OpenSCManager(null, null, 0x0004);
         if (gerente == IntPtr.Zero)
         {
@@ -48,15 +77,15 @@ public static partial class ProcessoNativo
             uint tamanho = 64 * 1024;
             byte[] buffer = new byte[tamanho];
             uint retornados = 0;
-            uint bytesNecessarios = 0;
-            uint reserva = 0;
-            bool ok = EnumServicesStatusEx(gerente, 0, 0x30, 0x03, buffer, tamanho, out bytesNecessarios, out retornados, out reserva, null);
-            if (!ok && bytesNecessarios > tamanho)
+            bool ok = false;
+            for (int tentativa = 0; tentativa < 4 && !ok; tentativa++)
             {
-                tamanho = bytesNecessarios;
-                buffer = new byte[tamanho];
-                reserva = 0;
-                ok = EnumServicesStatusEx(gerente, 0, 0x30, 0x03, buffer, tamanho, out bytesNecessarios, out retornados, out reserva, null);
+                ok = EnumServicesStatusEx(gerente, 0, 0x30, 0x03, buffer, tamanho, out uint bytesNecessarios, out retornados, out _, null);
+                if (!ok && bytesNecessarios > tamanho)
+                {
+                    tamanho = bytesNecessarios;
+                    buffer = new byte[tamanho];
+                }
             }
             if (!ok)
             {
@@ -70,21 +99,13 @@ public static partial class ProcessoNativo
                 for (int i = 0; i < retornados; i++)
                 {
                     var registro = Marshal.PtrToStructure<ENUM_SERVICE_STATUS_PROCESS>(baseBuffer + i * tamanhoRegistro);
-                    if (registro.Pid == 0 || registro.NomeExibicao == IntPtr.Zero)
+                    resultado.Add(new RegistroServico
                     {
-                        continue;
-                    }
-                    string exibicao = Marshal.PtrToStringUni(registro.NomeExibicao) ?? "";
-                    if (string.IsNullOrWhiteSpace(exibicao))
-                    {
-                        continue;
-                    }
-                    if (!resultado.TryGetValue((int)registro.Pid, out var lista))
-                    {
-                        lista = new List<string>();
-                        resultado[(int)registro.Pid] = lista;
-                    }
-                    lista.Add(exibicao);
+                        Nome = registro.NomeServico == IntPtr.Zero ? "" : Marshal.PtrToStringUni(registro.NomeServico) ?? "",
+                        NomeExibicao = registro.NomeExibicao == IntPtr.Zero ? "" : Marshal.PtrToStringUni(registro.NomeExibicao) ?? "",
+                        Estado = registro.EstadoAtual,
+                        Pid = registro.Pid,
+                    });
                 }
             }
             finally

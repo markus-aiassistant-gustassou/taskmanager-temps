@@ -313,13 +313,19 @@ public partial class MainWindow
         }
     }
 
-    private static Brush CorTemperaturaTexto(double valor)
+    private static Brush Congelar(Color cor)
     {
-        Color cor = valor >= 88 ? Color.FromRgb(235, 110, 100)
-            : valor >= 75 ? Color.FromRgb(242, 178, 72)
-            : Color.FromRgb(120, 196, 255);
         var b = new SolidColorBrush(cor);
         b.Freeze();
         return b;
+    }
+
+    private static readonly Brush TempTextoAlta = Congelar(Color.FromRgb(235, 110, 100));
+    private static readonly Brush TempTextoMedia = Congelar(Color.FromRgb(242, 178, 72));
+    private static readonly Brush TempTextoBaixa = Congelar(Color.FromRgb(120, 196, 255));
+
+    private static Brush CorTemperaturaTexto(double valor)
+    {
+        return valor >= 88 ? TempTextoAlta : valor >= 75 ? TempTextoMedia : TempTextoBaixa;
     }
 }

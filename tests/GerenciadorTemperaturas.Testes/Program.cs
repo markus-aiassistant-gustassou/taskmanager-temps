@@ -118,9 +118,72 @@ if (args.Length > 0 && args[0] == "--vivo")
     return 0;
 }
 
+if (args.Length > 0 && args[0] == "--perfil")
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    var processos = System.Diagnostics.Process.GetCurrentProcess();
+    string nomeCpu = InfoSistemaSampler.Ler().NomeCpu;
+    Console.WriteLine($"PERFIL cpu={nomeCpu} logicos={Environment.ProcessorCount} versao={Atualizador.VersaoAtual()}");
+
+    double Mediana(List<double> valores)
+    {
+        var ordenados = valores.OrderBy(v => v).ToList();
+        return ordenados.Count == 0 ? 0 : ordenados[ordenados.Count / 2];
+    }
+    double P95(List<double> valores)
+    {
+        var ordenados = valores.OrderBy(v => v).ToList();
+        return ordenados.Count == 0 ? 0 : ordenados[Math.Min(ordenados.Count - 1, (int)Math.Ceiling(ordenados.Count * 0.95) - 1)];
+    }
+    void Medir(string nome, int amostras, Action coletar)
+    {
+        coletar();
+        Thread.Sleep(1000);
+        coletar();
+        Thread.Sleep(1000);
+        var chamadas = new List<double>();
+        var porSegundo = new List<double>();
+        for (int i = 0; i < amostras; i++)
+        {
+            double cpuInicio = processos.TotalProcessorTime.TotalMilliseconds;
+            var cronometro = Stopwatch.StartNew();
+            coletar();
+            cronometro.Stop();
+            chamadas.Add(cronometro.Elapsed.TotalMilliseconds);
+            Thread.Sleep(1000);
+            double cpuFim = processos.TotalProcessorTime.TotalMilliseconds;
+            porSegundo.Add(cpuFim - cpuInicio);
+        }
+        Console.WriteLine($"PERFIL {nome} chamadaMsMediana={Mediana(chamadas):0.0} chamadaMsP95={P95(chamadas):0.0} cpuMsPorSegundoMediana={Mediana(porSegundo):0.0} cpuUmNucleoPctMediano={Mediana(porSegundo) / 10.0:0.0}");
+    }
+    using (var sampler = new ProcessoSampler())
+    {
+        int totalItens = 0;
+        Medir("ProcessoSampler", 8, () => { totalItens = sampler.Amostrar().Itens.Count; });
+        Console.WriteLine($"PERFIL processoSamplerItens={totalItens} redeDisponivel={sampler.RedeDisponivel}");
+        Console.WriteLine($"PERFIL diagMs etw={sampler.DiagEtwMs} servicos={sampler.DiagServicosMs} gpu={sampler.DiagGpuMs} retrato={sampler.DiagRetratoMs} janelas={sampler.DiagJanelasMs} getProc={sampler.DiagGetProcessesMs} loop={sampler.DiagLoopMs} totais={sampler.DiagTotaisMs}");
+    }
+    using (var sampler = new DesempenhoSampler())
+    {
+        int totalDiscos = 0, totalRedes = 0;
+        Medir("DesempenhoSampler", 8, () =>
+        {
+            var leitura = sampler.Amostrar();
+            totalDiscos = leitura.Discos.Count;
+            totalRedes = leitura.Redes.Count;
+        });
+        Console.WriteLine($"PERFIL desempenhoDiscos={totalDiscos} redes={totalRedes}");
+    }
+    using (var sampler = new SensorSampler())
+    {
+        sampler.Abrir();
+        Medir("SensorSamplerCompleto", 5, () => sampler.Ler());
+    }
+    Console.WriteLine("perfil ok");
+    return 0;
+}
 double cpu = Calculos.PercentualCpu(TimeSpan.TicksPerSecond * 2, 1.0, 12);
 Checar("cpu dois nucleos em doze", Math.Abs(cpu - 16.6667) < 0.01, cpu.ToString("0.00"));
-
 Checar("memoria MB", FormatacaoPtBr.MemoriaMB((long)(153.4 * 1048576)) == "153,4 MB", FormatacaoPtBr.MemoriaMB((long)(153.4 * 1048576)));
 Checar("memoria detalhes K", FormatacaoPtBr.MemoriaDetalhes(1100L * 1024) == "1.100 K", FormatacaoPtBr.MemoriaDetalhes(1100L * 1024));
 Checar("rede Mbps", FormatacaoPtBr.VelocidadeMbps(125000) == "1,0 Mbps", FormatacaoPtBr.VelocidadeMbps(125000));
@@ -132,6 +195,64 @@ Checar("percentual processo abaixo de um", FormatacaoPtBr.PercentualProcesso(0.4
 Checar("memoria MB abaixo de um", FormatacaoPtBr.MemoriaMB(524288) == "0,5 MB", FormatacaoPtBr.MemoriaMB(524288));
 Checar("disco MBs abaixo de um", FormatacaoPtBr.VelocidadeMBs(524288) == "0,5 MB/s", FormatacaoPtBr.VelocidadeMBs(524288));
 Checar("rede Mbps abaixo de um", FormatacaoPtBr.VelocidadeMbps(62500) == "0,5 Mbps", FormatacaoPtBr.VelocidadeMbps(62500));
+
+Checar("politica processos visivel coleta processos", PoliticaAtualizacao.Para(PaginaColeta.Processos, true).Processos);
+Checar("politica detalhes visivel coleta processos", PoliticaAtualizacao.Para(PaginaColeta.Detalhes, true).Processos);
+Checar("politica usuarios visivel coleta processos e usuarios", PoliticaAtualizacao.Para(PaginaColeta.Usuarios, true).Processos && PoliticaAtualizacao.Para(PaginaColeta.Usuarios, true).Usuarios);
+Checar("politica desempenho visivel so sensores cpu gpu", PoliticaAtualizacao.Para(PaginaColeta.Desempenho, true).Desempenho && PoliticaAtualizacao.Para(PaginaColeta.Desempenho, true).SensoresCpuGpu && !PoliticaAtualizacao.Para(PaginaColeta.Desempenho, true).SensoresCompletos);
+Checar("politica temperaturas visivel so sensores completos", PoliticaAtualizacao.Para(PaginaColeta.Temperaturas, true).SensoresCompletos && !PoliticaAtualizacao.Para(PaginaColeta.Temperaturas, true).Desempenho);
+Checar("politica inicializacao uma vez", PoliticaAtualizacao.Para(PaginaColeta.Inicializacao, true).InicializacaoUmaVez && !PoliticaAtualizacao.Para(PaginaColeta.Inicializacao, true).Processos);
+Checar("politica servicos periodico", PoliticaAtualizacao.Para(PaginaColeta.Servicos, true).ServicosPeriodico);
+Checar("politica historico periodico", PoliticaAtualizacao.Para(PaginaColeta.Historico, true).HistoricoPeriodico);
+Checar("politica minimizado nao coleta nada", !PoliticaAtualizacao.Para(PaginaColeta.Processos, false).Processos && !PoliticaAtualizacao.Para(PaginaColeta.Desempenho, false).Desempenho && !PoliticaAtualizacao.Para(PaginaColeta.Temperaturas, false).SensoresCompletos && !PoliticaAtualizacao.Para(PaginaColeta.Servicos, false).ServicosPeriodico);
+Checar("politica configuracoes nao coleta nada", !PoliticaAtualizacao.Para(PaginaColeta.Configuracoes, true).Processos && !PoliticaAtualizacao.Para(PaginaColeta.Configuracoes, true).Desempenho);
+
+var objA = new object(); var objB = new object(); var objC = new object(); var objD = new object();
+var destinoDiff = new System.Collections.ObjectModel.ObservableCollection<object> { objA, objB, objC };
+bool mudouDiff = DiffLista.Aplicar(destinoDiff, new List<object> { objC, objA, objD });
+Checar("diff move insere e remove", mudouDiff && destinoDiff.Count == 3 && ReferenceEquals(destinoDiff[0], objC) && ReferenceEquals(destinoDiff[1], objA) && ReferenceEquals(destinoDiff[2], objD));
+Checar("diff igual nao muda", !DiffLista.Aplicar(destinoDiff, new List<object> { objC, objA, objD }));
+Checar("diff esvazia", DiffLista.Aplicar(destinoDiff, new List<object>()) && destinoDiff.Count == 0);
+
+byte[] bufferRetrato = new byte[1024];
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x00), 256u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x04), 17u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x08), 5000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x18), 1000L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x20), 2000L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x28), 123456789L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x38), 8);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x40), 4321UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x48), 111UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x50), 222u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x54), 1u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0x80), 777000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0xC0), 555000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0xE8), 9000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(0xF0), 3000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x04), 3u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x18), 10L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x20), 20L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x28), 999L);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x40), 4UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x48), 0UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x50), 10u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x54), 0u);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0x80), 1000UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0xC0), 900UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0xE8), 5UL);
+BitConverter.TryWriteBytes(bufferRetrato.AsSpan(256 + 0xF0), 7UL);
+var retratoTeste = RetratoProcessos.LerDoBuffer(bufferRetrato);
+Checar("retrato dois processos", retratoTeste.Count == 2 && retratoTeste.ContainsKey(4321) && retratoTeste.ContainsKey(4));
+Checar("retrato campos primeiro", retratoTeste[4321].ProcessoPai == 111 && retratoTeste[4321].SessaoId == 1 && retratoTeste[4321].Threads == 17 && retratoTeste[4321].Identificadores == 222 && retratoTeste[4321].TicksCpu == 3000 && retratoTeste[4321].InicioTicks == 123456789 && retratoTeste[4321].PrioridadeBase == 8 && retratoTeste[4321].MemoriaBytes == 777000 && retratoTeste[4321].MemoriaPrivadaBytes == 555000 && retratoTeste[4321].LeituraBytes == 9000 && retratoTeste[4321].EscritaBytes == 3000);
+Checar("retrato campos segundo", retratoTeste[4].TicksCpu == 30 && retratoTeste[4].InicioTicks == 999 && retratoTeste[4].LeituraBytes == 5 && retratoTeste[4].EscritaBytes == 7);
+
+Checar("etw orfa pid morto", RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw9999", 8480, new HashSet<int> { 8480 }));
+Checar("etw nao orfa pid vivo do programa", !RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw9999", 8480, new HashSet<int> { 8480, 9999 }));
+Checar("etw nao orfa sessao propria", !RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw8480", 8480, new HashSet<int>()));
+Checar("etw ignora outra sessao", !RedePorProcessoEtw.EhSessaoOrfa("OutraSessao123", 8480, new HashSet<int>()));
+Checar("gpu instancia pid", ContadoresPdh.TentarPid("pid_1234_luid_0_0x1_engtype_3D", out int pidGpu) && pidGpu == 1234);
+Checar("gpu instancia sem pid", !ContadoresPdh.TentarPid("1234", out _));
 
 Checar("grupo svchost", Calculos.NomeDoGrupo(1234, "svchost.exe", "Host Process", "Serviço de Teste") == "Host de Serviço: Serviço de Teste");
 Checar("grupo sistema", Calculos.NomeDoGrupo(4, "ntoskrnl.exe", "System", null) == "NT Kernel & System");
@@ -255,6 +376,13 @@ using (var samplerTaxa = new DesempenhoSampler())
         && taxa2.Redes.Any(r => r.EnvioBytesPorSegundo == 125000 && r.RecebimentoBytesPorSegundo == 62500)
         && taxa2.Redes.All(r => r.EnvioBytesPorSegundo == 125000),
         taxa2.Redes.Count == 0 ? "sem rede" : $"e2={taxa2.Redes[0].EnvioBytesPorSegundo}");
+}
+
+using (var sondaSensores = new SensorSampler())
+{
+    var restrita = sondaSensores.Ler(somenteCpuEGpu: true);
+    Checar("sensor modo cpu gpu sem placa mae disco ventoinha", restrita.PlacaMae.Count == 0 && restrita.Armazenamento.Count == 0 && restrita.Ventoinhas.Count == 0,
+        $"cpu={restrita.Processador.Count} gpu={restrita.PlacaDeVideo.Count}");
 }
 
 var cronometroExterno = Stopwatch.StartNew();

@@ -19,6 +19,11 @@ public sealed partial class SensorSampler : IDisposable
     private DateTime _ultimaNvidia = DateTime.MinValue;
     private DtsIntel? _dts;
     private bool? _ehIntel;
+    private bool? _pawnInstalado;
+    private string _pawnVersao = "";
+    private DateTime _pawnDetectadoEm = DateTime.MinValue;
+    private bool _pawnServico;
+    private DateTime _pawnServicoEm = DateTime.MinValue;
 
     public void Abrir()
     {
@@ -52,7 +57,8 @@ public sealed partial class SensorSampler : IDisposable
         }
     }
 
-    public SensoresLeitura Ler()
+    /// <summary>Leitura completa ou, com <paramref name="somenteCpuEGpu"/>, só CPU e GPU.</summary>
+    public SensoresLeitura Ler(bool somenteCpuEGpu = false)
     {
         var leitura = new SensoresLeitura { UltimaAtualizacao = DateTime.Now };
         lock (_cadeado)
@@ -69,7 +75,7 @@ public sealed partial class SensorSampler : IDisposable
                 leitura.Mensagem = leitura.PawnIoInstalado
                     ? "Não foi possível abrir a leitura de hardware: " + _mensagemErro
                     : "A leitura de processador e placa mãe precisa do driver PawnIO. Instale-o e abra o aplicativo como administrador.";
-                PreencherFallback(leitura);
+                PreencherFallback(leitura, somenteCpuEGpu);
                 return leitura;
             }
 
@@ -79,7 +85,7 @@ public sealed partial class SensorSampler : IDisposable
             {
                 foreach (var hardware in _computador.Hardware)
                 {
-                    AtualizarHardware(hardware, null, leitura);
+                    AtualizarHardware(hardware, null, leitura, somenteCpuEGpu);
                 }
             }
             catch (Exception ex)
@@ -90,23 +96,30 @@ public sealed partial class SensorSampler : IDisposable
             {
                 TentarReservaDts(leitura);
             }
-            PreencherFallback(leitura);
+            PreencherFallback(leitura, somenteCpuEGpu);
         }
         return leitura;
     }
 
     private bool ServicoPawnIoEmExecucao()
     {
+        if ((DateTime.UtcNow - _pawnServicoEm) < TimeSpan.FromSeconds(60))
+        {
+            return _pawnServico;
+        }
+        _pawnServicoEm = DateTime.UtcNow;
+        _pawnServico = false;
         try
         {
             using var s = new ManagementObjectSearcher("SELECT State FROM Win32_SystemDriver WHERE Name='PawnIO'");
             foreach (ManagementObject item in s.Get())
             {
-                return string.Equals((item["State"] ?? "").ToString(), "Running", StringComparison.OrdinalIgnoreCase);
+                _pawnServico = string.Equals((item["State"] ?? "").ToString(), "Running", StringComparison.OrdinalIgnoreCase);
+                break;
             }
         }
         catch { }
-        return false;
+        return _pawnServico;
     }
 
     /// <summary>True quando o PawnIO está ausente ou abaixo da versão 2.0.</summary>
@@ -127,17 +140,30 @@ public sealed partial class SensorSampler : IDisposable
             _computador = null;
             _aberto = false;
             _mensagemErro = "";
+            _pawnInstalado = null;
+            _pawnVersao = "";
+            _pawnDetectadoEm = DateTime.MinValue;
+            _pawnServicoEm = DateTime.MinValue;
         }
     }
 
-    private static void DetectarPawnIo(SensoresLeitura leitura)
+    private void DetectarPawnIo(SensoresLeitura leitura)
     {
-        try
+        if (_pawnInstalado is null || (DateTime.UtcNow - _pawnDetectadoEm) >= TimeSpan.FromSeconds(60))
         {
-            leitura.PawnIoInstalado = PawnIo.IsInstalled;
-            leitura.VersaoPawnIo = PawnIo.Version?.ToString() ?? "";
+            _pawnDetectadoEm = DateTime.UtcNow;
+            try
+            {
+                _pawnInstalado = PawnIo.IsInstalled;
+                _pawnVersao = PawnIo.Version?.ToString() ?? "";
+            }
+            catch
+            {
+                _pawnInstalado ??= false;
+            }
         }
-        catch { }
+        leitura.PawnIoInstalado = _pawnInstalado == true;
+        leitura.VersaoPawnIo = _pawnVersao;
     }
 
     private bool EhIntel()
@@ -183,8 +209,12 @@ public sealed partial class SensorSampler : IDisposable
         catch { }
     }
 
-    private void AtualizarHardware(IHardware hardware, IHardware? pai, SensoresLeitura leitura)
+    private void AtualizarHardware(IHardware hardware, IHardware? pai, SensoresLeitura leitura, bool somenteCpuEGpu)
     {
+        if (somenteCpuEGpu && hardware.HardwareType is not (HardwareType.Cpu or HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel))
+        {
+            return;
+        }
         try { hardware.Update(); } catch { }
         foreach (var filho in hardware.SubHardware)
         {

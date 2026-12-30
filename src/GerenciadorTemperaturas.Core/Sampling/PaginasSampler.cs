@@ -48,6 +48,10 @@ public sealed class SessaoUsuario
 
 public static class PaginasSampler
 {
+    private static readonly object CadeadoDescricoes = new();
+    private static Dictionary<string, (string Exibicao, string Descricao)> _descricoesServicos = new(StringComparer.OrdinalIgnoreCase);
+    private static DateTime _descricoesEm = DateTime.MinValue;
+
     public static List<ItemInicializacao> LerInicializacao()
     {
         var aprovados = LerAprovados();
@@ -193,57 +197,77 @@ public static class PaginasSampler
     public static Dictionary<int, string> LerGruposServicosPorPid()
     {
         var mapa = new Dictionary<int, string>();
-        try
+        foreach (var registro in ProcessoNativo.ObterTodosServicos())
         {
-            using var s = new ManagementObjectSearcher("SELECT ProcessId, Name FROM Win32_Service");
-            foreach (ManagementObject item in s.Get())
-            {
-                int pid = item["ProcessId"] is null ? 0 : Convert.ToInt32(item["ProcessId"]);
-                if (pid <= 0) continue;
-                string nome = (item["Name"] ?? "").ToString()!;
-                if (nome.Length > 0 && !mapa.ContainsKey(pid)) mapa[pid] = nome;
-            }
+            int pid = unchecked((int)registro.Pid);
+            if (pid <= 0 || registro.Nome.Length == 0) continue;
+            if (!mapa.ContainsKey(pid)) mapa[pid] = registro.Nome;
         }
-        catch { }
         return mapa;
     }
 
+    /// <summary>
+    /// Serviços pelo SCM (estado e PID a cada chamada). Nome de exibição e
+    /// descrição vêm do WMI, em cache de 60 segundos.
+    /// </summary>
     public static List<ItemServico> LerServicos()
     {
+        var descricoes = ObterDescricoesServicos();
         var resultado = new List<ItemServico>();
-        try
+        foreach (var registro in ProcessoNativo.ObterTodosServicos())
         {
-            using var s = new ManagementObjectSearcher("SELECT Name, DisplayName, Description, State, ProcessId, AcceptStop, AcceptPause FROM Win32_Service");
-            foreach (ManagementObject item in s.Get())
+            descricoes.TryGetValue(registro.Nome, out var desc);
+            resultado.Add(new ItemServico
             {
-                string estado = (item["State"] ?? "").ToString()!.Trim();
-                int pid = item["ProcessId"] is null ? 0 : Convert.ToInt32(item["ProcessId"]);
-                bool exec = string.Equals(estado, "Running", StringComparison.OrdinalIgnoreCase);
-                resultado.Add(new ItemServico
-                {
-                    Nome = (item["Name"] ?? "").ToString()!,
-                    NomeExibicao = (item["DisplayName"] ?? "").ToString()!,
-                    Descricao = (item["Description"] ?? "").ToString()!,
-                    Pid = pid,
-                    EmExecucao = exec,
-                    Status = TraduzirEstado(estado),
-                });
-            }
+                Nome = registro.Nome,
+                NomeExibicao = desc.Exibicao.Length > 0 ? desc.Exibicao : registro.NomeExibicao,
+                Descricao = desc.Descricao,
+                Pid = unchecked((int)registro.Pid),
+                EmExecucao = registro.Estado == 4,
+                Status = TraduzirEstado(registro.Estado),
+            });
         }
-        catch { }
         return resultado.OrderBy(x => x.Nome, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private static string TraduzirEstado(string estado)
+    private static Dictionary<string, (string Exibicao, string Descricao)> ObterDescricoesServicos()
+    {
+        lock (CadeadoDescricoes)
+        {
+            if (_descricoesServicos.Count > 0 && (DateTime.UtcNow - _descricoesEm) < TimeSpan.FromSeconds(60))
+            {
+                return _descricoesServicos;
+            }
+            var mapa = new Dictionary<string, (string Exibicao, string Descricao)>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using var s = new ManagementObjectSearcher("SELECT Name, DisplayName, Description FROM Win32_Service");
+                foreach (ManagementObject item in s.Get())
+                {
+                    string nome = (item["Name"] ?? "").ToString()!;
+                    if (nome.Length == 0) continue;
+                    mapa[nome] = ((item["DisplayName"] ?? "").ToString()!, (item["Description"] ?? "").ToString()!);
+                }
+            }
+            catch { }
+            _descricoesServicos = mapa;
+            _descricoesEm = DateTime.UtcNow;
+            return mapa;
+        }
+    }
+
+    private static string TraduzirEstado(uint estado)
     {
         return estado switch
         {
-            "Running" => "Em execução",
-            "Stopped" => "Parado",
-            "Paused" => "Pausado",
-            "Start Pending" => "Iniciando",
-            "Stop Pending" => "Parando",
-            _ => estado,
+            4 => "Em execução",
+            1 => "Parado",
+            7 => "Pausado",
+            2 => "Iniciando",
+            3 => "Parando",
+            5 => "Continuando",
+            6 => "Pausando",
+            _ => "Desconhecido",
         };
     }
 
@@ -265,7 +289,8 @@ public static class PaginasSampler
         var resultado = new List<SessaoUsuario>();
         try
         {
-            int sessaoAtual = Process.GetCurrentProcess().SessionId;
+            using var processoAtual = Process.GetCurrentProcess();
+            int sessaoAtual = processoAtual.SessionId;
             string usuario = nomeCompleto
                 ? GerenciadorTemperaturas.Core.Models.Calculos.NomeContaExibicao(Environment.UserDomainName, Environment.UserName, true)
                 : Environment.UserName;
