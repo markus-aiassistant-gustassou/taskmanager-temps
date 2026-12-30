@@ -260,14 +260,16 @@ public static class PaginasSampler
         catch { return false; }
     }
 
-    public static List<SessaoUsuario> LerSessoes()
+    public static List<SessaoUsuario> LerSessoes(bool nomeCompleto = false)
     {
         var resultado = new List<SessaoUsuario>();
         try
         {
             int sessaoAtual = Process.GetCurrentProcess().SessionId;
-            string usuario = Environment.UserName;
-            if (usuario.Length > 0) usuario = char.ToUpper(usuario[0]) + usuario[1..];
+            string usuario = nomeCompleto
+                ? GerenciadorTemperaturas.Core.Models.Calculos.NomeContaExibicao(Environment.UserDomainName, Environment.UserName, true)
+                : Environment.UserName;
+            if (!nomeCompleto && usuario.Length > 0) usuario = char.ToUpper(usuario[0]) + usuario[1..];
             resultado.Add(new SessaoUsuario
             {
                 SessaoId = sessaoAtual,

@@ -79,6 +79,10 @@ public partial class MainWindow
         _config.PerguntarAntesDoModoDeEficiencia = ChkPerguntarEficiencia.IsChecked == true;
         _config.Salvar();
         AplicarFiltroHistorico();
+        if (!_config.OcultarAoMinimizar && _ocultoNaBandeja)
+        {
+            RestaurarDaBandeja();
+        }
     }
 
     private bool _atualizando;

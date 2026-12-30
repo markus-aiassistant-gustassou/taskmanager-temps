@@ -63,6 +63,22 @@ public static class Calculos
         return string.IsNullOrWhiteSpace(nome) ? (nomeExecutavel ?? "") : nome;
     }
 
+    /// <summary>Nome da conta para exibição: contas de sistema sempre traduzidas e curtas.</summary>
+    public static string NomeContaExibicao(string? dominio, string? nome, bool completo)
+    {
+        string n = (nome ?? "").Trim();
+        if (n.Length == 0)
+        {
+            return "";
+        }
+        string dom = (dominio ?? "").Trim();
+        if (string.Equals(dom, "NT AUTHORITY", StringComparison.OrdinalIgnoreCase))
+        {
+            return Native.ProcessoNativo.TraduzirUsuario(dom, n);
+        }
+        return completo && dom.Length > 0 ? dom + "\\" + n : n;
+    }
+
     public static bool CorrespondeABusca(ProcessoLeitura item, string? filtro)
     {
         if (string.IsNullOrWhiteSpace(filtro))

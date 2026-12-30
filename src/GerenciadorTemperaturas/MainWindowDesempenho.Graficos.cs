@@ -70,11 +70,10 @@ public partial class MainWindow
         PerfCpuL3.Text = info.CacheL3;
         PerfMemTotalTitulo.Text = FormatacaoPtBr.MemoriaMB(info.MemoriaTotalBytes).Replace(" MB", " MB");
         PerfMemVel.Text = info.MemoriaVelocidadeMts.ToString("0") + " MT/s";
-        PerfMemSlots.Text = $"{info.MemoriaSlotsUsados} de {info.MemoriaSlotsTotais}";
+        PerfMemSlots.Text = info.MemoriaSlotsTotais > 0 ? $"{info.MemoriaSlotsUsados} de {info.MemoriaSlotsTotais}" : "—";
         PerfMemFormato.Text = info.MemoriaFormato;
         PerfMemReservada.Text = FormatacaoPtBr.MemoriaMB(0);
-        PerfGpuNome.Text = _ultimoDesempenho?.GpuNome ?? info.NomeGpu;
-        PerfGpuNome.Text = info.NomeGpu;
+        PerfGpuNome.Text = !string.IsNullOrWhiteSpace(_ultimoDesempenho?.GpuNome) ? _ultimoDesempenho!.GpuNome : info.NomeGpu;
     }
 
     private void AtualizarCpu(DesempenhoLeitura d, Brush texto)
@@ -82,9 +81,9 @@ public partial class MainWindow
         var pt = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
         PerfCpuUtil.Text = FormatacaoPtBr.PercentualTotal(d.CpuPercentual);
         PerfCpuVel.Text = d.CpuVelocidadeGhz.ToString("0.00", pt) + " GHz";
-        PerfCpuProc.Text = _ultimosTotais.Processos > 0 ? _ultimosTotais.Processos.ToString() : _ultimaLeitura.Count.ToString();
-        PerfCpuThreads.Text = _ultimosTotais.Threads > 0 ? _ultimosTotais.Threads.ToString() : (_ultimaLeitura.Sum(i => i.Threads)).ToString();
-        PerfCpuHandles.Text = _ultimosTotais.Identificadores > 0 ? _ultimosTotais.Identificadores.ToString("0", pt) : _ultimaLeitura.Sum(i => i.Identificadores).ToString("0", pt);
+        PerfCpuProc.Text = d.Processos > 0 ? d.Processos.ToString() : (_ultimosTotais.Processos > 0 ? _ultimosTotais.Processos.ToString() : _ultimaLeitura.Count.ToString());
+        PerfCpuThreads.Text = d.Threads > 0 ? d.Threads.ToString() : (_ultimosTotais.Threads > 0 ? _ultimosTotais.Threads.ToString() : _ultimaLeitura.Sum(i => i.Threads).ToString());
+        PerfCpuHandles.Text = d.Identificadores > 0 ? d.Identificadores.ToString("0", pt) : (_ultimosTotais.Identificadores > 0 ? _ultimosTotais.Identificadores.ToString("0", pt) : _ultimaLeitura.Sum(i => i.Identificadores).ToString("0", pt));
         if (_ultimaSensores is { CpuTemTemperatura: true })
         {
             PerfCpuTemp.Text = TemperatureTexto(_ultimaSensores.TemperaturaCpu);
@@ -141,10 +140,13 @@ public partial class MainWindow
         PerfGpuCopyTxt.Text = FormatacaoPtBr.PercentualTotal(d.GpuMotorCopy);
         PerfGpuEncodeTxt.Text = FormatacaoPtBr.PercentualTotal(d.GpuMotorEncode);
         PerfGpuDecodeTxt.Text = FormatacaoPtBr.PercentualTotal(d.GpuMotorDecode);
-        long totalVram = d.GpuDedicadaTotalBytes > 0 ? d.GpuDedicadaTotalBytes : 12288L * 1024 * 1024;
-        PerfGpuMemTotal.Text = $"{FormatacaoPtBr.MemoriaMB(d.GpuDedicadaBytes)}, {FormatacaoPtBr.MemoriaMB(d.GpuCompartilhadaBytes)}";
-        PerfGpuDedicada.Text = FormatacaoPtBr.MemoriaMB(d.GpuDedicadaBytes) + " / " + FormatacaoPtBr.MemoriaMB(totalVram);
-        PerfGpuCompartilhada.Text = FormatacaoPtBr.MemoriaMB(d.GpuCompartilhadaBytes) + " / " + FormatacaoPtBr.MemoriaMB(totalVram);
+        long totalVram = d.GpuDedicadaTotalBytes;
+        string dedicadaTexto = totalVram > 0
+            ? FormatacaoPtBr.MemoriaMB(d.GpuDedicadaBytes) + " / " + FormatacaoPtBr.MemoriaMB(totalVram)
+            : FormatacaoPtBr.MemoriaMB(d.GpuDedicadaBytes);
+        PerfGpuMemTotal.Text = dedicadaTexto;
+        PerfGpuDedicada.Text = dedicadaTexto;
+        PerfGpuCompartilhada.Text = FormatacaoPtBr.MemoriaMB(d.GpuCompartilhadaBytes);
         if (_ultimaSensores is { GpuTemTemperatura: true })
         {
             PerfGpuTemp.Text = TemperatureTexto(_ultimaSensores.TemperaturaGpu);
@@ -213,8 +215,11 @@ public partial class MainWindow
         GrafRede.Maximo = Math.Max(125000, Math.Max(_histRedeEnvio[rede.Nome].Maximo(), _histRedeReceb[rede.Nome].Maximo()) * 1.1);
         GrafRede.CorGrade = RecursoBrush("GridLine");
         GrafRede.CorFundo = RecursoBrush("ChartBg");
-        var envio = new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(70, 200, 150)), Nome = "Enviar" };
-        var receb = new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(224, 86, 154)), Nome = "Receber" };
+        if (GrafRede.Series.Count == 0)
+        {
+            GrafRede.Series.Add(new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(70, 200, 150)), Nome = "Enviar" });
+            GrafRede.Series.Add(new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(224, 86, 154)), Nome = "Receber" });
+        }
         GrafRede.AtualizarSeries(he, _histRedeReceb[rede.Nome]);
         PerfRedeIp.Text = ObterIpv4Principal();
     }
@@ -262,6 +267,11 @@ public partial class MainWindow
         GrafDiscoAtividade.CorFundo = RecursoBrush("ChartBg");
         InscreverCor(GrafDiscoAtividade, verde);
         GrafDiscoAtividade.AtualizarSeries(ha);
+        if (GrafDiscoTaxa.Series.Count == 0)
+        {
+            GrafDiscoTaxa.Series.Add(new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(123, 211, 59)), Nome = "Leitura" });
+            GrafDiscoTaxa.Series.Add(new GraficoLinha.Serie { Cor = new SolidColorBrush(Color.FromRgb(240, 160, 60)), Nome = "Gravação" });
+        }
         GrafDiscoTaxa.Maximo = Math.Max(1048576, Math.Max(_histDiscoLeitura[disco.Chave].Maximo(), _histDiscoEscrita[disco.Chave].Maximo()) * 1.1);
         GrafDiscoTaxa.CorGrade = RecursoBrush("GridLine");
         GrafDiscoTaxa.CorFundo = RecursoBrush("ChartBg");

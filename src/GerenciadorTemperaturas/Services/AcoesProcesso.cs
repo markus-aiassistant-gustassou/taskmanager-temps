@@ -15,12 +15,6 @@ public static class AcoesProcesso
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr handle);
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr SetActiveWindow(IntPtr handle);
-
-    [DllImport("user32.dll")]
-    private static extern bool BringWindowToForeground(IntPtr handle);
-
     [DllImport("dbghelp.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool MiniDumpWriteDump(
@@ -195,8 +189,6 @@ public static class AcoesProcesso
         try
         {
             ShowWindow(janela, 9);
-            BringWindowToForeground(janela);
-            SetActiveWindow(janela);
             return SetForegroundWindow(janela);
         }
         catch { return false; }

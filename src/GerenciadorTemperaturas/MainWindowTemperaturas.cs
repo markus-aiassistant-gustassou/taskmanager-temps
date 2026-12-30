@@ -125,6 +125,22 @@ public partial class MainWindow
         return lista.FirstOrDefault(filtro);
     }
 
+    private static void SincronizarSensores(CartaoTemperatura card, List<SensorLinha> desejados)
+    {
+        var atuais = card.Sensores.ToDictionary(l => l.ChaveSensor, StringComparer.Ordinal);
+        var nova = new ObservableCollection<SensorLinha>();
+        foreach (var d in desejados)
+        {
+            nova.Add(atuais.TryGetValue(d.ChaveSensor, out var ex) ? ex : d);
+        }
+        bool iguais = nova.Count == card.Sensores.Count
+            && nova.Zip(card.Sensores).All(par => ReferenceEquals(par.First, par.Second));
+        if (!iguais)
+        {
+            card.Sensores = nova;
+        }
+    }
+
     private void AtualizarCartaoCpu(SensoresLeitura s, System.Globalization.CultureInfo pt)
     {
         var card = _cardCpu!;
@@ -147,31 +163,24 @@ public partial class MainWindow
             card.CorResumo = RecursoBrush("TextSecondary");
         }
 
-        if (card.Sensores.Count == 0)
+        var desejados = new List<SensorLinha>();
+        if (pacote is not null)
         {
-            if (pacote is not null) card.Sensores.Add(new SensorLinha { Nome = "Pacote do processador", Unidade = "°C" });
-            foreach (var item in s.Processador.Where(x => x.Nome.Contains("CPU Core #", StringComparison.OrdinalIgnoreCase) && !x.Nome.Contains("Distance", StringComparison.OrdinalIgnoreCase)))
-            {
-                card.Sensores.Add(new SensorLinha { Nome = item.Nome.Replace("CPU ", ""), Unidade = "°C" });
-            }
-            if (s.Processador.Count == 0)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = "Nenhum sensor de processador disponível", Unidade = "°C", EhBarra = false });
-            }
+            desejados.Add(new SensorLinha { ChaveSensor = pacote.Id, Nome = "Pacote do processador", Unidade = "°C" });
         }
-        int idx = 0;
+        foreach (var item in s.Processador.Where(x => x.Nome.Contains("CPU Core #", StringComparison.OrdinalIgnoreCase) && !x.Nome.Contains("Distance", StringComparison.OrdinalIgnoreCase)))
+        {
+            desejados.Add(new SensorLinha { ChaveSensor = item.Id, Nome = item.Nome.Replace("CPU ", ""), Unidade = "°C" });
+        }
+        if (desejados.Count == 0)
+        {
+            desejados.Add(new SensorLinha { ChaveSensor = "vazio", Nome = "Nenhum sensor de processador disponível", Unidade = "°C", EhBarra = false });
+        }
+        SincronizarSensores(card, desejados);
         foreach (var sensor in card.Sensores)
         {
-            if (idx == 0 && pacote is not null)
-            {
-                sensor.Atualizar(pacote.Valor, pacote.Minimo, pacote.Maximo);
-            }
-            else
-            {
-                var direto = s.Processador.FirstOrDefault(x => x.Nome.EndsWith(sensor.Nome, StringComparison.OrdinalIgnoreCase));
-                if (direto is not null) sensor.Atualizar(direto.Valor, direto.Minimo, direto.Maximo);
-            }
-            idx++;
+            var item = s.Processador.FirstOrDefault(x => x.Id == sensor.ChaveSensor);
+            if (item is not null) sensor.Atualizar(item.Valor, item.Minimo, item.Maximo);
         }
     }
 
@@ -195,30 +204,25 @@ public partial class MainWindow
             card.ResumoSecundario = "sensor não exposto";
             card.CorResumo = RecursoBrush("TextSecondary");
         }
-        if (card.Sensores.Count == 0)
-        {
-            var ordem = new[] { "GPU Core", "GPU Hot Spot", "GPU Memory Junction" };
-            foreach (var nome in ordem)
-            {
-                var item = Achar(s.PlacaDeVideo, x => x.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
-                if (item is not null)
-                {
-                    card.Sensores.Add(new SensorLinha { Nome = NomeAmigavelGpu(item.Nome), Unidade = "°C" });
-                }
-            }
-            if (card.Sensores.Count == 0)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = "Nenhum sensor de placa de vídeo disponível", Unidade = "°C", EhBarra = false });
-            }
-        }
-        var listaGpu = s.PlacaDeVideo;
-        int i = 0;
+
+        var desejados = new List<SensorLinha>();
         foreach (var nome in new[] { "GPU Core", "GPU Hot Spot", "GPU Memory Junction" })
         {
-            if (i >= card.Sensores.Count) break;
-            var item = Achar(listaGpu, x => x.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
-            if (item is not null) card.Sensores[i].Atualizar(item.Valor, item.Minimo, item.Maximo);
-            i++;
+            var item = Achar(s.PlacaDeVideo, x => x.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
+            if (item is not null)
+            {
+                desejados.Add(new SensorLinha { ChaveSensor = item.Id, Nome = NomeAmigavelGpu(item.Nome), Unidade = "°C" });
+            }
+        }
+        if (desejados.Count == 0)
+        {
+            desejados.Add(new SensorLinha { ChaveSensor = "vazio", Nome = "Nenhum sensor de placa de vídeo disponível", Unidade = "°C", EhBarra = false });
+        }
+        SincronizarSensores(card, desejados);
+        foreach (var sensor in card.Sensores)
+        {
+            var item = s.PlacaDeVideo.FirstOrDefault(x => x.Id == sensor.ChaveSensor);
+            if (item is not null) sensor.Atualizar(item.Valor, item.Minimo, item.Maximo);
         }
     }
 
@@ -233,37 +237,30 @@ public partial class MainWindow
     {
         var card = _cardPlaca!;
         card.Subtitulo = (_infoSistema?.PlacaMae ?? "Placa mãe") + (s.PlacaMae.Count > 0 ? "  ·  chip ITE IT8688E" : "");
-        if (card.Sensores.Count == 0)
-        {
-            foreach (var item in s.PlacaMae)
-            {
-                string nome = item.Nome;
-                if (nome.StartsWith("Temperature #", StringComparison.OrdinalIgnoreCase)) nome = "Temperatura " + nome.Substring(12);
-                card.Sensores.Add(new SensorLinha { Nome = nome, Unidade = "°C" });
-            }
-            foreach (var item in s.Ventoinhas)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = item.Nome.Replace("Fan #", "Ventoinha "), Unidade = "RPM", LimiteAlerta = 9999, LimiteCritico = 9999 });
-            }
-            if (card.Sensores.Count == 0)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = "Nenhum sensor da placa mãe disponível", Unidade = "°C", EhBarra = false });
-            }
-        }
-        int idx = 0;
+
+        var desejados = new List<SensorLinha>();
         foreach (var item in s.PlacaMae)
         {
-            if (idx >= card.Sensores.Count) break;
-            if (card.Sensores[idx].Unidade == "°C") card.Sensores[idx].Atualizar(item.Valor, item.Minimo, item.Maximo);
-            idx++;
+            string nome = item.Nome;
+            if (nome.StartsWith("Temperature #", StringComparison.OrdinalIgnoreCase)) nome = "Temperatura " + nome.Substring(12);
+            desejados.Add(new SensorLinha { ChaveSensor = item.Id, Nome = nome, Unidade = "°C" });
         }
-        int v = idx;
         foreach (var item in s.Ventoinhas)
         {
-            if (v >= card.Sensores.Count) break;
-            card.Sensores[v].Atualizar(item.Valor, item.Minimo, item.Maximo);
-            v++;
+            desejados.Add(new SensorLinha { ChaveSensor = item.Id, Nome = item.Nome.Replace("Fan #", "Ventoinha "), Unidade = "RPM", LimiteAlerta = 9999, LimiteCritico = 9999 });
         }
+        if (desejados.Count == 0)
+        {
+            desejados.Add(new SensorLinha { ChaveSensor = "vazio", Nome = "Nenhum sensor da placa mãe disponível", Unidade = "°C", EhBarra = false });
+        }
+        SincronizarSensores(card, desejados);
+        foreach (var sensor in card.Sensores)
+        {
+            var lista = sensor.Unidade == "RPM" ? s.Ventoinhas : s.PlacaMae;
+            var item = lista.FirstOrDefault(x => x.Id == sensor.ChaveSensor);
+            if (item is not null) sensor.Atualizar(item.Valor, item.Minimo, item.Maximo);
+        }
+
         if (s.PlacaMae.Count > 0)
         {
             double maior = s.PlacaMae.Max(x => x.Valor);
@@ -285,23 +282,22 @@ public partial class MainWindow
     {
         var card = _cardArmazenamento!;
         var discos = s.Armazenamento;
-        if (card.Sensores.Count != discos.Count)
+
+        var desejados = discos
+            .Select(item => new SensorLinha { ChaveSensor = item.Id, Nome = item.Hardware, Unidade = "°C", LimiteAlerta = 65, LimiteCritico = 75 })
+            .ToList();
+        if (desejados.Count == 0)
         {
-            card.Sensores.Clear();
-            foreach (var item in discos)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = item.Hardware, Unidade = "°C", LimiteAlerta = 65, LimiteCritico = 75 });
-            }
-            if (discos.Count == 0)
-            {
-                card.Sensores.Add(new SensorLinha { Nome = "Nenhum disco com sensor disponível", Unidade = "°C", EhBarra = false });
-            }
-            card.Subtitulo = discos.Count > 0 ? "Discos deste computador" : "";
+            desejados.Add(new SensorLinha { ChaveSensor = "vazio", Nome = "Nenhum disco com sensor disponível", Unidade = "°C", EhBarra = false });
         }
-        for (int i = 0; i < discos.Count && i < card.Sensores.Count; i++)
+        SincronizarSensores(card, desejados);
+        card.Subtitulo = discos.Count > 0 ? "Discos deste computador" : "";
+        foreach (var sensor in card.Sensores)
         {
-            card.Sensores[i].Atualizar(discos[i].Valor, discos[i].Minimo, discos[i].Maximo);
+            var item = s.Armazenamento.FirstOrDefault(x => x.Id == sensor.ChaveSensor);
+            if (item is not null) sensor.Atualizar(item.Valor, item.Minimo, item.Maximo);
         }
+
         if (discos.Count > 0)
         {
             var maior = discos.OrderByDescending(d => d.Valor).First();

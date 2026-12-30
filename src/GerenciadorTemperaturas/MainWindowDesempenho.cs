@@ -98,7 +98,7 @@ public partial class MainWindow
                 string tit = (d.Letra.Length > 0 ? "Disco " + d.Letra : "Disco " + d.Modelo);
                 AdicionarCartao("Disco:" + d.Chave, tit, d.Chave);
             }
-            foreach (var r in _ultimoDesempenho.Redes.Where(r => r.EnvioBytesPorSegundo + r.RecebimentoBytesPorSegundo > 0).Take(2))
+            foreach (var r in _ultimoDesempenho.Redes.Where(r => !r.Nome.Contains("Loopback", StringComparison.OrdinalIgnoreCase)))
             {
                 string nome = EncurtarRede(r.Nome);
                 AdicionarCartao("Rede:" + r.Nome, nome, "", r.Nome);
@@ -257,7 +257,10 @@ public partial class MainWindow
     {
         var d = _ultimoDesempenho;
         if (d is null) return;
-        if (_cartoes.Count == 0 || _ordemCartoes.All(c => !c.Chave.StartsWith("Disco:", StringComparison.Ordinal)) && d.Discos.Count > 0)
+        bool faltamDiscos = d.Discos.Any(x => !_cartoes.ContainsKey("Disco:" + x.Chave));
+        bool faltamRedes = d.Redes.Any(r => !r.Nome.Contains("Loopback", StringComparison.OrdinalIgnoreCase)
+            && !_cartoes.ContainsKey("Rede:" + r.Nome));
+        if (_cartoes.Count == 0 || faltamDiscos || faltamRedes)
         {
             MontarCartoesDesempenho();
         }

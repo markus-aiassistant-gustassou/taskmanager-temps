@@ -9,7 +9,8 @@ public static partial class ProcessoNativo
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const uint TOKEN_QUERY = 0x0008;
     private const int StatusInfo = 0;
-    private const int QuantidadeIdentificadores = 0x40;
+    // ProcessBasicInformation é classe 0; a contagem de identificadores é a classe 20.
+    private const int QuantidadeIdentificadores = 20;
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint acesso, bool herdar, int pid);
@@ -125,37 +126,40 @@ public static partial class ProcessoNativo
         return caminhoDispositivo;
     }
 
-    public static string ObterUsuario(int pid)
+    /// <summary>Domínio e nome crus da conta do processo (sem tradução).</summary>
+    public static (string Dominio, string Nome) ObterConta(int pid)
     {
         if (pid == 0 || pid == 4)
         {
-            return "SISTEMA";
+            return ("NT AUTHORITY", "SYSTEM");
         }
         IntPtr handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
         if (handle == IntPtr.Zero)
         {
-            return "";
+            return ("", "");
         }
         IntPtr token = IntPtr.Zero;
         try
         {
             if (!OpenProcessToken(handle, TOKEN_QUERY, out token))
             {
-                return "";
+                return ("", "");
             }
-            if (!GetTokenInformation(token, 1, null, 0, out int tamanho) || tamanho <= 0)
+            // A primeira chamada falha de propósito: ela só informa o tamanho necessário.
+            GetTokenInformation(token, 1, null, 0, out int tamanho);
+            if (tamanho <= 0)
             {
-                return "";
+                return ("", "");
             }
             var buffer = new byte[tamanho];
             if (!GetTokenInformation(token, 1, buffer, tamanho, out _))
             {
-                return "";
+                return ("", "");
             }
             IntPtr ponteiroSid = new(BitConverter.ToInt64(buffer, 0));
             if (ponteiroSid == IntPtr.Zero)
             {
-                return "";
+                return ("", "");
             }
             uint tamanhoNome = 256;
             uint tamanhoDominio = 256;
@@ -163,13 +167,13 @@ public static partial class ProcessoNativo
             var dominio = new StringBuilder(256);
             if (!LookupAccountSid(null, ponteiroSid, nome, ref tamanhoNome, dominio, ref tamanhoDominio, out _))
             {
-                return "";
+                return ("", "");
             }
-            return TraduzirUsuario(dominio.ToString(), nome.ToString());
+            return (dominio.ToString(), nome.ToString());
         }
         catch
         {
-            return "";
+            return ("", "");
         }
         finally
         {
@@ -179,6 +183,12 @@ public static partial class ProcessoNativo
             }
             CloseHandle(handle);
         }
+    }
+
+    public static string ObterUsuario(int pid)
+    {
+        var (dominio, nome) = ObterConta(pid);
+        return TraduzirUsuario(dominio, nome);
     }
 
     public static string TraduzirUsuario(string dominio, string nome)

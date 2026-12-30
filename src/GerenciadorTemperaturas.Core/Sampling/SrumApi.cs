@@ -248,15 +248,41 @@ public static unsafe class SrumApi
         }
     }
 
+    /// <summary>Confere revisão 1, contagem de subautoridades coerente com o tamanho (8 a 68 bytes).</summary>
+    internal static bool SidValido(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length < 8 || bytes.Length > 68)
+        {
+            return false;
+        }
+        if (bytes[0] != 1)
+        {
+            return false;
+        }
+        int sub = bytes[1];
+        return sub <= 15 && bytes.Length == 8 + 4 * sub;
+    }
+
     private static string? LerSid(RegistroSrum* registro)
     {
         try
         {
-            if (registro->Sid is null || registro->TamanhoSid == 0)
+            uint tamanho = registro->TamanhoSid;
+            if (registro->Sid is null || tamanho == 0 || tamanho > 68)
             {
                 return null;
             }
-            return new SecurityIdentifier((nint)registro->Sid).Value;
+            var memoria = new MemoriaLegivel();
+            if (!memoria.Cobre(registro->Sid, tamanho))
+            {
+                return null;
+            }
+            var bytes = new ReadOnlySpan<byte>((byte*)registro->Sid, (int)tamanho);
+            if (!SidValido(bytes))
+            {
+                return null;
+            }
+            return new SecurityIdentifier(bytes.ToArray(), 0).Value;
         }
         catch
         {

@@ -217,17 +217,8 @@ public sealed partial class SensorSampler : IDisposable
                 caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe");
             }
             if (!File.Exists(caminho)) return null;
-            var ps = new ProcessStartInfo(caminho, $"--query-gpu={campo} --format=csv,noheader,nounits")
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            using var proc = Process.Start(ps);
-            if (proc is null) return null;
-            string texto = proc.StandardOutput.ReadToEnd().Trim();
-            proc.WaitForExit(1000);
+            string? texto = ProcessoExterno.Executar(caminho, $"--query-gpu={campo} --format=csv,noheader,nounits", 1000);
+            if (texto is null) return null;
             int quebra = texto.IndexOf('\n');
             if (quebra >= 0) texto = texto[..quebra];
             return double.TryParse(texto.Replace(",", "."), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double valor) ? valor : null;

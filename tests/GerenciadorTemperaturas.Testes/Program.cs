@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using GerenciadorTemperaturas.Core.Atualizacao;
 using GerenciadorTemperaturas.Core.Models;
+using GerenciadorTemperaturas.Core.Native;
 using GerenciadorTemperaturas.Core.Sampling;
 using GerenciadorTemperaturas.Testes;
 
@@ -126,6 +128,10 @@ Checar("disco zero", FormatacaoPtBr.VelocidadeMBs(1000) == "0 MB/s");
 Checar("percentual total", FormatacaoPtBr.PercentualTotal(23.4) == "23%");
 Checar("percentual processo zero", FormatacaoPtBr.PercentualProcesso(0.01) == "0%");
 Checar("percentual processo um decimal", FormatacaoPtBr.PercentualProcesso(3.84) == "3,8%");
+Checar("percentual processo abaixo de um", FormatacaoPtBr.PercentualProcesso(0.4) == "0,4%", FormatacaoPtBr.PercentualProcesso(0.4));
+Checar("memoria MB abaixo de um", FormatacaoPtBr.MemoriaMB(524288) == "0,5 MB", FormatacaoPtBr.MemoriaMB(524288));
+Checar("disco MBs abaixo de um", FormatacaoPtBr.VelocidadeMBs(524288) == "0,5 MB/s", FormatacaoPtBr.VelocidadeMBs(524288));
+Checar("rede Mbps abaixo de um", FormatacaoPtBr.VelocidadeMbps(62500) == "0,5 Mbps", FormatacaoPtBr.VelocidadeMbps(62500));
 
 Checar("grupo svchost", Calculos.NomeDoGrupo(1234, "svchost.exe", "Host Process", "Serviço de Teste") == "Host de Serviço: Serviço de Teste");
 Checar("grupo sistema", Calculos.NomeDoGrupo(4, "ntoskrnl.exe", "System", null) == "NT Kernel & System");
@@ -206,6 +212,57 @@ var programaSemResolver = agregadosSemResolver.FirstOrDefault(i => i.Tipo == Tip
 Checar("agregar sem resolver injetado nao quebra", agregadosSemResolver.Count == 3 && programaSemResolver?.NomeExibicao == "App.exe" && programaSemResolver.CaminhoImagem == "", programaSemResolver?.NomeExibicao ?? "sem programa");
 Checar("busca historico acerta", HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "amigável"));
 Checar("busca historico nao acerta", !HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "zzzz"));
+
+var contaAtual = ProcessoNativo.ObterConta(Environment.ProcessId);
+Checar("conta do processo atual", contaAtual.Nome.Length > 0, contaAtual.Dominio + "\\" + contaAtual.Nome);
+Checar("conta sistema traduz", Calculos.NomeContaExibicao("NT AUTHORITY", "SYSTEM", false) == "SISTEMA", Calculos.NomeContaExibicao("NT AUTHORITY", "SYSTEM", false));
+Checar("conta sistema completa traduz", Calculos.NomeContaExibicao("NT AUTHORITY", "SYSTEM", true) == "SISTEMA", Calculos.NomeContaExibicao("NT AUTHORITY", "SYSTEM", true));
+Checar("conta curta sem dominio", Calculos.NomeContaExibicao("DESKTOP-X", "pessoa.teste", false) == "pessoa.teste", Calculos.NomeContaExibicao("DESKTOP-X", "pessoa.teste", false));
+Checar("conta completa com dominio", Calculos.NomeContaExibicao("DESKTOP-X", "pessoa.teste", true) == @"DESKTOP-X\pessoa.teste", Calculos.NomeContaExibicao("DESKTOP-X", "pessoa.teste", true));
+
+Checar("tipo disco nvme", DesempenhoSampler.TipoDiscoDe("SSD", "NVMe", "qualquer") == "SSD (NVMe)", DesempenhoSampler.TipoDiscoDe("SSD", "NVMe", "qualquer"));
+Checar("tipo disco hdd", DesempenhoSampler.TipoDiscoDe("HDD", "SATA", "x") == "HDD", DesempenhoSampler.TipoDiscoDe("HDD", "SATA", "x"));
+Checar("tipo disco ssd", DesempenhoSampler.TipoDiscoDe("SSD", "SATA", "x") == "SSD", DesempenhoSampler.TipoDiscoDe("SSD", "SATA", "x"));
+Checar("tipo disco desconhecido", DesempenhoSampler.TipoDiscoDe("", "", "x") == "Desconhecido", DesempenhoSampler.TipoDiscoDe("", "", "x"));
+Checar("tipo disco nvme pelo modelo", DesempenhoSampler.TipoDiscoDe("", "SCSI", "Samsung 980 NVMe") == "SSD (NVMe)", DesempenhoSampler.TipoDiscoDe("", "SCSI", "Samsung 980 NVMe"));
+
+byte[] sidValido = [1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+byte[] sidTruncado = [1, 1, 0, 0, 0];
+byte[] sidRevisao2 = [2, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+byte[] sidContaErrada = [1, 2, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+Checar("sid valido", SrumApi.SidValido(sidValido));
+Checar("sid truncado invalido", !SrumApi.SidValido(sidTruncado));
+Checar("sid revisao errada invalido", !SrumApi.SidValido(sidRevisao2));
+Checar("sid contagem errada invalido", !SrumApi.SidValido(sidContaErrada));
+
+using (var samplerTaxa = new DesempenhoSampler())
+{
+    samplerTaxa.LeitorContadorTeste = (_, contador, _) => contador switch
+    {
+        "Disk Read Bytes/sec" => 2097152,
+        "Disk Write Bytes/sec" => 1048576,
+        "Bytes Sent/sec" => 125000,
+        "Bytes Received/sec" => 62500,
+        _ => 0,
+    };
+    var taxa1 = samplerTaxa.Amostrar();
+    var taxa2 = samplerTaxa.Amostrar();
+    Checar("taxa disco estavel", taxa1.Discos.Count > 0
+        && taxa1.Discos.All(d => d.LeituraBytesPorSegundo == 2097152 && d.EscritaBytesPorSegundo == 1048576)
+        && taxa2.Discos.All(d => d.LeituraBytesPorSegundo == 2097152 && d.EscritaBytesPorSegundo == 1048576),
+        taxa2.Discos.Count == 0 ? "sem disco" : $"l2={taxa2.Discos[0].LeituraBytesPorSegundo} e2={taxa2.Discos[0].EscritaBytesPorSegundo}");
+    Checar("taxa rede estavel", taxa2.Redes.Count > 0
+        && taxa2.Redes.Any(r => r.EnvioBytesPorSegundo == 125000 && r.RecebimentoBytesPorSegundo == 62500)
+        && taxa2.Redes.All(r => r.EnvioBytesPorSegundo == 125000),
+        taxa2.Redes.Count == 0 ? "sem rede" : $"e2={taxa2.Redes[0].EnvioBytesPorSegundo}");
+}
+
+var cronometroExterno = Stopwatch.StartNew();
+string? saidaLenta = ProcessoExterno.Executar(@"C:\Windows\System32\cmd.exe", "/c ping -n 6 127.0.0.1 >nul", 600);
+cronometroExterno.Stop();
+Checar("processo externo respeita limite", saidaLenta is null && cronometroExterno.ElapsedMilliseconds < 3000, cronometroExterno.ElapsedMilliseconds + "ms");
+string? saidaRapida = ProcessoExterno.Executar(@"C:\Windows\System32\cmd.exe", "/c echo ola-teste", 5000);
+Checar("processo externo le saida", saidaRapida is not null && saidaRapida.Contains("ola-teste"), saidaRapida ?? "null");
 
 falhas += await AtualizacaoTestes.RodarAsync();
 falhas += TemaTestes.Rodar();

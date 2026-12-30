@@ -92,6 +92,8 @@ public partial class MainWindow
             _desempenhoSampler.Dispose();
             _sensorSampler.Dispose();
             _timerPaginas?.Stop();
+            _tray?.Dispose();
+            _tray = null;
         };
         AjustarPainelProcessos();
         AjustarPainelDetalhes();
@@ -125,6 +127,16 @@ public partial class MainWindow
             _assinaturaProc = new List<string>();
             _ = AtualizarAmostraAsync();
             _timer.Start();
+            return;
+        }
+        if (pagina == Pagina.Usuarios)
+        {
+            // Usuários usa a mesma amostra de processos; sem parar o timer os números congelam.
+            _timer.Interval = TimeSpan.FromMilliseconds(_config.IntervaloMs);
+            _ = AtualizarAmostraAsync();
+            _timer.Start();
+            _ = AtualizarPaginaAsync(pagina);
+            _timerPaginas?.Start();
             return;
         }
         _timer.Stop();
@@ -174,7 +186,7 @@ public partial class MainWindow
         _amostrando = true;
         try
         {
-            var resultado = await Task.Run(() => _sampler.Amostrar());
+            var resultado = await Task.Run(() => _sampler.Amostrar(_config.MostrarNomeCompletoDaConta));
             _ultimaLeitura = resultado.Itens;
             _ultimosTotais = resultado.Totais;
             AtualizarListas();
@@ -269,19 +281,9 @@ public partial class MainWindow
             {
                 continue;
             }
-            var filhos = item.Linhas.AsEnumerable();
-            if (AssinaturaNumerica(_colunaProc))
-            {
-                filhos = (item.Linhas.Count <= 40 && item.Grupo.Pids.Count > 0)
-                    ? item.Linhas.OrderBy(l => ValorLinhaProc(l, _colunaProc))
-                    : item.Linhas;
-            }
-            else
-            {
-                filhos = _descProc
-                    ? item.Linhas.OrderByDescending(l => ValorLinhaProc(l, _colunaProc), Comparer<object?>.Default)
-                    : item.Linhas.OrderBy(l => ValorLinhaProc(l, _colunaProc), Comparer<object?>.Default);
-            }
+            var filhos = _descProc
+                ? item.Linhas.OrderByDescending(l => ValorLinhaProc(l, _colunaProc), ComparadorValores(false))
+                : item.Linhas.OrderBy(l => ValorLinhaProc(l, _colunaProc), ComparadorValores(false));
             foreach (var filho in filhos)
             {
                 linhas.Add(filho);
@@ -289,12 +291,6 @@ public partial class MainWindow
             }
         }
         _assinaturaProc = AplicarLinhas(_linhasProcessos, LstProcessos, linhas, assinatura, _assinaturaProc);
-    }
-
-    private static bool AssinaturaNumerica(ColunaProc coluna)
-    {
-        return coluna is ColunaProc.Cpu or ColunaProc.Memoria or ColunaProc.Disco or ColunaProc.Rede
-            or ColunaProc.GpuMemoria or ColunaProc.GpuMotor;
     }
 
     private GrupoLinha ObterGrupo(string chave, List<ProcessoLinha> filhos)

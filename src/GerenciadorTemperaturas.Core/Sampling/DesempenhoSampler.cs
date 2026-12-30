@@ -33,6 +33,9 @@ public sealed class AdaptadorRedeLeitura
 
 public sealed class DesempenhoLeitura
 {
+    public int Processos { get; set; }
+    public int Threads { get; set; }
+    public int Identificadores { get; set; }
     public double CpuPercentual { get; set; }
     public double CpuVelocidadeGhz { get; set; }
     public double MemoriaPercentual { get; set; }
@@ -107,19 +110,18 @@ public sealed partial class DesempenhoSampler : IDisposable
     private static extern bool GetPerformanceInfo(out PERFORMANCE_INFORMATION info, uint tamanho);
 
     private readonly Dictionary<string, PerformanceCounter> _contadores = new();
-    private readonly Dictionary<string, (long Leitura, long Escrita)> _anteriorDisco = new();
-    private readonly Dictionary<string, (long Envio, long Recebimento)> _anteriorRede = new();
     private readonly Dictionary<string, double> _anteriorTempoDisco = new();
     private readonly Dictionary<string, PerformanceCounter> _gpuEngines = new();
     private readonly Dictionary<string, PerformanceCounter> _gpuMotores = new();
     private DateTime _ultima = DateTime.MinValue;
 
+    /// <summary>Leitor injetável de contadores usado só pelos testes.</summary>
+    internal Func<string, string, string, double>? LeitorContadorTeste;
+
 
     public DesempenhoLeitura Amostrar()
     {
-        DateTime agora = DateTime.UtcNow;
-        double segundos = _ultima == DateTime.MinValue ? 1.0 : Math.Max(0.05, (agora - _ultima).TotalSeconds);
-        _ultima = agora;
+        _ultima = DateTime.UtcNow;
         var leitura = new DesempenhoLeitura();
 
         leitura.CpuPercentual = LerCpuTotal();
@@ -139,6 +141,9 @@ public sealed partial class DesempenhoSampler : IDisposable
             leitura.MemoriaEmCacheBytes = (long)pi.SystemCache * (long)pi.PageSize;
             leitura.MemoriaReservadaNaoPaginavel = (long)pi.KernelNonpaged * (long)pi.PageSize;
             leitura.MemoriaReservadaPaginavel = (long)(pi.KernelPaged > pi.KernelNonpaged ? pi.KernelPaged - pi.KernelNonpaged : 0) * (long)pi.PageSize;
+            leitura.Processos = (int)pi.ProcessCount;
+            leitura.Threads = (int)pi.ThreadCount;
+            leitura.Identificadores = (int)pi.HandleCount;
         }
         else
         {
@@ -147,14 +152,14 @@ public sealed partial class DesempenhoSampler : IDisposable
         leitura.CpuVelocidadeGhz = LerVelocidadeCpuGhz();
 
         double somaDisco = 0;
-        foreach (var disco in LerDiscos(segundos))
+        foreach (var disco in LerDiscos())
         {
             leitura.Discos.Add(disco);
             somaDisco += disco.AtividadePercentual;
         }
         leitura.DiscoTotalPercentual = Math.Min(100, somaDisco);
 
-        foreach (var rede in LerRedes(segundos))
+        foreach (var rede in LerRedes())
         {
             leitura.Redes.Add(rede);
             leitura.RedeTotalBytesPorSegundo += rede.EnvioBytesPorSegundo + rede.RecebimentoBytesPorSegundo;

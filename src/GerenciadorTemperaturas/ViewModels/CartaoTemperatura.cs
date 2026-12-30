@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
@@ -21,6 +22,8 @@ public sealed class SensorLinha : INotifyPropertyChanged
     private void Avisar([CallerMemberName] string? nome = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nome));
 
     public string Nome { get; set; } = "";
+    /// <summary>Identificador estável do sensor (LeituraSensor.Id), usado para casar linhas entre leituras.</summary>
+    public string ChaveSensor { get; set; } = "";
     public string Unidade { get; set; } = "°C";
     public string Hardware { get; set; } = "";
     public string Fonte { get; set; } = "LibreHardwareMonitor";
@@ -146,8 +149,15 @@ public sealed class CartaoTemperatura : INotifyPropertyChanged
 
     private void Avisar([CallerMemberName] string? nome = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nome));
 
+    private ObservableCollection<SensorLinha> _sensores = new();
+
     public string Chave { get; set; } = "";
-    public List<SensorLinha> Sensores { get; } = new();
+
+    public ObservableCollection<SensorLinha> Sensores
+    {
+        get => _sensores;
+        set { if (!ReferenceEquals(_sensores, value)) { _sensores = value; Avisar(); } }
+    }
 
     public string Titulo
     {

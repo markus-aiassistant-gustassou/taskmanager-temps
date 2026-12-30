@@ -56,7 +56,7 @@ public partial class MainWindow
             }
             if (pagina == Pagina.Usuarios)
             {
-                var sessoes = await Task.Run(PaginasSampler.LerSessoes);
+                var sessoes = await Task.Run(() => PaginasSampler.LerSessoes(_config.MostrarNomeCompletoDaConta));
                 Dispatcher.Invoke(() => PreencherUsuarios(sessoes));
             }
             if (pagina == Pagina.Historico)

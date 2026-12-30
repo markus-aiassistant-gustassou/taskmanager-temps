@@ -7,12 +7,12 @@ namespace GerenciadorTemperaturas.Core.Sampling;
 
 public sealed partial class DesempenhoSampler : IDisposable
 {
-    private List<DiscoLeitura> LerDiscos(double segundos)
+    private List<DiscoLeitura> LerDiscos()
     {
         var resultado = new List<DiscoLeitura>();
         try
         {
-            var infos = new List<(int Indice, string Modelo, string Tipo, long Bytes)>();
+            var infos = new List<(int Indice, string Modelo, string Tipo, string Media, long Bytes)>();
             try
             {
                 using var searcher = new ManagementObjectSearcher("SELECT Model, Size, InterfaceType, Index, MediaType FROM Win32_DiskDrive");
@@ -21,11 +21,13 @@ public sealed partial class DesempenhoSampler : IDisposable
                     infos.Add((Convert.ToInt32(item["Index"] ?? 0),
                         (item["Model"] ?? "").ToString()!.Trim(),
                         (item["InterfaceType"] ?? "").ToString()!,
+                        (item["MediaType"] ?? "").ToString()!,
                         item["Size"] is null ? 0 : Convert.ToInt64(item["Size"])));
                 }
             }
             catch { }
             var letras = ObterLetrasPorDisco();
+            var msft = ObterTiposMsft();
 
             var categoria = new PerformanceCounterCategory("PhysicalDisk");
             foreach (string instancia in categoria.GetInstanceNames())
@@ -39,27 +41,23 @@ public sealed partial class DesempenhoSampler : IDisposable
                 }
                 var info = infos.FirstOrDefault(i => i.Indice == indice);
                 string modelo = string.IsNullOrEmpty(info.Modelo) ? "Disco " + indice : info.Modelo;
-                long leitura = (long)LerContador(_contadores, "PhysicalDisk", "Disk Read Bytes/sec", instancia);
-                long escrita = (long)LerContador(_contadores, "PhysicalDisk", "Disk Write Bytes/sec", instancia);
-                double leituraBps = Math.Max(0, leitura);
-                double escritaBps = Math.Max(0, escrita);
-                if (_anteriorDisco.TryGetValue(instancia, out var ant))
-                {
-                    leituraBps = Math.Max(0, leitura - ant.Leitura) / segundos;
-                    escritaBps = Math.Max(0, escrita - ant.Escrita) / segundos;
-                }
-                _anteriorDisco[instancia] = (leitura, escrita);
+                // Estes contadores já devolvem taxa por segundo pronta.
+                double leituraBps = Math.Max(0, LerContador(_contadores, "PhysicalDisk", "Disk Read Bytes/sec", instancia));
+                double escritaBps = Math.Max(0, LerContador(_contadores, "PhysicalDisk", "Disk Write Bytes/sec", instancia));
                 double atividade = LerContador(_contadores, "PhysicalDisk", "% Disk Time", instancia);
                 double resposta = LerContador(_contadores, "PhysicalDisk", "Avg. Disk sec/Transfer", instancia) * 1000.0;
                 string letra = partesInst.Length > 1 && partesInst[1].EndsWith(":") ? partesInst[1] : "";
                 if (letra.Length == 0 && letras.TryGetValue(indice, out var l)) letra = l;
                 bool sistema = letra.StartsWith("C:", StringComparison.OrdinalIgnoreCase) || (letra.Length == 0 && indice == 0);
+                msft.TryGetValue(indice, out var tipoMsft);
+                string mediaMsft = tipoMsft.Media ?? "";
+                string busMsft = tipoMsft.Bus ?? "";
                 resultado.Add(new DiscoLeitura
                 {
                     Chave = "disco:" + instancia,
                     Modelo = modelo,
                     Letra = letra,
-                    Tipo = DescreverTipoDisco(info.Tipo, modelo),
+                    Tipo = TipoDiscoDe(mediaMsft.Length > 0 ? mediaMsft : info.Media, busMsft.Length > 0 ? busMsft : info.Tipo, modelo),
                     Interface = info.Tipo,
                     CapacidadeBytes = info.Bytes,
                     DiscoDoSistema = sistema,
@@ -114,29 +112,28 @@ public sealed partial class DesempenhoSampler : IDisposable
         return map;
     }
 
-    private static string DescreverTipoDisco(string interfaceType, string modelo)
+    private static Dictionary<int, (string Media, string Bus)> ObterTiposMsft()
     {
-        string media = "";
+        var mapa = new Dictionary<int, (string Media, string Bus)>();
         try
         {
-            using var searcher = new ManagementObjectSearcher("SELECT MediaType, Model FROM Win32_DiskDrive");
+            var escopo = new ManagementScope(@"root\Microsoft\Windows\Storage");
+            using var searcher = new ManagementObjectSearcher(escopo,
+                new ObjectQuery("SELECT Index, MediaType, BusType FROM MSFT_PhysicalDisk"));
             foreach (ManagementObject item in searcher.Get())
             {
-                if (string.Equals((item["Model"] ?? "").ToString()!.Trim(), modelo, StringComparison.OrdinalIgnoreCase))
+                int indice = Convert.ToInt32(item["Index"] ?? -1);
+                if (indice >= 0)
                 {
-                    media = (item["MediaType"] ?? "").ToString() ?? "";
-                    break;
+                    mapa[indice] = ((item["MediaType"] ?? "").ToString()!, (item["BusType"] ?? "").ToString()!);
                 }
             }
         }
         catch { }
-        bool nvme = modelo.Contains("NVMe", StringComparison.OrdinalIgnoreCase) || interfaceType.Contains("NVMe", StringComparison.OrdinalIgnoreCase);
-        if (nvme) return "SSD (NVMe)";
-        if (media.Contains("SSD", StringComparison.OrdinalIgnoreCase) || media.Contains("Solid", StringComparison.OrdinalIgnoreCase)) return "SSD (SATA)";
-        return "SSD";
+        return mapa;
     }
 
-    private List<AdaptadorRedeLeitura> LerRedes(double segundos)
+    private List<AdaptadorRedeLeitura> LerRedes()
     {
         var resultado = new List<AdaptadorRedeLeitura>();
         try
@@ -144,16 +141,9 @@ public sealed partial class DesempenhoSampler : IDisposable
             var categoria = new PerformanceCounterCategory("Network Interface");
             foreach (string instancia in categoria.GetInstanceNames())
             {
-                long envio = (long)LerContador(_contadores, "Network Interface", "Bytes Sent/sec", instancia);
-                long receb = (long)LerContador(_contadores, "Network Interface", "Bytes Received/sec", instancia);
-                double envioBps = envio;
-                double recebBps = receb;
-                if (_anteriorRede.TryGetValue(instancia, out var ant))
-                {
-                    envioBps = Math.Max(0, envio - ant.Envio) / segundos;
-                    recebBps = Math.Max(0, receb - ant.Recebimento) / segundos;
-                }
-                _anteriorRede[instancia] = (envio, receb);
+                // Estes contadores já devolvem taxa por segundo pronta.
+                double envioBps = Math.Max(0, LerContador(_contadores, "Network Interface", "Bytes Sent/sec", instancia));
+                double recebBps = Math.Max(0, LerContador(_contadores, "Network Interface", "Bytes Received/sec", instancia));
                 resultado.Add(new AdaptadorRedeLeitura
                 {
                     Nome = instancia,
@@ -262,24 +252,40 @@ public sealed partial class DesempenhoSampler : IDisposable
                 caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "NVSMI", "nvidia-smi.exe");
             }
             if (!File.Exists(caminho)) return null;
-            var ps = new ProcessStartInfo(caminho, argumentos)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            using var proc = Process.Start(ps);
-            if (proc is null) return null;
-            string texto = proc.StandardOutput.ReadToEnd();
-            proc.WaitForExit(1500);
-            return texto.Trim();
+            return ProcessoExterno.Executar(caminho, argumentos, 1500);
         }
         catch { return null; }
     }
 
-    private static double LerContador(Dictionary<string, PerformanceCounter> cache, string categoria, string contador, string instancia)
+    /// <summary>Tipo do disco a partir da mídia/barramento reais; desconhecido quando não há informação.</summary>
+    internal static string TipoDiscoDe(string? mediaType, string? busType, string? modelo)
     {
+        string media = (mediaType ?? "").Trim();
+        string bus = (busType ?? "").Trim();
+        string mod = (modelo ?? "").Trim();
+        if (bus.Contains("NVMe", StringComparison.OrdinalIgnoreCase)
+            || mod.Contains("NVMe", StringComparison.OrdinalIgnoreCase))
+        {
+            return "SSD (NVMe)";
+        }
+        if (media.Contains("SSD", StringComparison.OrdinalIgnoreCase)
+            || media.Contains("SCM", StringComparison.OrdinalIgnoreCase))
+        {
+            return "SSD";
+        }
+        if (media.Contains("HDD", StringComparison.OrdinalIgnoreCase))
+        {
+            return "HDD";
+        }
+        return "Desconhecido";
+    }
+
+    private double LerContador(Dictionary<string, PerformanceCounter> cache, string categoria, string contador, string instancia)
+    {
+        if (LeitorContadorTeste is not null)
+        {
+            return LeitorContadorTeste(categoria, contador, instancia);
+        }
         string chave = categoria + "|" + contador + "|" + instancia;
         try
         {

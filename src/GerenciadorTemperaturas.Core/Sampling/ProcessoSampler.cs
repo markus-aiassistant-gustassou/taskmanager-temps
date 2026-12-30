@@ -28,6 +28,7 @@ public sealed partial class ProcessoSampler : IDisposable
         public long InicioTicks;
         public string? PrimeiroServico;
         public int ParentPid;
+        public bool NomeCompleto;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -63,7 +64,7 @@ public sealed partial class ProcessoSampler : IDisposable
 
     public bool RedeDisponivel => _etw?.Disponivel == true;
 
-    public (List<ProcessoLeitura> Itens, TotaisSistema Totais) Amostrar()
+    public (List<ProcessoLeitura> Itens, TotaisSistema Totais) Amostrar(bool nomeCompleto = false)
     {
         DateTime agora = DateTime.UtcNow;
         double segundosGlobal = _ultimaAmostra == DateTime.MinValue
@@ -124,7 +125,7 @@ public sealed partial class ProcessoSampler : IDisposable
                 }
                 _anterior[pid] = new Estado { Ticks = ticks, Leitura = leitura, Escrita = escrita, Hora = agora, InicioTicks = inicioTicks };
 
-                var info = ObterInfo(proc, pid, inicioTicks);
+                var info = ObterInfo(proc, pid, inicioTicks, nomeCompleto);
                 string prioridadeTexto = "";
                 bool eficiencia = false;
                 try
@@ -240,9 +241,15 @@ public sealed partial class ProcessoSampler : IDisposable
         return (itens, totais);
     }
 
-    private Info ObterInfo(Process proc, int pid, long inicioTicks)
+    private static string NomeConta(int pid, bool completo)
     {
-        if (_info.TryGetValue(pid, out var cache) && cache.InicioTicks == inicioTicks)
+        var (dominio, nome) = ProcessoNativo.ObterConta(pid);
+        return Calculos.NomeContaExibicao(dominio, nome, completo);
+    }
+
+    private Info ObterInfo(Process proc, int pid, long inicioTicks, bool nomeCompleto)
+    {
+        if (_info.TryGetValue(pid, out var cache) && cache.InicioTicks == inicioTicks && cache.NomeCompleto == nomeCompleto)
         {
             return cache;
         }
@@ -272,13 +279,14 @@ public sealed partial class ProcessoSampler : IDisposable
             Caminho = caminho,
             Descricao = descricao,
             Amigavel = amigavel,
-            Usuario = ProcessoNativo.ObterUsuario(pid),
+            Usuario = NomeConta(pid, nomeCompleto),
             Arquitetura = ProcessoNativo.ObterArquitetura(pid),
             Editor = ProcessoNativo.ObterEditorArquivo(caminho),
             NomeExe = nomeExe,
             InicioTicks = inicioTicks,
             PrimeiroServico = primeiroServico,
             ParentPid = ProcessoNativo.ObterProcessoPai(pid),
+            NomeCompleto = nomeCompleto,
         };
         _info[pid] = info;
         return info;

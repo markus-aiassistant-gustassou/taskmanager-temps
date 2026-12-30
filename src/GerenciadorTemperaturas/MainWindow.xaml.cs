@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int valor, int tamanho);
 
+
     public MainWindow()
     {
         InitializeComponent();
@@ -131,7 +132,7 @@ public partial class MainWindow : Window
                 catch (Exception ex) { Diagnostico.Registrar("Sensores.Aquecer", ex); }
             });
         };
-        StateChanged += (_, _) => AtualizarGlifoMaximizar();
+        IniciarBandeja();
         SystemEvents.UserPreferenceChanged += (_, _) =>
             Dispatcher.Invoke(() => { if (_config.Tema == "Sistema") AplicarTema(); });
         MouseLeftButtonDown += Janela_MouseLeftButtonDown;

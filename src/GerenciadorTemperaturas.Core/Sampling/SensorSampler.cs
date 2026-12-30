@@ -90,8 +90,8 @@ public sealed partial class SensorSampler : IDisposable
             {
                 TentarReservaDts(leitura);
             }
+            PreencherFallback(leitura);
         }
-        PreencherFallback(leitura);
         return leitura;
     }
 

@@ -18,7 +18,7 @@ public static class FormatacaoPtBr
         {
             return "0%";
         }
-        return arred.ToString("#.0", Pt) + "%";
+        return arred.ToString("0.0", Pt) + "%";
     }
 
     public static string MemoriaMB(long bytes)
@@ -30,7 +30,7 @@ public static class FormatacaoPtBr
         double mb = bytes / 1048576.0;
         if (mb < 1024)
         {
-            return mb.ToString("#.0", Pt) + " MB";
+            return mb.ToString("0.0", Pt) + " MB";
         }
         return mb.ToString("#,0.0", Pt) + " MB";
     }
@@ -53,7 +53,7 @@ public static class FormatacaoPtBr
         {
             return "0 MB/s";
         }
-        return arred.ToString("#.0", Pt) + " MB/s";
+        return arred.ToString("0.0", Pt) + " MB/s";
     }
 
     public static string VelocidadeMbps(double bytesPorSegundo)
@@ -64,7 +64,7 @@ public static class FormatacaoPtBr
         {
             return "0 Mbps";
         }
-        return arred.ToString("#.0", Pt) + " Mbps";
+        return arred.ToString("0.0", Pt) + " Mbps";
     }
 
     public static string Inteiro(long valor)
