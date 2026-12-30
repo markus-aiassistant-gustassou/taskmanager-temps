@@ -82,12 +82,12 @@
             <ContentPresenter />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsHighlighted" Value="True">
-              <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlHover}" />
-            </Trigger>
             <Trigger Property="IsSelected" Value="True">
               <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlSelected}" />
               <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+            </Trigger>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlHover}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
@@ -98,6 +98,7 @@
     </Setter>
   </Style>
 
+  <!-- Lista suspensa não editável: sem PART_EditableTextBox de propósito (uso atual é só escolha). -->
   <Style x:Key="ComboTema" TargetType="ComboBox">
     <Setter Property="Height" Value="34" />
     <Setter Property="Width" Value="240" />
@@ -172,10 +173,6 @@
             <Trigger Property="HasItems" Value="False">
               <Setter TargetName="DropDownBorder" Property="MinHeight" Value="95" />
             </Trigger>
-            <Trigger Property="IsEditable" Value="True">
-              <Setter TargetName="PART_ContentPresenter" Property="Visibility" Value="Visible" />
-              <Setter TargetName="ToggleButton" Property="Visibility" Value="Hidden" />
-            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
               <Setter TargetName="bd" Property="Background" Value="{DynamicResource ControlBg}" />
@@ -195,7 +192,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <Grid>
+          <Grid Background="Transparent">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
@@ -224,11 +221,16 @@
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="caixa" Property="BorderBrush" Value="{DynamicResource Accent}" />
             </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="caixa" Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
               <Setter TargetName="anel" Property="Visibility" Value="Visible" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
+              <Setter TargetName="caixa" Property="Background" Value="{DynamicResource ControlBg}" />
+              <Setter TargetName="caixa" Property="BorderBrush" Value="{DynamicResource ControlBorder}" />
               <Setter TargetName="visto" Property="Stroke" Value="{DynamicResource DisabledFg}" />
             </Trigger>
           </ControlTemplate.Triggers>
@@ -268,6 +270,7 @@
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource DisabledFg}" />
+              <Setter TargetName="bd" Property="Opacity" Value="0.55" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -296,14 +299,14 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentText}" />
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource PrimaryHover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-              <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentText}" />
-              <Setter TargetName="bd" Property="Opacity" Value="0.85" />
+              <Setter TargetName="bd" Property="Background" Value="{DynamicResource PrimaryPressed}" />
+              <Setter TargetName="bd" Property="Opacity" Value="0.9" />
             </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-              <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentText}" />
+              <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource PrimaryPressed}" />
               <Setter TargetName="bd" Property="BorderThickness" Value="2" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">

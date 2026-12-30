@@ -35,6 +35,8 @@
 | ControlSelectedColor | #3A3A3A | #E6E6E6 |
 | AccentTextColor | #000000 | #FFFFFF |
 | ScrollThumbColor | #6E6E6E | #8A8A8A |
+| PrimaryHoverColor | #66CDFF | #005A9E |
+| PrimaryPressedColor | #33B5F8 | #004E87 |
 
 Pincel = nome sem sufixo Color.
 

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace GerenciadorTemperaturas.Testes;
@@ -86,11 +87,35 @@ public static class TemaTestes
             Contraste("tema " + rotulo + " texto principal sobre controle", tema, "TextPrimaryColor", "ControlBgColor", 4.5);
             Contraste("tema " + rotulo + " texto secundario sobre cartao", tema, "TextSecondaryColor", "CardBgColor", 4.5);
             Contraste("tema " + rotulo + " texto sobre destaque", tema, "AccentTextColor", "AccentColor", 4.5);
+            Contraste("tema " + rotulo + " texto sobre destaque hover", tema, "AccentTextColor", "PrimaryHoverColor", 4.5);
+            Contraste("tema " + rotulo + " texto sobre destaque pressionado", tema, "AccentTextColor", "PrimaryPressedColor", 4.5);
+            Contraste("tema " + rotulo + " destaque sobre item selecionado", tema, "AccentColor", "ControlSelectedColor", 4.5);
             Contraste("tema " + rotulo + " borda sobre cartao", tema, "ControlBorderColor", "CardBgColor", 3.0);
             Contraste("tema " + rotulo + " borda sobre controle", tema, "ControlBorderColor", "ControlBgColor", 3.0);
             Contraste("tema " + rotulo + " polegar sobre conteudo", tema, "ScrollThumbColor", "ContentBgColor", 3.0);
             Contraste("tema " + rotulo + " polegar sobre janela", tema, "ScrollThumbColor", "WindowBgColor", 3.0);
         }
+
+        string pastaApp = Directory.GetParent(pastaTemas)!.FullName;
+        var usadas = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string arquivo in new[]
+        {
+            Path.Combine(pastaTemas, "Controles.xaml"),
+            Path.Combine(pastaApp, "MainWindow.xaml"),
+        })
+        {
+            if (!File.Exists(arquivo))
+            {
+                Checar("tema arquivo xaml " + Path.GetFileName(arquivo), false, "ausente");
+                continue;
+            }
+            foreach (Match m in Regex.Matches(File.ReadAllText(arquivo), @"\{DynamicResource\s+([A-Za-z0-9_]+)\}"))
+            {
+                usadas.Add(m.Groups[1].Value);
+            }
+        }
+        string faltantes = string.Join(",", usadas.Where(k => !pincelsEscuro.Contains(k) || !pincelsClaro.Contains(k)).OrderBy(k => k));
+        Checar("tema recursos dinamicos existem nos dois temas", faltantes.Length == 0, faltantes);
 
         return falhas;
     }
