@@ -46,8 +46,9 @@
 | `ler_cadeia_versao` | 16-102 | `caminho: &str, nome_campo: &str` | Le uma cadeia do bloco de versoes, ou texto vazio quando nao existe. |
 | `obter_descricao_arquivo` | 105-107 | `caminho: &str` | Descricao do arquivo, como aparece na pagina Detalhes. |
 | `obter_editor_arquivo` | 110-112 | `caminho: &str` | Empresa do executavel, quando registrada nos dados do arquivo. |
-| `test.arquivo_inexistente_devolve_vazio` | 120-123 | none | Arquivo inexistente ou vazio devolve texto vazio, como no C#. |
-| `test.sistema_traz_editor` | 128-133 | none | O proprio executavel de teste em execucao seria opaco aqui; o caminho do sistema no Windows traz empresa conhecida na maquina de referencia. |
+| `obter_versao_arquivo` | 115-117 | `caminho: &str` | Versao do arquivo como texto, por exemplo `2.2.0.0`. |
+| `test.arquivo_inexistente_devolve_vazio` | 125-128 | none | Arquivo inexistente ou vazio devolve texto vazio, como no C#. |
+| `test.sistema_traz_editor` | 133-138 | none | O proprio executavel de teste em execucao seria opaco aqui; o caminho do sistema no Windows traz empresa conhecida na maquina de referencia. |
 
 ### `assinatura.rs`
 
@@ -154,6 +155,19 @@
 | `frequencia_maxima_mhz` | 66-94 | none | Maior frequencia maxima informada pela energia do Windows, em MHz. |
 | `test.velocidade_disponivel` | 102-112 | none | A velocidade atual ou a do registro responde na maquina de referencia. |
 
+### `gpu_nvapi.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ThermalSensors.default` | 34-41 | none | Estrutura zerada com a versao de tamanho esperada pelo NVAPI. |
+| `fn_sensores_termicos` | 48-56 | none | Resolve o ponteiro da funcao privada de sensores termicos uma unica vez. |
+| `GpuNvapi.abrir` | 67-91 | none | Inicializa o NVAPI, abre o primeiro GPU fisico e descobre a mascara termica. |
+| `GpuNvapi.nome` | 94-96 | `&self` | Nome completo do GPU informado pelo driver. |
+| `GpuNvapi.temperaturas` | 99-159 | `&self` | Lista as temperaturas da GPU com nomes amigaveis. |
+| `chamar_sensores_termicos` | 163-174 | `gpu: &PhysicalGpu, mascara: u32, dados: &mut ThermalSensors` | Chama a funcao de sensores termicos com a mascara informada. |
+| `test.lista_temperaturas_reais` | 182-193 | none | Na maquina de referencia o NVAPI lista as temperaturas da GPU. |
+| `test.funcao_termica_existe` | 197-200 | none | A funcao privada de sensores termicos existe no driver. |
+
 ### `hawk_chip.rs`
 
 | Function | Lines | Parameters | Description |
@@ -221,6 +235,12 @@
 | `test.linha_do_processo_atual` | 96-99 | none | A linha de comando do proprio processo de teste esta disponivel. |
 | `test.linha_de_pid_inexistente` | 103-105 | none | PID inexistente devolve None sem erro. |
 
+### `nvidia_smi.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `executar` | 15-50 | none | Uma chamada ao nvidia-smi com temperatura, clocks e potencia. |
+
 ### `pawnio.rs`
 
 | Function | Lines | Parameters | Description |
@@ -231,6 +251,11 @@
 | `PawnIo.carregar_modulo` | 115-134 | `&self, binario: &[u8]` | Carrega um binario de modulo no executor. |
 | `PawnIo.executar` | 141-191 | `&self, nome: &str, entrada: &[i64], saida_len: usize` | Executa uma funcao do modulo carregado. |
 | `PawnIo.drop` | 196-204 | `&mut self` | Fecha o handle do PawnIO uma unica vez. |
+| `caminho_do_driver` | 219-226 | `image_path: &str` | Converte `\SystemRoot\...` no caminho completo do arquivo do driver. |
+| `detectar_pawnio` | 229-247 | none | Detecta instalacao, versao e execucao do driver PawnIO. |
+| `precisa_instalar_pawnio` | 250-268 | `instalado: bool, versao: &str` | Verdadeiro quando o PawnIO esta ausente ou abaixo da versao 2.0. |
+| `test.regra_de_instalacao` | 276-281 | none | Regras do C# para precisar instalar o PawnIO. |
+| `test.deteccao_real` | 285-290 | none | Na maquina de referencia o driver esta instalado e com versao 2.x. |
 
 ### `placa_hawk.rs`
 
@@ -404,6 +429,33 @@
 | `test.escrever_u64` | 201-203 | `buffer: &mut [u8], deslocamento: usize, valor: u64` | Escreve um inteiro sem sinal de 64 bits no buffer de teste. |
 | `test.dois_processos_do_buffer` | 207-253 | none | O buffer sintético com dois processos produz os mesmos campos do C#. |
 
+### `sampler_sensores_grupos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `SensorSampler.ler_cpu` | 19-80 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
+| `SensorSampler.ler_placa` | 83-123 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 126-199 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 202-221 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+
+### `sampler_sensores.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `agora_unix` | 35-40 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 43-49 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 52-70 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 74-90 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 93-104 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 107-116 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 119-154 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 157-169 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 172-184 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 187-213 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 218-220 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 229-234 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.leitura_real_completa_e_restrita` | 238-271 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+
 ### `sensores_cpu.rs`
 
 | Function | Lines | Parameters | Description |
@@ -455,8 +507,9 @@
 | `parar` | 211-223 | `servico: Handle` | Para um servico. |
 | `esperar_parado` | 226-248 | `servico: Handle, limite_ms: u64` | Espera o servico parar, ate o limite em milissegundos. |
 | `controlar_servico` | 251-275 | `nome: &str, acao: &str` | Controla um servico: iniciar, parar ou reiniciar. |
-| `test.ler_servicos_reais` | 283-292 | none | Servicos reais trazem tipo de inicio, conta, grupo e descricao. |
-| `test.servico_inexistente_recusa` | 296-299 | none | Servico inexistente recusa o controle sem erro. |
+| `servico_em_execucao` | 278-312 | `nome: &str` | Verdadeiro quando o servico existe e esta em execucao. |
+| `test.ler_servicos_reais` | 320-329 | none | Servicos reais trazem tipo de inicio, conta, grupo e descricao. |
+| `test.servico_inexistente_recusa` | 333-336 | none | Servico inexistente recusa o controle sem erro. |
 
 ### `sessoes.rs`
 
@@ -535,6 +588,20 @@
 | `test.tamanhos_das_estruturas` | 238-240 | none | Tamanhos das estruturas batem com o layout do x64. |
 | `test.valida_sid` | 244-254 | none | Validacao de SID igual aos casos do teste C#. |
 | `test.system_time_ida_e_volta` | 258-262 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
+
+### `temperatura_disco.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `abrir_disco` | 23-57 | `indice: u32` | Abre o disco fisico com acesso apenas de leitura de propriedades. |
+| `ioctl_no_buffer` | 60-81 | `handle: Handle, codigo: u32, buffer: &mut [u8]` | Executa um IOCTL com o mesmo buffer de entrada e saida. |
+| `temperatura_nvme` | 84-111 | `handle: Handle, propriedade: u32` | Le a temperatura composta de um NVMe pelo log page de saude (0x02). |
+| `ler_smart_sata` | 114-139 | `handle: Handle` | Executa o comando SMART READ DATA (0xB0) via IOCTL_ATA_PASS_THROUGH. |
+| `temperatura_smart` | 142-166 | `dados: &[u8]` | Extrai a temperatura dos atributos SMART 194 ou 190. |
+| `ler_temperatura` | 169-186 | `indice: u32, interface: &str` | Temperatura de um disco fisico, pelo protocolo indicado na interface. |
+| `ler_todos` | 189-203 | none | Le a temperatura de todos os discos fisicos conhecidos. |
+| `test.parse_smart` | 211-225 | none | Atributos SMART: 194 vence 190 e valores fora da faixa sao ignorados. |
+| `test.temperaturas_reais` | 229-236 | none | Na maquina de referencia os dois discos respondem a temperatura. |
 <!-- agents-index:end -->
 
 <!-- folder-indexes:begin -->

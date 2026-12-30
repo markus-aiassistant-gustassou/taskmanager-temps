@@ -9,4 +9,5 @@ description = "Leitura do Windows para o Gerenciador de Tarefas com Temperaturas
 [dependencies]
 gt-core = { path = "../gt-core" }
 ferrisetw = "1.2"
+nvapi = "0.1.4"
 thiserror.workspace = true

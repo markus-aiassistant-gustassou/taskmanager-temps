@@ -20,7 +20,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 10-18 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
+| `main` | 11-20 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
 
 ### `paginas.rs`
 
@@ -33,6 +33,13 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `sondar` | 4-161 | none | Roda a sonda de processos e imprime as leituras. |
+
+### `sensores_unificados.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `imprimir_grupo` | 7-24 | `titulo: &str, sensores: &[LeituraSensor]` | Imprime um grupo de sensores. |
+| `sondar` | 27-61 | none | Roda a sonda de sensores unificados e imprime as leituras. |
 
 ### `sensores.rs`
 

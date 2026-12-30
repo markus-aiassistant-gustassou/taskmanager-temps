@@ -274,6 +274,43 @@ pub fn controlar_servico(nome: &str, acao: &str) -> bool {
     resultado
 }
 
+/// Verdadeiro quando o servico existe e esta em execucao.
+pub fn servico_em_execucao(nome: &str) -> bool {
+    // SAFETY: maquina e banco nulos usam o SCM local.
+    let gerente = unsafe { OpenSCManagerW(std::ptr::null(), std::ptr::null(), SC_MANAGER_CONNECT) };
+    if invalido(gerente) {
+        return false;
+    }
+    let nome_wide = para_wide(nome);
+    // SAFETY: o gerente esta aberto e o nome termina em zero.
+    let servico = unsafe { OpenServiceW(gerente, nome_wide.as_ptr(), SERVICE_QUERY_STATUS) };
+    let mut em_execucao = false;
+    if !invalido(servico) {
+        let mut status = ServiceStatus {
+            service_type: 0,
+            current_state: 0,
+            controls_accepted: 0,
+            win32_exit_code: 0,
+            service_specific_exit_code: 0,
+            check_point: 0,
+            wait_hint: 0,
+        };
+        // SAFETY: handle aberto com SERVICE_QUERY_STATUS.
+        if unsafe { QueryServiceStatus(servico, &mut status) } != 0 {
+            em_execucao = status.current_state == 4;
+        }
+        // SAFETY: handle aberto acima e ainda nao fechado.
+        unsafe {
+            CloseServiceHandle(servico);
+        }
+    }
+    // SAFETY: gerente aberto acima e ainda nao fechado.
+    unsafe {
+        CloseServiceHandle(gerente);
+    }
+    em_execucao
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

@@ -203,3 +203,89 @@ impl Drop for PawnIo {
         }
     }
 }
+
+/// Situacao do driver PawnIO na maquina.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DeteccaoPawnIo {
+    /// Verdadeiro quando o servico do driver esta instalado.
+    pub instalado: bool,
+    /// Versao do arquivo do driver, como `2.2.0.0`.
+    pub versao: String,
+    /// Verdadeiro quando o servico do driver esta em execucao.
+    pub servico_em_execucao: bool,
+}
+
+/// Converte `\SystemRoot\...` no caminho completo do arquivo do driver.
+fn caminho_do_driver(image_path: &str) -> String {
+    let limpo = image_path.trim().trim_matches('"');
+    if let Some(resto) = limpo.strip_prefix(r"\SystemRoot\") {
+        let raiz = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_string());
+        return format!("{raiz}\\{resto}");
+    }
+    limpo.to_string()
+}
+
+/// Detecta instalacao, versao e execucao do driver PawnIO.
+pub fn detectar_pawnio() -> DeteccaoPawnIo {
+    let chave = crate::registro::ChaveRegistro::abrir(r"SYSTEM\CurrentControlSet\Services\PawnIO");
+    let Some(chave) = chave else {
+        return DeteccaoPawnIo::default();
+    };
+    let image_path = chave.texto("ImagePath").unwrap_or_default();
+    let instalado = !image_path.trim().is_empty();
+    let versao = if instalado {
+        let caminho = caminho_do_driver(&image_path);
+        crate::arquivo_versao::obter_versao_arquivo(&caminho)
+    } else {
+        String::new()
+    };
+    DeteccaoPawnIo {
+        instalado,
+        versao,
+        servico_em_execucao: crate::servicos::servico_em_execucao("PawnIO"),
+    }
+}
+
+/// Verdadeiro quando o PawnIO esta ausente ou abaixo da versao 2.0.
+pub fn precisa_instalar_pawnio(instalado: bool, versao: &str) -> bool {
+    if !instalado {
+        return true;
+    }
+    let partes: Vec<u32> = versao
+        .trim()
+        .split('.')
+        .map(|p| p.parse::<u32>().ok())
+        .collect::<Option<Vec<u32>>>()
+        .unwrap_or_default();
+    if partes.is_empty() {
+        return false;
+    }
+    let mut numeros = [0u32; 4];
+    for (i, valor) in partes.iter().take(4).enumerate() {
+        numeros[i] = *valor;
+    }
+    numeros < [2, 0, 0, 0]
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    // Regras do C# para precisar instalar o PawnIO.
+    #[test]
+    fn regra_de_instalacao() {
+        assert!(precisa_instalar_pawnio(false, ""));
+        assert!(precisa_instalar_pawnio(true, "1.9.0.0"));
+        assert!(!precisa_instalar_pawnio(true, "2.2.0.0"));
+        assert!(!precisa_instalar_pawnio(true, "texto-invalido"));
+    }
+
+    // Na maquina de referencia o driver esta instalado e com versao 2.x.
+    #[test]
+    fn deteccao_real() {
+        let deteccao = detectar_pawnio();
+        eprintln!("PawnIO={deteccao:?}");
+        assert!(deteccao.instalado, "PawnIO nao detectado");
+        assert!(deteccao.versao.starts_with("2."), "versao={}", deteccao.versao);
+    }
+}

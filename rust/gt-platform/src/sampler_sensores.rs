@@ -1,0 +1,272 @@
+//! Amostrador unificado de sensores: CPU, placa mae, GPU e discos.
+
+use std::collections::HashMap;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use gt_core::sensores::{GrupoSensor, LeituraSensor, SensoresLeitura};
+
+use crate::pawnio::{detectar_pawnio, DeteccaoPawnIo};
+use crate::gpu_nvapi::GpuNvapi;
+use crate::nvidia_smi::CacheNvidia;
+use crate::placa_hawk::SensorPlacaHawk;
+use crate::sensores_cpu::SensorCpu;
+use crate::smbios;
+
+const TTL_DETECCAO: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Amostrador persistente de todos os sensores.
+pub struct SensorSampler {
+    pub(crate) cpu: Option<SensorCpu>,
+    pub(crate) cpu_tentado: bool,
+    pub(crate) placa: Option<SensorPlacaHawk>,
+    pub(crate) placa_tentada: bool,
+    pub(crate) nvapi: Option<GpuNvapi>,
+    pub(crate) nvapi_tentado: bool,
+    pub(crate) nvidia: CacheNvidia,
+    pub(crate) ultima_nvidia: Option<Instant>,
+    pub(crate) deteccao: Option<(Instant, DeteccaoPawnIo)>,
+    pub(crate) minmax: HashMap<String, (f64, f64)>,
+    pub(crate) mensagem_erro: String,
+    pub(crate) hardware_placa: Option<String>,
+    pub(crate) nome_cpu: Option<String>,
+}
+
+/// Segundos Unix atuais.
+fn agora_unix() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Nome curto da CPU, sem marcas e sem a frequencia anexada.
+pub fn nome_cpu_curto(nome: &str) -> String {
+    let mut texto = nome.replace("(R)", "").replace("(TM)", "").replace("(tm)", "");
+    if let Some(posicao) = texto.find(" CPU @") {
+        texto.truncate(posicao);
+    }
+    texto.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Nome curto da placa mae: fabricante resumido e produto.
+fn nome_placa_curto() -> String {
+    let estruturas = smbios::ler();
+    let Some(placa) = smbios::primeira(&estruturas, 2) else {
+        return String::new();
+    };
+    let fabricante = placa.texto(placa.u8_em(0));
+    let produto = placa.texto(placa.u8_em(1));
+    let minusculo = fabricante.to_lowercase();
+    let curto = if minusculo.contains("gigabyte") {
+        "Gigabyte"
+    } else if minusculo.contains("asustek") || minusculo.contains("asus") {
+        "ASUS"
+    } else if minusculo.contains("micro-star") || minusculo.contains("msi") {
+        "MSI"
+    } else {
+        fabricante.split_whitespace().next().unwrap_or("")
+    };
+    format!("{curto} {produto}").trim().to_string()
+}
+
+impl SensorSampler {
+    /// Amostrador novo, sem abrir drivers ate a primeira leitura.
+    pub fn new() -> Self {
+        Self {
+            cpu: None,
+            cpu_tentado: false,
+            placa: None,
+            placa_tentada: false,
+            nvapi: None,
+            nvapi_tentado: false,
+            nvidia: CacheNvidia::default(),
+            ultima_nvidia: None,
+            deteccao: None,
+            minmax: HashMap::new(),
+            mensagem_erro: String::new(),
+            hardware_placa: None,
+            nome_cpu: None,
+        }
+    }
+
+    /// Fecha sensores e reserva de driver; a proxima leitura reabre tudo.
+    pub fn recarregar(&mut self) {
+        self.cpu = None;
+        self.cpu_tentado = false;
+        self.placa = None;
+        self.placa_tentada = false;
+        self.nvapi = None;
+        self.nvapi_tentado = false;
+        self.nvidia = CacheNvidia::default();
+        self.ultima_nvidia = None;
+        self.deteccao = None;
+        self.mensagem_erro.clear();
+    }
+
+    /// Deteccao do PawnIO em cache de 60 segundos.
+    fn deteccao_pawnio(&mut self) -> DeteccaoPawnIo {
+        if let Some((quando, deteccao)) = &self.deteccao {
+            if quando.elapsed() < TTL_DETECCAO {
+                return deteccao.clone();
+            }
+        }
+        let deteccao = detectar_pawnio();
+        self.deteccao = Some((Instant::now(), deteccao.clone()));
+        deteccao
+    }
+
+    /// Monta uma leitura de sensor atualizando minimos e maximos.
+    pub(crate) fn criar_sensor(
+        &mut self,
+        id: &str,
+        grupo: GrupoSensor,
+        nome: &str,
+        hardware: &str,
+        valor: f64,
+        unidade: &str,
+        fonte: &str,
+    ) -> LeituraSensor {
+        let par = self
+            .minmax
+            .entry(id.to_string())
+            .or_insert((valor, valor));
+        if valor < par.0 {
+            par.0 = valor;
+        }
+        if valor > par.1 {
+            par.1 = valor;
+        }
+        LeituraSensor {
+            id: id.to_string(),
+            grupo,
+            nome: nome.to_string(),
+            hardware: hardware.to_string(),
+            sub_hardware: None,
+            valor,
+            unidade: unidade.to_string(),
+            minimo: Some(par.0),
+            maximo: Some(par.1),
+            ultima_leitura_unix: agora_unix(),
+            fonte: fonte.to_string(),
+            disponivel: true,
+            observacao: String::new(),
+        }
+    }
+
+    /// Nome curto da CPU lido uma vez do registro.
+    pub(crate) fn cpu_curta(&mut self) -> String {
+        if let Some(nome) = &self.nome_cpu {
+            return nome.clone();
+        }
+        let bruto = crate::registro::ler_texto(
+            r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            "ProcessorNameString",
+        )
+        .unwrap_or_default();
+        let curto = nome_cpu_curto(&bruto);
+        self.nome_cpu = Some(curto.clone());
+        curto
+    }
+
+    /// Nome do hardware da placa mae para os sensores SuperIO.
+    pub(crate) fn hardware_placa(&mut self) -> String {
+        if let Some(nome) = &self.hardware_placa {
+            return nome.clone();
+        }
+        let placa = nome_placa_curto();
+        let hardware = if placa.is_empty() {
+            "ITE IT8688E".to_string()
+        } else {
+            format!("{placa} · ITE IT8688E")
+        };
+        self.hardware_placa = Some(hardware.clone());
+        hardware
+    }
+
+    /// Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU.
+    pub fn ler(&mut self, somente_cpu_e_gpu: bool) -> SensoresLeitura {
+        let mut leitura = SensoresLeitura {
+            ultima_atualizacao_unix: agora_unix(),
+            ..Default::default()
+        };
+        let deteccao = self.deteccao_pawnio();
+        leitura.pawnio_instalado = deteccao.instalado;
+        leitura.versao_pawnio = deteccao.versao.clone();
+        leitura.pid_valido = deteccao.servico_em_execucao;
+
+        self.ler_cpu(&mut leitura);
+        if !somente_cpu_e_gpu {
+            self.ler_placa(&mut leitura);
+        }
+        self.ler_gpu(&mut leitura);
+        if !somente_cpu_e_gpu {
+            self.ler_discos(&mut leitura);
+        }
+
+        leitura.driver_disponivel = self.cpu.is_some() || self.placa.is_some();
+        if !deteccao.instalado {
+            leitura.mensagem = "A leitura de processador e placa mãe precisa do driver PawnIO. Instale-o e abra o aplicativo como administrador.".to_string();
+        } else if !self.mensagem_erro.is_empty() {
+            leitura.mensagem = format!("Não foi possível abrir a leitura de hardware: {}", self.mensagem_erro.trim());
+        }
+        leitura
+    }
+}
+
+impl Default for SensorSampler {
+    /// Amostrador novo, como `new`.
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    // Nome curto da CPU tira marcas e frequencia.
+    #[test]
+    fn nome_cpu() {
+        assert_eq!(
+            nome_cpu_curto("Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz"),
+            "Intel Core i5-10400F"
+        );
+    }
+
+    // Leitura real completa e leitura restrita deixam grupos de fora.
+    #[test]
+    fn leitura_real_completa_e_restrita() {
+        let mut sampler = SensorSampler::new();
+        let completa = sampler.ler(false);
+        eprintln!(
+            "driver={} pawnio={} versao={} msg={:?} cpu={} gpu={} proc={} placa={} gpuSens={} disco={} vent={}",
+            completa.driver_disponivel,
+            completa.pawnio_instalado,
+            completa.versao_pawnio,
+            completa.mensagem,
+            completa.cpu_tem_temperatura,
+            completa.gpu_tem_temperatura,
+            completa.processador.len(),
+            completa.placa_mae.len(),
+            completa.placa_de_video.len(),
+            completa.armazenamento.len(),
+            completa.ventoinhas.len()
+        );
+        assert!(completa.pawnio_instalado, "PawnIO nao detectado");
+        assert!(completa.driver_disponivel, "driver indisponivel");
+        assert!(completa.cpu_tem_temperatura, "sem temperatura de CPU");
+        assert!(completa.gpu_tem_temperatura, "sem temperatura de GPU");
+        assert!(!completa.processador.is_empty());
+        assert!(!completa.placa_mae.is_empty());
+        assert!(!completa.placa_de_video.is_empty());
+        assert!(!completa.armazenamento.is_empty());
+        assert!(!completa.ventoinhas.is_empty());
+
+        let restrita = sampler.ler(true);
+        assert!(restrita.placa_mae.is_empty());
+        assert!(restrita.armazenamento.is_empty());
+        assert!(restrita.ventoinhas.is_empty());
+        assert!(restrita.cpu_tem_temperatura);
+        assert!(restrita.gpu_tem_temperatura);
+    }
+}

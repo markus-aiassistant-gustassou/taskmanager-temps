@@ -5,6 +5,7 @@ mod historico;
 mod paginas;
 mod processos;
 mod sensores;
+mod sensores_unificados;
 
 /// Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento.
 fn main() {
@@ -13,6 +14,7 @@ fn main() {
         Some("desempenho") => desempenho::sondar(),
         Some("paginas") => paginas::sondar(),
         Some("historico") => historico::sondar(),
+        Some("sensores") => sensores_unificados::sondar(),
         _ => sensores::sondar(),
     }
 }

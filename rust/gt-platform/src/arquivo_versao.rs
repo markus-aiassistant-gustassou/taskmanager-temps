@@ -111,6 +111,11 @@ pub fn obter_editor_arquivo(caminho: &str) -> String {
     ler_cadeia_versao(caminho, "CompanyName")
 }
 
+/// Versao do arquivo como texto, por exemplo `2.2.0.0`.
+pub fn obter_versao_arquivo(caminho: &str) -> String {
+    ler_cadeia_versao(caminho, "FileVersion")
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
