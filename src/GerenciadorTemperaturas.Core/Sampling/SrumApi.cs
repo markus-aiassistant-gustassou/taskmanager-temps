@@ -118,25 +118,20 @@ public static unsafe class SrumApi
     [DllImport("kernel32.dll", EntryPoint = "VirtualQuery")]
     private static extern nuint VirtualQuery(void* endereco, InfoMemoria* info, nuint tamanho);
 
-    /// <summary>Consulta um provedor do SRUM e devolve os registros ja reduzidos aos valores do historico.</summary>
-    internal static List<RegistroUsoSrum> Consultar(uint provedor, DateTime inicioUtc, DateTime fimUtc, uint escopo)
+    /// <summary>Inicializa o COM multimodelo; o chamador deve chamar FinalizarCom com o retorno.</summary>
+    internal static int InicializarCom() => CoInitializeEx(IntPtr.Zero, 0);
+
+    /// <summary>Finaliza o COM somente quando a inicialização teve sucesso.</summary>
+    internal static void FinalizarCom(int com)
     {
-        // srumapi fala com o serviço por COM e falha em thread sem apartamento inicializado.
-        int com = CoInitializeEx(IntPtr.Zero, 0);
-        try
+        if (com >= 0)
         {
-            return ConsultarSemCom(provedor, inicioUtc, fimUtc, escopo);
-        }
-        finally
-        {
-            if (com >= 0)
-            {
-                CoUninitialize();
-            }
+            CoUninitialize();
         }
     }
 
-    private static List<RegistroUsoSrum> ConsultarSemCom(uint provedor, DateTime inicioUtc, DateTime fimUtc, uint escopo)
+    /// <summary>Consulta um provedor do SRUM e devolve os registros ja reduzidos aos valores do historico.</summary>
+    internal static List<RegistroUsoSrum> Consultar(uint provedor, DateTime inicioUtc, DateTime fimUtc, uint escopo)
     {
         var inicio = SystemTimeSrum.DeUtc(inicioUtc);
         var fim = SystemTimeSrum.DeUtc(fimUtc);
@@ -239,14 +234,14 @@ public static unsafe class SrumApi
             switch (provedor)
             {
                 case ProvedorRecursos:
-                    item.Ciclos = HistoricoSampler.ValorDeCampo(campos, 0) + HistoricoSampler.ValorDeCampo(campos, 1);
+                    item.Ciclos = HistoricoAgregador.ValorDeCampo(campos, 0) + HistoricoAgregador.ValorDeCampo(campos, 1);
                     break;
                 case ProvedorRede:
-                    item.BytesEnviados = HistoricoSampler.ValorDeCampo(campos, 3);
-                    item.BytesRecebidos = HistoricoSampler.ValorDeCampo(campos, 4);
+                    item.BytesEnviados = HistoricoAgregador.ValorDeCampo(campos, 3);
+                    item.BytesRecebidos = HistoricoAgregador.ValorDeCampo(campos, 4);
                     break;
                 case ProvedorNotificacoes:
-                    item.BytesNotificacoes = HistoricoSampler.ValorDeCampo(campos, 1);
+                    item.BytesNotificacoes = HistoricoAgregador.ValorDeCampo(campos, 1);
                     break;
             }
             destino.Add(item);

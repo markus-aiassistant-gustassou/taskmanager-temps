@@ -135,7 +135,8 @@ public static class PaginasSampler
             itens.Add(new ItemInicializacao
             {
                 Nome = nome,
-                Fornecedor = s106(),
+                // Atalhos da pasta Inicialização ainda não têm fornecedor resolvido.
+                Fornecedor = "",
                 Status = habilitado ? "Habilitado" : "Desabilitado",
                 Habilitado = habilitado,
                 Impacto = habilitado ? "Não medido(a)" : "Nenhum",
@@ -148,7 +149,6 @@ public static class PaginasSampler
         }
     }
 
-    private static string s106() => "";
 
     private static string ExtrairCaminho(string comando)
     {

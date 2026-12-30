@@ -144,21 +144,21 @@ Checar("uso MB zero", FormatacaoPtBr.UsoMB(0) == "0 MB");
 Checar("uso MB um MB", FormatacaoPtBr.UsoMB(1048576) == "1,0 MB", FormatacaoPtBr.UsoMB(1048576));
 Checar("uso MB mostra zero antes da virgula", FormatacaoPtBr.UsoMB(200000) == "0,2 MB", FormatacaoPtBr.UsoMB(200000));
 Checar("tamanhos nativos srum", SrumApi.TamanhosCorretos());
-Checar("periodo inicio 30 dias", HistoricoSampler.PeriodoInicio(new DateTime(2026, 12, 29, 10, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 11, 29, 10, 0, 0, DateTimeKind.Utc));
-Checar("segundos de cpu", Math.Abs(HistoricoSampler.SegundosDeCpu(4_000_000_000, 1e9) - 4) < 0.001);
+Checar("periodo inicio 30 dias", HistoricoAgregador.PeriodoInicio(new DateTime(2026, 12, 29, 10, 0, 0, DateTimeKind.Utc)) == new DateTime(2026, 11, 29, 10, 0, 0, DateTimeKind.Utc));
+Checar("segundos de cpu", Math.Abs(HistoricoAgregador.SegundosDeCpu(4_000_000_000, 1e9) - 4) < 0.001);
 
 var camposTipo1 = new List<(uint Id, uint Tipo, ulong Valor)> { (3u, 1u, 0x1_0000_0300UL) };
-Checar("valor campo tipo 1 guarda 64 bits", HistoricoSampler.ValorDeCampo(camposTipo1, 3) == 0x1_0000_0300UL);
+Checar("valor campo tipo 1 guarda 64 bits", HistoricoAgregador.ValorDeCampo(camposTipo1, 3) == 0x1_0000_0300UL);
 var camposTipo0 = new List<(uint Id, uint Tipo, ulong Valor)> { (3u, 0u, 0x1_0000_0300UL) };
-Checar("valor campo tipo 0 trunca 32 bits", HistoricoSampler.ValorDeCampo(camposTipo0, 3) == 0x300UL);
+Checar("valor campo tipo 0 trunca 32 bits", HistoricoAgregador.ValorDeCampo(camposTipo0, 3) == 0x300UL);
 var camposTipo2 = new List<(uint Id, uint Tipo, ulong Valor)> { (3u, 2u, 123UL) };
-Checar("valor campo tipo 2 ignorado", HistoricoSampler.ValorDeCampo(camposTipo2, 3) == 0);
+Checar("valor campo tipo 2 ignorado", HistoricoAgregador.ValorDeCampo(camposTipo2, 3) == 0);
 
-string chaveAntiga = HistoricoSampler.ChaveDoAplicativo(TipoAplicativoHistorico.Programa, @"\Device\HarddiskVolume3\Users\G\App\app-1.2.3\App.exe");
-string chaveNova = HistoricoSampler.ChaveDoAplicativo(TipoAplicativoHistorico.Programa, @"\device\harddiskvolume3\users\g\app\app.exe");
+string chaveAntiga = HistoricoAgregador.ChaveDoAplicativo(TipoAplicativoHistorico.Programa, @"\Device\HarddiskVolume3\Users\G\App\app-1.2.3\App.exe");
+string chaveNova = HistoricoAgregador.ChaveDoAplicativo(TipoAplicativoHistorico.Programa, @"\device\harddiskvolume3\users\g\app\app.exe");
 Checar("chave programa ignora pasta de versao", chaveAntiga == chaveNova, chaveAntiga);
-Checar("chave pacote usa familia", HistoricoSampler.ChaveDoAplicativo(TipoAplicativoHistorico.Pacote, "Vendor.App_1.0.0.0_x64__abc") == "package:VENDOR.APP_ABC");
-Checar("chave servico ignora maiusculas", HistoricoSampler.ChaveDoAplicativo(TipoAplicativoHistorico.Servico, "DiagTrack") == HistoricoSampler.ChaveDoAplicativo(TipoAplicativoHistorico.Servico, "diagtrack"));
+Checar("chave pacote usa familia", HistoricoAgregador.ChaveDoAplicativo(TipoAplicativoHistorico.Pacote, "Vendor.App_1.0.0.0_x64__abc") == "package:VENDOR.APP_ABC");
+Checar("chave servico ignora maiusculas", HistoricoAgregador.ChaveDoAplicativo(TipoAplicativoHistorico.Servico, "DiagTrack") == HistoricoAgregador.ChaveDoAplicativo(TipoAplicativoHistorico.Servico, "diagtrack"));
 
 var usuarioTeste = "S-1-5-21-1000";
 var momentoTeste = new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
@@ -170,8 +170,8 @@ var registrosTeste = new List<RegistroUsoSrum>
     new() { Tipo = TipoAplicativoHistorico.Pacote, NomeApp = "Vendor.App_1.0.0.0_x64__abc", Sid = usuarioTeste, BytesEnviados = 10, BytesRecebidos = 20, MomentoUtc = momentoTeste },
     new() { Tipo = TipoAplicativoHistorico.Programa, NomeApp = @"\Device\HarddiskVolume3\App\Outro.exe", Sid = "S-1-5-21-9999", Ciclos = 999_000_000_000, MomentoUtc = momentoTeste },
 };
-var agregados = HistoricoSampler.Agregar(registrosTeste, 1e9,
-    sid => HistoricoSampler.EhSidIncluido(sid, usuarioTeste),
+var agregados = HistoricoAgregador.Agregar(registrosTeste, 1e9,
+    sid => HistoricoAgregador.EhSidIncluido(sid, usuarioTeste),
     caminhoNt => caminhoNt.Contains("App.exe", StringComparison.OrdinalIgnoreCase) ? @"C:\Apps\App.exe" : null,
     _ => "Aplicativo Amigável");
 var programaAgregado = agregados.FirstOrDefault(i => i.Tipo == TipoAplicativoHistorico.Programa);
@@ -179,8 +179,12 @@ Checar("agregar soma programa", programaAgregado is not null && agregados.Count 
 Checar("agregar nome amigavel", programaAgregado?.NomeExibicao == "Aplicativo Amigável", programaAgregado?.NomeExibicao ?? "");
 Checar("agregar exclui outro usuario", agregados.All(i => !i.Nome.Contains("Outro")));
 Checar("agregar mantem conta de sistema", agregados.Any(i => i.Nome == "DiagTrack"));
-Checar("busca historico acerta", HistoricoSampler.CorrespondeABusca("Aplicativo Amigável", "amigável"));
-Checar("busca historico nao acerta", !HistoricoSampler.CorrespondeABusca("Aplicativo Amigável", "zzzz"));
+var agregadosSemResolver = HistoricoAgregador.Agregar(registrosTeste, 1e9,
+    sid => HistoricoAgregador.EhSidIncluido(sid, usuarioTeste));
+var programaSemResolver = agregadosSemResolver.FirstOrDefault(i => i.Tipo == TipoAplicativoHistorico.Programa);
+Checar("agregar sem resolver injetado nao quebra", agregadosSemResolver.Count == 3 && programaSemResolver?.NomeExibicao == "App.exe" && programaSemResolver.CaminhoImagem == "", programaSemResolver?.NomeExibicao ?? "sem programa");
+Checar("busca historico acerta", HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "amigável"));
+Checar("busca historico nao acerta", !HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "zzzz"));
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;
