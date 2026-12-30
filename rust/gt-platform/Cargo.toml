@@ -1,0 +1,10 @@
+[package]
+name = "gt-platform"
+version = "2.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Leitura do Windows para o Gerenciador de Tarefas com Temperaturas"
+
+[dependencies]
+thiserror.workspace = true

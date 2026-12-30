@@ -1,5 +1,6 @@
 bin/
 obj/
+target/
 publicacao/
 *.user
 .vs/
