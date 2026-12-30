@@ -15,6 +15,12 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 - **Histórico de aplicativos**: uso dos últimos 30 dias por aplicativo (tempo de CPU, rede e notificações), lido do banco SRUM do Windows pela `srumapi.dll`, a mesma fonte do Gerenciador de Tarefas. Mostra o usuário atual e as contas de sistema quando o programa roda como administrador; a opção "Mostrar histórico de todos os processos" nas Configurações alterna entre todos os aplicativos e somente pacotes, como no original. A leitura depende do serviço de Política de Diagnóstico (DPS) do Windows estar em execução; sem ele, a página mostra um aviso e o restante do programa continua funcionando.
 
+## Instalação
+
+Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar.
+
+Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa.
+
 ## Requisitos
 
 - Windows 11 x64.
@@ -25,7 +31,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 - Sensores: LibreHardwareMonitorLib 0.9.6 (contribuição de terceiros; MPL 2.0 e licenças em THIRD-PARTY-NOTICES do projeto original) e nvidia-smi quando existe.
 - Configurações: `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json`.
-- Nenhum dado sai do computador.
+- Nenhum dado pessoal sai do computador. Ao verificar atualizações, o programa consulta a página de releases no GitHub e baixa o instalador da versão nova, somente quando você clica em Verificar atualizações ou Baixar e instalar.
 
 ## Compilar
 
@@ -48,6 +54,17 @@ dotnet publish src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Rel
 ```
 
 O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup). Sem a propriedade, a compilação sai sem o recurso embutido e o programa orienta instalar pelo winget.
+
+## Gerar o instalador
+
+Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A versão do instalador precisa ser a mesma do `<Version>` em `src/GerenciadorTemperaturas/GerenciadorTemperaturas.csproj` e da tag da release:
+
+```
+copy publicacao\taskmanager-temps.exe installer\app\
+iscc.exe /DMyAppVersion=0.7.0 installer\taskmanager-temps.iss
+```
+
+A saída é `dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.
 
 ## Estrutura
 

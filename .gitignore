@@ -5,3 +5,6 @@ publicacao/
 .vs/
 *.log
 tools/PawnIO_setup.exe
+dist/
+installer/app/
+installer/app-ensaio/

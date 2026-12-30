@@ -1,11 +1,32 @@
+using GerenciadorTemperaturas.Core.Atualizacao;
 using GerenciadorTemperaturas.Core.Models;
 using GerenciadorTemperaturas.Core.Sampling;
+using GerenciadorTemperaturas.Testes;
 
 int falhas = 0;
 void Checar(string nome, bool ok, string detalhe = "")
 {
     Console.WriteLine((ok ? "PASS " : "FAIL ") + nome + (detalhe.Length > 0 ? " | " + detalhe : ""));
     if (!ok) falhas++;
+}
+
+if (args.Length > 0 && args[0] == "--atualizacao")
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    bool instalado = Atualizador.EstaInstalado(out string? pasta);
+    Console.WriteLine($"versaoAtual={Atualizador.VersaoAtual()} instalado={instalado} pasta={pasta}");
+    try
+    {
+        var resultado = await Atualizador.VerificarAsync();
+        Console.WriteLine($"temAtualizacao={resultado.TemAtualizacao} tag={resultado.Info?.Tag} versaoNova={resultado.Info?.Versao} asset={resultado.Info?.Instalador?.Nome} tamanho={resultado.Info?.Instalador?.TamanhoBytes} sha256={resultado.Info?.Instalador?.Sha256}");
+        Console.WriteLine("atualizacao ok");
+        return 0;
+    }
+    catch (AtualizacaoException ex)
+    {
+        Console.WriteLine($"ATUALIZACAO_ERRO {ex.Message}");
+        return 1;
+    }
 }
 
 if (args.Length > 0 && args[0] == "--historico")
@@ -185,6 +206,8 @@ var programaSemResolver = agregadosSemResolver.FirstOrDefault(i => i.Tipo == Tip
 Checar("agregar sem resolver injetado nao quebra", agregadosSemResolver.Count == 3 && programaSemResolver?.NomeExibicao == "App.exe" && programaSemResolver.CaminhoImagem == "", programaSemResolver?.NomeExibicao ?? "sem programa");
 Checar("busca historico acerta", HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "amigável"));
 Checar("busca historico nao acerta", !HistoricoAgregador.CorrespondeABusca("Aplicativo Amigável", "zzzz"));
+
+falhas += await AtualizacaoTestes.RodarAsync();
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;

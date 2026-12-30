@@ -154,6 +154,7 @@ public partial class MainWindow : Window
         ChkNomeCompleto.IsChecked = _config.MostrarNomeCompletoDaConta;
         ChkHistoricoTodos.IsChecked = _config.MostrarHistoricoDeTodosOsProcessos;
         ChkPerguntarEficiencia.IsChecked = _config.PerguntarAntesDoModoDeEficiencia;
+        TxtVersaoAtual.Text = "Versão instalada: " + GerenciadorTemperaturas.Core.Atualizacao.Atualizador.VersaoAtual();
         _carregando = false;
     }
 
