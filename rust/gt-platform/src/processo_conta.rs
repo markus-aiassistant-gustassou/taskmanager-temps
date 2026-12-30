@@ -13,7 +13,7 @@ unsafe extern "system" {
         classe: i32,
         buffer: *mut u8,
         tamanho: u32,
-        retorno: *mut i32,
+        retorno: *mut u32,
     ) -> i32;
     fn LookupAccountSidW(
         sistema: *const u16,
@@ -44,16 +44,16 @@ pub fn obter_conta(pid: u32) -> (String, String) {
         return vazio;
     }
     let token_guard = HandleGuard::novo(token);
-    let mut tamanho: i32 = 0;
+    let mut tamanho: u32 = 0;
     // SAFETY: buffer nulo consulta o tamanho necessario do TokenUser.
     unsafe {
         GetTokenInformation(token_guard.bruto(), 1, std::ptr::null_mut(), 0, &mut tamanho);
     }
-    if tamanho <= 0 {
+    if tamanho == 0 {
         return vazio;
     }
     let mut buffer = vec![0u8; tamanho as usize];
-    let mut retorno: i32 = 0;
+    let mut retorno: u32 = 0;
     // SAFETY: o buffer tem o tamanho informado pela primeira chamada.
     let ok = unsafe {
         GetTokenInformation(

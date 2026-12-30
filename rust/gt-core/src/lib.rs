@@ -15,6 +15,8 @@ pub mod formatacao;
 pub mod historico;
 pub mod historico_agregador;
 pub mod historico_aplicativos;
+pub mod paginas;
 pub mod politica;
 pub mod processo;
 pub mod sensores;
+pub mod tempo;

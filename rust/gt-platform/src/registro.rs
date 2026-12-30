@@ -2,17 +2,39 @@
 
 use std::ffi::c_void;
 
-type HandleRegistro = *mut c_void;
+pub(crate) type HandleRegistro = *mut c_void;
 
 const HKEY_LOCAL_MACHINE: HandleRegistro = 0x8000_0002u32 as usize as HandleRegistro;
+const HKEY_CURRENT_USER: HandleRegistro = 0x8000_0001u32 as usize as HandleRegistro;
 const KEY_READ: u32 = 0x20019;
-const ERROR_SUCCESS: i32 = 0;
-const ERROR_MORE_DATA: i32 = 234;
-const REG_SZ: u32 = 1;
-const REG_EXPAND_SZ: u32 = 2;
-const REG_DWORD: u32 = 4;
-const REG_QWORD: u32 = 11;
-const REG_MULTI_SZ: u32 = 7;
+const KEY_ALL_ACCESS: u32 = 0x000F_003F;
+pub(crate) const ERROR_SUCCESS: i32 = 0;
+pub(crate) const ERROR_MORE_DATA: i32 = 234;
+pub(crate) const REG_SZ: u32 = 1;
+pub(crate) const REG_EXPAND_SZ: u32 = 2;
+pub(crate) const REG_BINARY: u32 = 3;
+pub(crate) const REG_DWORD: u32 = 4;
+pub(crate) const REG_QWORD: u32 = 11;
+pub(crate) const REG_MULTI_SZ: u32 = 7;
+
+/// Raiz do registro usada para abrir chaves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RaizRegistro {
+    /// HKEY_CURRENT_USER.
+    Usuario,
+    /// HKEY_LOCAL_MACHINE.
+    Maquina,
+}
+
+impl RaizRegistro {
+    /// Handle nativo da raiz.
+    fn handle(self) -> HandleRegistro {
+        match self {
+            RaizRegistro::Usuario => HKEY_CURRENT_USER,
+            RaizRegistro::Maquina => HKEY_LOCAL_MACHINE,
+        }
+    }
+}
 
 unsafe extern "system" {
     fn RegOpenKeyExW(
@@ -22,7 +44,7 @@ unsafe extern "system" {
         acesso: u32,
         resultado: *mut HandleRegistro,
     ) -> i32;
-    fn RegQueryValueExW(
+    pub(crate) fn RegQueryValueExW(
         chave: HandleRegistro,
         nome: *const u16,
         reservado: *mut u32,
@@ -40,28 +62,62 @@ unsafe extern "system" {
         tamanho_classe: *mut u32,
         ultima_escrita: *mut c_void,
     ) -> i32;
+    pub(crate) fn RegEnumValueW(
+        chave: HandleRegistro,
+        indice: u32,
+        nome: *mut u16,
+        tamanho_nome: *mut u32,
+        reservado: *mut u32,
+        tipo: *mut u32,
+        dados: *mut u8,
+        tamanho_dados: *mut u32,
+    ) -> i32;
+    fn RegCreateKeyExW(
+        chave: HandleRegistro,
+        subchave: *const u16,
+        reservado: u32,
+        classe: *const u16,
+        opcoes: u32,
+        acesso: u32,
+        seguranca: *mut c_void,
+        resultado: *mut HandleRegistro,
+        disposicao: *mut u32,
+    ) -> i32;
+    pub(crate) fn RegSetValueExW(
+        chave: HandleRegistro,
+        nome: *const u16,
+        reservado: u32,
+        tipo: u32,
+        dados: *const u8,
+        tamanho: u32,
+    ) -> i32;
     fn RegCloseKey(chave: HandleRegistro) -> i32;
 }
 
 /// Converte um texto para UTF-16 terminado em zero.
-fn para_wide(texto: &str) -> Vec<u16> {
+pub(crate) fn para_wide(texto: &str) -> Vec<u16> {
     texto.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 /// Chave aberta no registro, fechada ao sair de escopo.
 pub struct ChaveRegistro {
-    handle: HandleRegistro,
+    pub(crate) handle: HandleRegistro,
 }
 
 impl ChaveRegistro {
     /// Abre uma subchave de HKLM com acesso de leitura.
     pub fn abrir(subchave: &str) -> Option<Self> {
+        Self::abrir_em(RaizRegistro::Maquina, subchave)
+    }
+
+    /// Abre uma subchave de uma raiz com acesso de leitura.
+    pub fn abrir_em(raiz: RaizRegistro, subchave: &str) -> Option<Self> {
         let wide = para_wide(subchave);
         let mut handle: HandleRegistro = std::ptr::null_mut();
         // SAFETY: a subchave termina em zero e o handle sai pela variavel local.
         let retorno = unsafe {
             RegOpenKeyExW(
-                HKEY_LOCAL_MACHINE,
+                raiz.handle(),
                 wide.as_ptr(),
                 0,
                 KEY_READ,
@@ -75,148 +131,31 @@ impl ChaveRegistro {
         }
     }
 
-    /// Le um valor de texto da chave, sem expandir variaveis de ambiente.
-    pub fn texto(&self, nome: &str) -> Option<String> {
-        let wide = para_wide(nome);
-        let mut tipo: u32 = 0;
-        let mut tamanho: u32 = 0;
-        // SAFETY: nome termina em zero; buffer nulo mede o tamanho necessario.
+    /// Cria ou abre uma subchave com acesso de leitura e escrita.
+    pub fn criar_em(raiz: RaizRegistro, subchave: &str) -> Option<Self> {
+        let wide = para_wide(subchave);
+        let mut handle: HandleRegistro = std::ptr::null_mut();
+        let mut disposicao: u32 = 0;
+        // SAFETY: a subchave termina em zero e o handle sai pela variavel local.
         let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
+            RegCreateKeyExW(
+                raiz.handle(),
                 wide.as_ptr(),
+                0,
+                std::ptr::null(),
+                0,
+                KEY_ALL_ACCESS,
                 std::ptr::null_mut(),
-                &mut tipo,
-                std::ptr::null_mut(),
-                &mut tamanho,
+                &mut handle,
+                &mut disposicao,
             )
         };
-        if retorno != ERROR_SUCCESS || tamanho == 0 || (tipo != REG_SZ && tipo != REG_EXPAND_SZ) {
-            return None;
-        }
-        let mut buffer = vec![0u8; tamanho as usize];
-        let mut tamanho2 = tamanho;
-        // SAFETY: o buffer tem o tamanho medido acima.
-        let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
-                wide.as_ptr(),
-                std::ptr::null_mut(),
-                &mut tipo,
-                buffer.as_mut_ptr(),
-                &mut tamanho2,
-            )
-        };
-        if retorno != ERROR_SUCCESS {
-            return None;
-        }
-        let unidades: Vec<u16> = buffer
-            .chunks_exact(2)
-            .map(|par| u16::from_le_bytes([par[0], par[1]]))
-            .collect();
-        let fim = unidades.iter().position(|u| *u == 0).unwrap_or(unidades.len());
-        Some(String::from_utf16_lossy(&unidades[..fim]))
-    }
-
-    /// Le um valor DWORD da chave.
-    pub fn dword(&self, nome: &str) -> Option<u32> {
-        let wide = para_wide(nome);
-        let mut tipo: u32 = 0;
-        let mut dados: u32 = 0;
-        let mut tamanho: u32 = 4;
-        // SAFETY: o buffer de saida tem quatro bytes e o nome termina em zero.
-        let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
-                wide.as_ptr(),
-                std::ptr::null_mut(),
-                &mut tipo,
-                &mut dados as *mut u32 as *mut u8,
-                &mut tamanho,
-            )
-        };
-        if retorno == ERROR_SUCCESS && tipo == REG_DWORD && tamanho == 4 {
-            Some(dados)
-        } else {
+        let _ = disposicao;
+        if retorno != ERROR_SUCCESS || handle.is_null() {
             None
-        }
-    }
-
-    /// Le um valor QWORD da chave.
-    pub fn qword(&self, nome: &str) -> Option<u64> {
-        let wide = para_wide(nome);
-        let mut tipo: u32 = 0;
-        let mut dados: u64 = 0;
-        let mut tamanho: u32 = 8;
-        // SAFETY: o buffer de saida tem oito bytes e o nome termina em zero.
-        let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
-                wide.as_ptr(),
-                std::ptr::null_mut(),
-                &mut tipo,
-                &mut dados as *mut u64 as *mut u8,
-                &mut tamanho,
-            )
-        };
-        if retorno == ERROR_SUCCESS && tipo == REG_QWORD && tamanho == 8 {
-            Some(dados)
         } else {
-            None
+            Some(Self { handle })
         }
-    }
-
-    /// Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib.
-    pub fn multi_string(&self, nome: &str) -> Option<Vec<String>> {
-        let wide = para_wide(nome);
-        let mut tipo: u32 = 0;
-        let mut tamanho: u32 = 0;
-        // SAFETY: nome termina em zero; buffer nulo mede o tamanho necessario.
-        let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
-                wide.as_ptr(),
-                std::ptr::null_mut(),
-                &mut tipo,
-                std::ptr::null_mut(),
-                &mut tamanho,
-            )
-        };
-        if retorno != ERROR_SUCCESS || tamanho == 0 || tipo != REG_MULTI_SZ {
-            return None;
-        }
-        let mut buffer = vec![0u8; tamanho as usize];
-        let mut tamanho2 = tamanho;
-        // SAFETY: o buffer tem o tamanho medido acima.
-        let retorno = unsafe {
-            RegQueryValueExW(
-                self.handle,
-                wide.as_ptr(),
-                std::ptr::null_mut(),
-                &mut tipo,
-                buffer.as_mut_ptr(),
-                &mut tamanho2,
-            )
-        };
-        if retorno != ERROR_SUCCESS {
-            return None;
-        }
-        let unidades: Vec<u16> = buffer
-            .chunks_exact(2)
-            .map(|par| u16::from_le_bytes([par[0], par[1]]))
-            .collect();
-        let mut textos: Vec<String> = Vec::new();
-        let mut inicio = 0usize;
-        for (i, unidade) in unidades.iter().enumerate() {
-            if *unidade == 0 {
-                if i == inicio {
-                    break;
-                }
-                textos.push(String::from_utf16_lossy(&unidades[inicio..i]));
-                inicio = i + 1;
-            }
-        }
-        Some(textos)
     }
 
     /// Lista os nomes das subchaves diretas, em ordem de enumeracao.

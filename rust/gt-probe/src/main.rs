@@ -1,6 +1,8 @@
 //! Sonda de diagnostico do taskmanager-temps, sem abrir a interface.
 
 mod desempenho;
+mod historico;
+mod paginas;
 mod processos;
 mod sensores;
 
@@ -9,6 +11,8 @@ fn main() {
     match std::env::args().nth(1).as_deref() {
         Some("processos") => processos::sondar(),
         Some("desempenho") => desempenho::sondar(),
+        Some("paginas") => paginas::sondar(),
+        Some("historico") => historico::sondar(),
         _ => sensores::sondar(),
     }
 }

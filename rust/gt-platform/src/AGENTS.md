@@ -63,6 +63,16 @@
 | `test.kernel32_tem_assinatura_valida` | 148-152 | none | Arquivo do sistema tem assinatura valida e publicador na maquina de referencia. |
 | `test.inexistente_nao_disponivel` | 156-160 | none | Arquivo inexistente nao esta disponivel. |
 
+### `atalhos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `vtable` | 82-85 | `objeto: *mut c_void` | Le o primeiro campo da vtable de um objeto COM. |
+| `obter_destino_atalho` | 88-102 | `caminho_atalho: &str` | Destino de um atalho `.lnk`, ou `None` quando nao foi possivel resolver. |
+| `resolver` | 105-164 | `caminho_atalho: &str` | Resolve o atalho com o COM ja inicializado nesta thread. |
+| `test.resolve_atalho_real` | 173-195 | none | Atalho criado pelo Windows e resolvido para o destino escolhido. |
+| `test.atalho_inexistente` | 199-201 | none | Atalho inexistente devolve None. |
+
 ### `certificado_nome.rs`
 
 | Function | Lines | Parameters | Description |
@@ -139,8 +149,10 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `velocidade_cpu_ghz` | 24-52 | none | Frequencia atual da CPU em GHz pelo `CallNtPowerInformation` nivel 11. |
-| `frequencia_registro_ghz` | 55-63 | none | Frequencia nominal da CPU gravada no registro, em GHz. |
-| `test.velocidade_disponivel` | 71-81 | none | A velocidade atual ou a do registro responde na maquina de referencia. |
+| `frequencia_registro_ghz` | 55-57 | none | Frequencia nominal da CPU gravada no registro, em GHz. |
+| `frequencia_registro_mhz` | 60-63 | none | Frequencia nominal da CPU gravada no registro, em MHz. |
+| `frequencia_maxima_mhz` | 66-94 | none | Maior frequencia maxima informada pela energia do Windows, em MHz. |
+| `test.velocidade_disponivel` | 102-112 | none | A velocidade atual ou a do registro responde na maquina de referencia. |
 
 ### `hawk_chip.rs`
 
@@ -156,6 +168,20 @@
 | `test.tamanhos_batem_com_o_protocolo` | 322-327 | none | Tamanhos dos pacotes de chip batem com o protocolo. |
 | `test.codigos_batem_com_as_constantes` | 331-337 | none | Codigos de controle de chip batem com as constantes do DriverAPI. |
 
+### `historico_sampler.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ComSrum.iniciar` | 49-55 | none | Inicializa o COM multimodelo; so finaliza se esta chamada inicializou. |
+| `ComSrum.drop` | 60-67 | `&mut self` | Finaliza o COM quando a inicializacao teve sucesso. |
+| `sid_usuario_atual` | 71-120 | none | SID do usuario atual como texto `S-1-...`, ou `None` quando indisponivel. |
+| `mapa_dispositivos` | 123-150 | none | Mapa de caminhos de dispositivo (`\Device\HarddiskVolume3`) para letras. |
+| `ciclos_por_segundo` | 153-161 | none | Ciclos por segundo do contador de CPU, como o C# calcula. |
+| `ler_escopo` | 164-179 | `inicio_unix: i64, fim_unix: i64, escopo: u32, destino: &mut Vec<RegistroUsoSrum>` | Le um escopo do SRUM acrescentando os tres provedores. |
+| `ler` | 182-225 | `agora_unix: Option<i64>` | Le os ultimos 30 dias do SRUM e agrega por aplicativo. |
+| `test.ciclos_e_sid` | 233-237 | none | Ciclos por segundo e SID atual respondem no Windows real. |
+| `test.le_historico_real` | 241-246 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
+
 ### `info_sistema.rs`
 
 | Function | Lines | Parameters | Description |
@@ -168,6 +194,24 @@
 | `formatar_cache` | 174-180 | `kb: f64` | Formula uma temperatura de cache em KB para o formato da tela. |
 | `ler` | 183-238 | none | Le todas as informacoes estaticas do sistema. |
 | `test.info_real_preenchida` | 246-257 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
+
+### `inicializacao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `expandir_ambiente` | 24-39 | `texto: &str` | Expande variaveis de ambiente como `%SystemRoot%` num caminho. |
+| `extrair_caminho` | 42-54 | `comando: &str` | Extrai o executavel de uma linha de comando, expandindo variaveis. |
+| `ler_aprovados` | 57-79 | none | Valores aprovados lidos das chaves StartupApproved (true = habilitado). |
+| `habilitado` | 82-91 | `nome: &str, aprovados: &HashMap<String, bool>` | Verdadeiro quando o item esta habilitado segundo o mapa de aprovados. |
+| `ler_run` | 94-125 | `raiz: RaizRegistro, subchave: &str, origem: &str, aprovados: &HashMap<String, bool>, itens: &mut Vec<ItemInicializacao>` | Le uma chave Run e acrescenta os itens encontrados. |
+| `ler_pasta_inicio` | 128-169 | `pasta: &Path, origem: &str, aprovados: &HashMap<String, bool>, itens: &mut Vec<ItemInicializacao>` | Le os atalhos `.lnk` de uma pasta de inicializacao. |
+| `pasta_inicio` | 172-183 | `comum: bool` | Pasta de inicializacao do usuario ou de todos os usuarios. |
+| `ler_inicializacao` | 186-200 | none | Le todos os aplicativos de inicializacao, ordenados por nome. |
+| `valor_aprovado` | 203-207 | `habilitado_atualmente: bool` | Bytes gravados em StartupApproved para inverter a decisao atual. |
+| `alternar_inicializacao` | 210-228 | `item: &ItemInicializacao` | Habilita ou desabilita um item de inicializacao pela chave StartupApproved. |
+| `test.extrai_caminho` | 236-241 | none | Caminho com aspas e sem aspas e extraido como no C#. |
+| `test.bytes_aprovados` | 245-249 | none | Bytes de aprovacao: 3 para desabilitar e 2 para habilitar. |
+| `test.le_inicializacao_real` | 253-264 | none | A leitura real devolve itens coerentes e ordenados. |
 
 ### `linha_comando.rs`
 
@@ -317,22 +361,33 @@
 | `limpar_sessoes_orfas` | 278-313 | none | Encerra sessoes ETW deixadas por execucoes encerradas a forca. |
 | `test.sessao_orfa` | 321-333 | none | Sessao orfa: PID morto e este programa, nao a sessao propria nem outro nome. |
 
+### `registro_valores.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ChaveRegistro.texto` | 10-50 | `&self, nome: &str` | Le um valor de texto da chave, sem expandir variaveis de ambiente. |
+| `ChaveRegistro.dword` | 53-74 | `&self, nome: &str` | Le um valor DWORD da chave. |
+| `ChaveRegistro.qword` | 77-98 | `&self, nome: &str` | Le um valor QWORD da chave. |
+| `ChaveRegistro.multi_string` | 101-151 | `&self, nome: &str` | Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib. |
+| `ChaveRegistro.binario` | 154-193 | `&self, nome: &str` | Le um valor binario da chave. |
+| `ChaveRegistro.definir_binario` | 196-210 | `&self, nome: &str, dados: &[u8]` | Grava um valor binario na chave. |
+| `ChaveRegistro.valores_nomes` | 213-261 | `&self` | Lista os nomes dos valores da chave, em ordem de enumeracao. |
+
 ### `registro.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `para_wide` | 47-49 | `texto: &str` | Converte um texto para UTF-16 terminado em zero. |
-| `ChaveRegistro.abrir` | 58-76 | `subchave: &str` | Abre uma subchave de HKLM com acesso de leitura. |
-| `ChaveRegistro.texto` | 79-119 | `&self, nome: &str` | Le um valor de texto da chave, sem expandir variaveis de ambiente. |
-| `ChaveRegistro.dword` | 122-143 | `&self, nome: &str` | Le um valor DWORD da chave. |
-| `ChaveRegistro.qword` | 146-167 | `&self, nome: &str` | Le um valor QWORD da chave. |
-| `ChaveRegistro.multi_string` | 170-220 | `&self, nome: &str` | Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib. |
-| `ChaveRegistro.subchaves` | 223-270 | `&self` | Lista os nomes das subchaves diretas, em ordem de enumeracao. |
-| `ChaveRegistro.drop` | 275-283 | `&mut self` | Fecha a chave aberta uma unica vez. |
-| `ler_texto` | 287-289 | `subchave: &str, nome: &str` | Le um texto direto de uma subchave de HKLM. |
-| `ler_dword` | 292-294 | `subchave: &str, nome: &str` | Le um DWORD direto de uma subchave de HKLM. |
-| `test.le_nome_do_processador` | 302-306 | none | O registro real traz o nome do processador da maquina de referencia. |
-| `test.subchave_inexistente` | 310-312 | none | Subchave inexistente devolve None sem erro. |
+| `RaizRegistro.handle` | 31-36 | `self` | Handle nativo da raiz. |
+| `para_wide` | 98-100 | `texto: &str` | Converte um texto para UTF-16 terminado em zero. |
+| `ChaveRegistro.abrir` | 109-111 | `subchave: &str` | Abre uma subchave de HKLM com acesso de leitura. |
+| `ChaveRegistro.abrir_em` | 114-132 | `raiz: RaizRegistro, subchave: &str` | Abre uma subchave de uma raiz com acesso de leitura. |
+| `ChaveRegistro.criar_em` | 135-159 | `raiz: RaizRegistro, subchave: &str` | Cria ou abre uma subchave com acesso de leitura e escrita. |
+| `ChaveRegistro.subchaves` | 162-209 | `&self` | Lista os nomes das subchaves diretas, em ordem de enumeracao. |
+| `ChaveRegistro.drop` | 214-222 | `&mut self` | Fecha a chave aberta uma unica vez. |
+| `ler_texto` | 226-228 | `subchave: &str, nome: &str` | Le um texto direto de uma subchave de HKLM. |
+| `ler_dword` | 231-233 | `subchave: &str, nome: &str` | Le um DWORD direto de uma subchave de HKLM. |
+| `test.le_nome_do_processador` | 241-245 | none | O registro real traz o nome do processador da maquina de referencia. |
+| `test.subchave_inexistente` | 249-251 | none | Subchave inexistente devolve None sem erro. |
 
 ### `retrato.rs`
 
@@ -387,6 +442,38 @@
 | `obter_servicos_por_pid` | 147-159 | none | Servicos agrupados pelo PID hospedeiro, so com nome de exibicao. |
 | `test.enumera_servicos_reais` | 167-171 | none | A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia. |
 
+### `servicos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `resolver_texto` | 65-87 | `texto: &str` | Resolve textos indiretos como `@%SystemRoot%\...,-1234` pelo Windows. |
+| `cache_detalhes` | 90-94 | none | Cache dos detalhes de servico do registro. |
+| `obter_detalhes` | 97-143 | none | Le os detalhes de todos os servicos do registro, em cache de 60 segundos. |
+| `ler_servicos` | 146-176 | none | Lista os servicos com estado e PID do SCM e detalhes do registro. |
+| `abrir_servico` | 179-202 | `nome: &str` | Abre o servico no SCM com os acessos necessarios para controle. |
+| `iniciar` | 205-208 | `servico: Handle` | Inicia um servico. |
+| `parar` | 211-223 | `servico: Handle` | Para um servico. |
+| `esperar_parado` | 226-248 | `servico: Handle, limite_ms: u64` | Espera o servico parar, ate o limite em milissegundos. |
+| `controlar_servico` | 251-275 | `nome: &str, acao: &str` | Controla um servico: iniciar, parar ou reiniciar. |
+| `test.ler_servicos_reais` | 283-292 | none | Servicos reais trazem tipo de inicio, conta, grupo e descricao. |
+| `test.servico_inexistente_recusa` | 296-299 | none | Servico inexistente recusa o controle sem erro. |
+
+### `sessoes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `cache` | 46-49 | none | Cache curto da enumeracao, como o cache de 2 segundos do C#. |
+| `invalidar_cache` | 52-56 | none | Invalida o cache depois de desconectar ou fazer logoff. |
+| `consultar_texto` | 59-91 | `sessao_id: u32, classe: i32` | Consulta um texto de sessao (usuario ou dominio) pela API WTS. |
+| `ler_todas` | 94-136 | none | Enumeracao completa das sessoes, sem cache. |
+| `ler_sessoes` | 139-151 | none | Sessoes do Windows com cache curto de 2 segundos. |
+| `sessao_confere` | 154-172 | `sessao_id: u32, usuario_esperado: &str` | Verdadeiro quando a sessao existe e pertence ao usuario esperado. |
+| `desconectar` | 175-187 | `sessao_id: u32, usuario_esperado: &str` | Desconecta uma sessao depois de conferir o usuario esperado. |
+| `fazer_logoff` | 190-202 | `sessao_id: u32, usuario_esperado: &str` | Faz logoff de uma sessao depois de conferir o usuario esperado. |
+| `ler_sessoes_para_ui` | 205-232 | `nome_completo: bool` | Linhas da pagina Usuarios a partir das sessoes WTS, com reserva local. |
+| `test.sessoes_reais` | 240-249 | none | Sessoes reais nao incluem a sessao 0 e tem usuario. |
+| `test.acoes_recusam_sessao_inexistente` | 253-256 | none | Sessao inexistente e recusada nas duas acoes. |
+
 ### `smbios.rs`
 
 | Function | Lines | Parameters | Description |
@@ -419,6 +506,35 @@
 | `janela_travada` | 183-190 | `janela: usize` | Verdadeiro quando a janela nao respondeu (travada). |
 | `texto_janela` | 193-216 | `janela: usize` | Titulo atual da janela. |
 | `test.lista_contem_processo_atual` | 224-230 | none | A lista real do sistema contem o processo atual com nome de executavel. |
+
+### `srum_registros.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `erro_dados_invalidos` | 19-21 | none | Erro de dados invalidos, como o Win32Exception(13) do C#. |
+| `MemoriaLegivel.new` | 58-60 | none | Estado inicial: nenhuma regiao conhecida. |
+| `MemoriaLegivel.cobre` | 63-98 | `&mut self, endereco: *const c_void, tamanho: usize` | Verdadeiro quando todo o intervalo esta em paginas legiveis. |
+| `MemoriaLegivel.comprimento_texto` | 101-113 | `&mut self, texto: *const u16, maximo: usize` | Caracteres ate o zero final, ou -1 se ilegivel ou maior que o maximo. |
+| `sid_valido` | 117-126 | `bytes: &[u8]` | Confere revisao 1 e contagem de subautoridades coerente com o tamanho. |
+| `sid_para_texto` | 129-151 | `bytes: &[u8]` | Converte um SID binario valido para o texto `S-1-...`. |
+| `ler_sid` | 154-165 | `registro: &RegistroSrum, memoria: &mut MemoriaLegivel` | Le o SID de um registro com as conferencias de memoria do C#. |
+| `converter` | 168-251 | `provedor: u32, conjunto: &ConjuntoRegistrosSrum` | Converte os registros crus do conjunto em usos prontos para agregacao. |
+
+### `srum.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `SystemTimeSrum.de_unix` | 44-56 | `segundos: i64` | SystemTime a partir de segundos Unix UTC. |
+| `SystemTimeSrum.para_unix` | 59-70 | `self` | Segundos Unix UTC correspondentes, ou None se a data for invalida. |
+| `carregar_api` | 131-159 | none | Carrega a srumapi.dll uma unica vez por processo. |
+| `SrumApi.drop` | 163-170 | `&mut self` | Descarrega a DLL ao fim da vida da API estatica. |
+| `tamanhos_corretos` | 174-179 | none | Confere os tamanhos das estruturas no x64, como o teste do C#. |
+| `mensagem_erro` | 182-184 | `codigo: u32` | Mensagem de erro do Windows para um codigo. |
+| `ConjuntoGuard.drop` | 194-199 | `&mut self` | Chama SruFreeRecordSet uma unica vez. |
+| `consultar` | 203-230 | `provedor: u32, inicio_unix: i64, fim_unix: i64, escopo: u32` | Consulta um provedor do SRUM e devolve os registros ja reduzidos. |
+| `test.tamanhos_das_estruturas` | 238-240 | none | Tamanhos das estruturas batem com o layout do x64. |
+| `test.valida_sid` | 244-254 | none | Validacao de SID igual aos casos do teste C#. |
+| `test.system_time_ida_e_volta` | 258-262 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
 <!-- agents-index:end -->
 
 <!-- folder-indexes:begin -->

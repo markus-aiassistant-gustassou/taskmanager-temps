@@ -168,6 +168,22 @@
 | `test.circular_descarta_mais_antigo` | 87-95 | none | Historico circular descarta o valor mais antigo ao encher. |
 | `test.vazio_retorna_zero` | 99-104 | none | Historico vazio devolve zero em ultimo, media e maximo. |
 
+### `paginas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ItemInicializacao.default` | 30-43 | none | Valores iniciais iguais aos da versao C#. |
+| `traduzir_estado_servico` | 118-129 | `estado: u32` | Traduz o estado de um servico do Windows. |
+| `traduzir_tipo_inicio` | 132-147 | `inicio: i32, atraso: i32` | Traduz o tipo de inicio de um servico a partir de Start e DelayedAutostart. |
+| `traduzir_conta` | 150-171 | `conta: Option<&str>` | Traduz a conta de execucao de um servico. |
+| `traduzir_estado_sessao` | 174-187 | `codigo: u32` | Traduz o estado de uma sessao WTS. |
+| `capitalizar_primeira` | 190-200 | `texto: &str` | Deixa a primeira letra maiuscula e o resto como veio. |
+| `nome_usuario_sessao` | 203-208 | `dominio: &str, usuario: &str, nome_completo: bool` | Usuario exibido na pagina Usuarios, curto ou completo conforme a configuracao. |
+| `test.tipo_inicio` | 216-224 | none | Traducoes de tipo de inicio seguem o C#. |
+| `test.contas` | 228-241 | none | Traducoes de conta de servico seguem o C#. |
+| `test.estados` | 245-250 | none | Estados de sessao e de servico seguem o C#. |
+| `test.usuario_exibido` | 254-259 | none | Nome de usuario curto capitaliza a primeira letra. |
+
 ### `politica.rs`
 
 | Function | Lines | Parameters | Description |
@@ -200,4 +216,16 @@
 | `LeituraSensor.default` | 53-69 | none | Leitura vazia em graus Celsius, como o padrao da versao C#. |
 | `test.padrao_de_leitura_sensor` | 192-197 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
 | `test.padrao_de_sensores_leitura` | 201-207 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
+
+### `tempo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `dias_desde_civil` | 4-12 | `ano: i64, mes: i64, dia: i64` | Dias desde 1970-01-01 para uma data civil (algoritmo de Howard Hinnant). |
+| `civil_desde_dias` | 15-30 | `dias: i64` | Data civil (ano, mes, dia) a partir dos dias desde 1970-01-01. |
+| `unix_para_data_utc` | 52-66 | `segundos: i64` | Converte segundos Unix em data e hora UTC. |
+| `data_utc_para_unix` | 69-77 | `data: &DataUtc` | Converte data e hora UTC em segundos Unix; devolve `None` se a data for invalida. |
+| `validar_data` | 80-101 | `ano: i64, mes: i64, dia: i64` | Confere mes, dia e hora dentro dos limites do calendario gregoriano. |
+| `test.conversoes_conhecidas` | 109-129 | none | Epoch zero e quinta-feira; o exemplo do C# volta igual. |
+| `test.datas_invalidas` | 133-146 | none | Datas impossiveis sao recusadas e a bissexta aceita 29 de fevereiro. |
 <!-- agents-index:end -->

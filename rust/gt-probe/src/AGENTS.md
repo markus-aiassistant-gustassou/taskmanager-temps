@@ -10,11 +10,23 @@
 | `dec` | 7-9 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
 | `sondar` | 12-109 | none | Roda a sonda de desempenho e imprime as leituras. |
 
+### `historico.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sondar` | 10-55 | none | Roda a sonda do historico e imprime os dez maiores por CPU. |
+
 ### `main.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 8-14 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
+| `main` | 10-18 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
+
+### `paginas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sondar` | 8-69 | none | Roda a sonda das paginas do Windows e imprime as leituras. |
 
 ### `processos.rs`
 
