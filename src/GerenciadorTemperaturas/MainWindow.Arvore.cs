@@ -21,7 +21,7 @@ public partial class MainWindow
 
     private void ReconstruirArvore()
     {
-        LstProcessos.ItemTemplateSelector = _seletorArvore ??= new SeletorTemplateProcessos
+        PaginaProcessosView.LstProcessos.ItemTemplateSelector = _seletorArvore ??= new SeletorTemplateProcessos
         {
             GrupoTemplate = (DataTemplate)FindResource("TplGrupoProcessos"),
             ItemTemplate = (DataTemplate)FindResource("TplArvoreProcessos"),
@@ -32,7 +32,7 @@ public partial class MainWindow
         var todos = linhasAtuais.Values.Cast<ProcessoLeitura>().ToList();
 
         var expandidos = new HashSet<int>(_arvoreExpandidos);
-        if (_config.SeguirSelecionado && ProcessoSelecionado(LstProcessos) is ProcessoLinha selecionado)
+        if (_config.SeguirSelecionado && ProcessoSelecionado(PaginaProcessosView.LstProcessos) is ProcessoLinha selecionado)
         {
             var porPid = new Dictionary<int, ProcessoLeitura>();
             foreach (var item in todos) porPid[item.Pid] = item;
@@ -70,7 +70,7 @@ public partial class MainWindow
             linhas.Add(linhaArvore);
             assinatura.Add("A|" + no.Processo.Pid + "|" + no.Nivel);
         }
-        _assinaturaProc = AplicarLinhas(_linhasProcessos, LstProcessos, linhas, assinatura, _assinaturaProc, _config.SeguirSelecionado);
+        _assinaturaProc = AplicarLinhas(_linhasProcessos, PaginaProcessosView.LstProcessos, linhas, assinatura, _assinaturaProc, _config.SeguirSelecionado);
     }
 
     private void BtnModoLista_Click(object sender, RoutedEventArgs e)
@@ -139,7 +139,7 @@ public partial class MainWindow
         if (TxtFiltrarDetalhes is not null) TxtFiltrarDetalhes.Text = texto;
     }
 
-    private void ArvoreExpandir_Click(object sender, RoutedEventArgs e)
+    internal void ArvoreExpandir_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement elemento && elemento.DataContext is ArvoreLinha linha)
         {

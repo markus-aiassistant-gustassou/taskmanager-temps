@@ -1,0 +1,86 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GerenciadorTemperaturas.ViewModels"
+             xmlns:conv="clr-namespace:GerenciadorTemperaturas.Conversores"
+             xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles"
+             xmlns:views="clr-namespace:GerenciadorTemperaturas.Views"
+             x:Class="GerenciadorTemperaturas.Views.PaginaTemperaturas">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="PnlTemperaturas">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="0,0,20,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock x:Name="TempResumoPrincipal" Text="Temperaturas do hardware" FontSize="14" Foreground="{DynamicResource TextPrimary}" />
+                  <TextBlock x:Name="TempResumoDetalhe" Text="Lendo sensores..." FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border x:Name="TempAvisoDriver" Grid.Column="1" Background="#332B1A" BorderBrush="#7A5A1F" BorderThickness="1" CornerRadius="4" Padding="12,7" Visibility="Collapsed" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="#E5B65C" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TempAvisoTexto" Text="Instale o driver PawnIO para ver processador e placa mãe." FontSize="12" Foreground="#F0D49A" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <Button x:Name="BtnInstalarPawnIo" Content="Instalar PawnIO" Margin="12,0,0,0" Padding="10,3" VerticalAlignment="Center" Visibility="Collapsed" Click="BtnInstalarPawnIo_Click" />
+                  </StackPanel>
+                </Border>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="ListaCartoesTemperatura" Margin="0,0,6,12">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:CartaoTemperatura}">
+                      <Border Width="430" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource GridLine}" BorderThickness="1" CornerRadius="6" Margin="0,0,14,14" Padding="16,13,16,13">
+                        <StackPanel>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="*" />
+                              <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                              <TextBlock Text="{Binding Titulo}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                              <TextBlock Text="{Binding Subtitulo}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                              <TextBlock Text="{Binding ResumoTemperatura}" FontSize="26" FontWeight="Light" HorizontalAlignment="Right" Foreground="{Binding CorResumo}" />
+                              <TextBlock Text="{Binding ResumoSecundario}" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
+                            </StackPanel>
+                          </Grid>
+                          <ItemsControl ItemsSource="{Binding Sensores}" Margin="0,10,0,0">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate DataType="{x:Type vm:SensorLinha}">
+                                <Grid Margin="0,0,0,7">
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="58" />
+                                  </Grid.ColumnDefinitions>
+                                  <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Nome}" FontSize="13" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                    <Border Height="4" CornerRadius="2" Background="{DynamicResource GridLine}" Margin="0,4,12,0">
+                                      <Border HorizontalAlignment="Left" CornerRadius="2" Background="{Binding CorBarra}" Width="{Binding FracaoBarra, Converter={StaticResource FracaoLargura}, ConverterParameter=220}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding TextoMinMax}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                                  </StackPanel>
+                                  <TextBlock Grid.Column="2" Text="{Binding TextoValor}" FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+
+            
+            
+</UserControl>

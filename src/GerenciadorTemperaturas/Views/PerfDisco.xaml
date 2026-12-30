@@ -1,0 +1,90 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GerenciadorTemperaturas.ViewModels"
+             xmlns:conv="clr-namespace:GerenciadorTemperaturas.Conversores"
+             xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles"
+             xmlns:views="clr-namespace:GerenciadorTemperaturas.Views"
+             x:Class="GerenciadorTemperaturas.Views.PerfDisco">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Visibility="Collapsed">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Grid Grid.Row="0" Margin="0,0,0,4">
+                    <TextBlock x:Name="PerfDiscoTitulo" FontSize="28" FontWeight="Light" HorizontalAlignment="Left" />
+                    <TextBlock x:Name="PerfDiscoModelo" FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                  <Grid Grid.Row="1">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="*" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Tempo de atividade" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,3" />
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="1">
+                      <controles:GraficoLinha x:Name="GrafDiscoAtividade" PreencherArea="True" />
+                    </Border>
+                    <Grid Grid.Row="2" Margin="0,3,0,0">
+                      <TextBlock Text="60 segundos" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock Text="0" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                  </Grid>
+                  <Grid Grid.Row="2" Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="56" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Taxa de transferência de disco" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,3" />
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="1">
+                      <controles:GraficoLinha x:Name="GrafDiscoTaxa" MostrarGrade="False" PreencherArea="True" />
+                    </Border>
+                    <Grid Grid.Row="2" Margin="0,3,0,0">
+                      <TextBlock Text="60 segundos" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock Text="0" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
+                    </Grid>
+                  </Grid>
+                  <Grid Grid.Row="3" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,40,0">
+                      <TextBlock Text="Tempo de atividade" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock x:Name="PerfDiscoAtiv" Text="0%" FontSize="24" />
+                      <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Border Width="3" Background="#22A366" Margin="0,3,6,3" />
+                        <StackPanel>
+                          <TextBlock Text="Velocidade de leitura" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                          <TextBlock x:Name="PerfDiscoLeitura" Text="0 KB/s" FontSize="24" />
+                        </StackPanel>
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="0,0,40,0">
+                      <TextBlock Text="Tempo médio de resposta" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock x:Name="PerfDiscoResposta" Text="0 ms" FontSize="24" />
+                      <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Border Width="3" Background="#2FD07A" Margin="0,3,6,3" />
+                        <StackPanel>
+                          <TextBlock Text="Velocidade de gravação" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                          <TextBlock x:Name="PerfDiscoEscrita" Text="0 KB/s" FontSize="24" />
+                        </StackPanel>
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Capacidade" FontSize="11" Foreground="{DynamicResource TextSecondary}" />
+                      <TextBlock x:Name="PerfDiscoCapacidade" Text="—" FontSize="16" Margin="0,3,0,0" />
+                      <TextBlock x:Name="PerfDiscoSistema" Text="Disco do sistema: Sim" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
+                      <TextBlock x:Name="PerfDiscoTipo" Text="Tipo: SSD" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0" />
+                    </StackPanel>
+                  </Grid>
+                </Grid>
+
+                
+                
+</UserControl>

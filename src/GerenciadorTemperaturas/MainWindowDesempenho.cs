@@ -94,7 +94,7 @@ public partial class MainWindow
         {
             return;
         }
-        PainelCartoesPerf.Children.Clear();
+        PaginaDesempenhoView.CartoesDesempenhoView.PainelCartoesPerf.Children.Clear();
         _cartoes.Clear();
         _ordemCartoes.Clear();
         foreach (var par in new[] { ("CPU", "CPU"), ("Memoria", "Memória") })
@@ -156,7 +156,7 @@ public partial class MainWindow
             Tag = chave,
         };
         container.PreviewMouseLeftButtonDown += (_, _) => SelecionarPaginaPerf(chave);
-        PainelCartoesPerf.Children.Add(container);
+        PaginaDesempenhoView.CartoesDesempenhoView.PainelCartoesPerf.Children.Add(container);
         var cartao = new CartaoPerf
         {
             Chave = chave,
@@ -198,15 +198,15 @@ public partial class MainWindow
     private void SelecionarPaginaPerf(string chave)
     {
         _paginaPerf = chave;
-        foreach (var par in new[] { ("CPU", PerfCpu), ("Memoria", PerfMemoria), ("GPU", PerfGpu), ("Rede", PerfRede) })
+        foreach (var par in new (string, FrameworkElement)[] { ("CPU", PaginaDesempenhoView.PainelDesempenhoView.PerfCpuView), ("Memoria", PaginaDesempenhoView.PainelDesempenhoView.PerfMemoriaView), ("GPU", PaginaDesempenhoView.PainelDesempenhoView.PerfGpuView), ("Rede", PaginaDesempenhoView.PainelDesempenhoView.PerfRedeView) })
         {
             par.Item2.Visibility = (chave == par.Item1 || (par.Item1 == "Rede" && chave.StartsWith("Rede:"))) ? Visibility.Visible : Visibility.Collapsed;
         }
-        PerfDisco.Visibility = chave.StartsWith("Disco:") ? Visibility.Visible : Visibility.Collapsed;
+        PaginaDesempenhoView.PainelDesempenhoView.PerfDiscoView.Visibility = chave.StartsWith("Disco:") ? Visibility.Visible : Visibility.Collapsed;
         if (chave.StartsWith("Rede:"))
         {
-            PerfRedeTitulo.Text = EncurtarRede(chave[5..]);
-            PerfRedeAdaptador.Text = chave[5..];
+            PaginaDesempenhoView.PainelDesempenhoView.PerfRedeView.PerfRedeTitulo.Text = EncurtarRede(chave[5..]);
+            PaginaDesempenhoView.PainelDesempenhoView.PerfRedeView.PerfRedeAdaptador.Text = chave[5..];
         }
         foreach (var cartao in _ordemCartoes)
         {

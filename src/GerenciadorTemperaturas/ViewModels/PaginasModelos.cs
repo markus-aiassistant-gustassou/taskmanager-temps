@@ -75,6 +75,21 @@ public sealed class ServicoLinha : INotifyPropertyChanged
         set { if (_grupo != value) { _grupo = value; Avisar(); } }
     }
 
+    private string _tipoInicio = "";
+    private string _conta = "";
+
+    public string TipoInicio
+    {
+        get => _tipoInicio;
+        set { if (_tipoInicio != value) { _tipoInicio = value; Avisar(); } }
+    }
+
+    public string Conta
+    {
+        get => _conta;
+        set { if (_conta != value) { _conta = value; Avisar(); } }
+    }
+
     public bool EmExecucao
     {
         get => _emExecucao;
@@ -95,6 +110,9 @@ public sealed class UsuarioLinha : INotifyPropertyChanged
     private void Avisar([CallerMemberName] string? nome = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nome));
 
     public int SessaoId { get; set; }
+    public uint EstadoCodigo { get; set; }
+    public bool Atual { get; set; }
+    public string UsuarioCompleto { get; set; } = "";
 
     public string Nome
     {

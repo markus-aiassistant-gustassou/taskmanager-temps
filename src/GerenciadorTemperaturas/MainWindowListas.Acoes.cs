@@ -86,34 +86,34 @@ public partial class MainWindow
 
     private void AtualizarTotaisCabecalho()
     {
-        TotProcCpu.Text = FormatacaoPtBr.PercentualTotal(_ultimosTotais.CpuPercentual);
+        PaginaProcessosView.TotProcCpu.Text = FormatacaoPtBr.PercentualTotal(_ultimosTotais.CpuPercentual);
         double memoriaPct = _ultimosTotais.MemoriaTotalBytes > 0
             ? _ultimosTotais.MemoriaEmUsoBytes * 100.0 / _ultimosTotais.MemoriaTotalBytes
             : 0;
-        TotProcMemoria.Text = FormatacaoPtBr.PercentualTotal(memoriaPct);
-        TotProcDisco.Text = FormatacaoPtBr.PercentualTotal(_ultimosTotais.DiscoPercentual);
-        TotProcRede.Text = FormatacaoPtBr.VelocidadeMbps(_ultimosTotais.RedeBytesPorSegundo);
+        PaginaProcessosView.TotProcMemoria.Text = FormatacaoPtBr.PercentualTotal(memoriaPct);
+        PaginaProcessosView.TotProcDisco.Text = FormatacaoPtBr.PercentualTotal(_ultimosTotais.DiscoPercentual);
+        PaginaProcessosView.TotProcRede.Text = FormatacaoPtBr.VelocidadeMbps(_ultimosTotais.RedeBytesPorSegundo);
     }
 
     private void AtualizarSetas()
     {
-        DefinirSeta(SetaProcNome, _colunaProc == ColunaProc.Nome, _descProc);
-        DefinirSeta(SetaProcStatus, _colunaProc == ColunaProc.Status, _descProc);
-        DefinirSeta(SetaProcCpu, _colunaProc == ColunaProc.Cpu, _descProc);
-        DefinirSeta(SetaProcMemoria, _colunaProc == ColunaProc.Memoria, _descProc);
-        DefinirSeta(SetaProcDisco, _colunaProc == ColunaProc.Disco, _descProc);
-        DefinirSeta(SetaProcRede, _colunaProc == ColunaProc.Rede, _descProc);
-        DefinirSeta(SetaProcGpuMemoria, _colunaProc == ColunaProc.GpuMemoria, _descProc);
-        DefinirSeta(SetaProcGpuMotor, _colunaProc == ColunaProc.GpuMotor, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcNome, _colunaProc == ColunaProc.Nome, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcStatus, _colunaProc == ColunaProc.Status, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcCpu, _colunaProc == ColunaProc.Cpu, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcMemoria, _colunaProc == ColunaProc.Memoria, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcDisco, _colunaProc == ColunaProc.Disco, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcRede, _colunaProc == ColunaProc.Rede, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcGpuMemoria, _colunaProc == ColunaProc.GpuMemoria, _descProc);
+        DefinirSeta(PaginaProcessosView.SetaProcGpuMotor, _colunaProc == ColunaProc.GpuMotor, _descProc);
 
-        DefinirSeta(SetaDetNome, _colunaDet == ColunaDet.Nome, _descDet);
-        DefinirSeta(SetaDetPid, _colunaDet == ColunaDet.Pid, _descDet);
-        DefinirSeta(SetaDetStatus, _colunaDet == ColunaDet.Status, _descDet);
-        DefinirSeta(SetaDetUsuario, _colunaDet == ColunaDet.Usuario, _descDet);
-        DefinirSeta(SetaDetCpu, _colunaDet == ColunaDet.Cpu, _descDet);
-        DefinirSeta(SetaDetMemoria, _colunaDet == ColunaDet.Memoria, _descDet);
-        DefinirSeta(SetaDetArquitetura, _colunaDet == ColunaDet.Arquitetura, _descDet);
-        DefinirSeta(SetaDetDescricao, _colunaDet == ColunaDet.Descricao, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetNome, _colunaDet == ColunaDet.Nome, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetPid, _colunaDet == ColunaDet.Pid, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetStatus, _colunaDet == ColunaDet.Status, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetUsuario, _colunaDet == ColunaDet.Usuario, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetCpu, _colunaDet == ColunaDet.Cpu, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetMemoria, _colunaDet == ColunaDet.Memoria, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetArquitetura, _colunaDet == ColunaDet.Arquitetura, _descDet);
+        DefinirSeta(PaginaDetalhesView.SetaDetDescricao, _colunaDet == ColunaDet.Descricao, _descDet);
     }
 
     private static void DefinirSeta(TextBlock elemento, bool ativa, bool decrescente)
@@ -122,7 +122,7 @@ public partial class MainWindow
         elemento.Text = decrescente ? "˅" : "˄";
     }
 
-    private void CabProc_Click(object sender, RoutedEventArgs e)
+    internal void CabProc_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button botao && botao.Tag is string tag && Enum.TryParse(tag, out ColunaProc coluna))
         {
@@ -140,7 +140,7 @@ public partial class MainWindow
         }
     }
 
-    private void CabDet_Click(object sender, RoutedEventArgs e)
+    internal void CabDet_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button botao && botao.Tag is string tag && Enum.TryParse(tag, out ColunaDet coluna))
         {
@@ -160,15 +160,15 @@ public partial class MainWindow
 
     private void AjustarPainelProcessos()
     {
-        PainelProc.InvalidateMeasure();
+        PaginaProcessosView.PainelProc.InvalidateMeasure();
     }
 
     private void AjustarPainelDetalhes()
     {
-        PainelDet.InvalidateMeasure();
+        PaginaDetalhesView.PainelDet.InvalidateMeasure();
     }
 
-    private void GrupoExpandir_Click(object sender, RoutedEventArgs e)
+    internal void GrupoExpandir_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button botao && botao.DataContext is GrupoLinha grupo)
         {
@@ -181,7 +181,7 @@ public partial class MainWindow
         }
     }
 
-    private void Lst_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    internal void Lst_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         AtualizarBotoesAcao();
         AtualizarDetalhesSeAberto();
@@ -189,10 +189,10 @@ public partial class MainWindow
 
     private void AtualizarBotoesAcao()
     {
-        BtnFinalizarProcessos.IsEnabled = _paginaAtual == Pagina.Processos && LstProcessos.SelectedItem is not null;
-        BtnFinalizarDetalhes.IsEnabled = _paginaAtual == Pagina.Detalhes && LstDetalhes.SelectedItem is not null;
+        BtnFinalizarProcessos.IsEnabled = _paginaAtual == Pagina.Processos && PaginaProcessosView.LstProcessos.SelectedItem is not null;
+        BtnFinalizarDetalhes.IsEnabled = _paginaAtual == Pagina.Detalhes && PaginaDetalhesView.LstDetalhes.SelectedItem is not null;
         BtnEficienciaProcessos.IsEnabled = _paginaAtual == Pagina.Processos
-            && ProcessoSelecionado(LstProcessos) is ProcessoLinha { Pid: > 4 };
+            && ProcessoSelecionado(PaginaProcessosView.LstProcessos) is ProcessoLinha { Pid: > 4 };
     }
 
     private ProcessoLinha? ProcessoSelecionado(ListBox lista)
@@ -215,7 +215,7 @@ public partial class MainWindow
         };
     }
 
-    private void LstProc_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    internal void LstProc_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (Desembrulhar(ItemDoEvento(e.OriginalSource)) is ProcessoLinha linha)
         {
@@ -232,7 +232,7 @@ public partial class MainWindow
         }
     }
 
-    private void LstDet_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    internal void LstDet_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (Desembrulhar(ItemDoEvento(e.OriginalSource)) is ProcessoLinha linha)
         {
@@ -246,8 +246,8 @@ public partial class MainWindow
         ReconstruirDetalhes();
         if (_linhasPorPid.TryGetValue(pid, out var linha))
         {
-            LstDetalhes.SelectedItem = linha;
-            LstDetalhes.ScrollIntoView(linha);
+            PaginaDetalhesView.LstDetalhes.SelectedItem = linha;
+            PaginaDetalhesView.LstDetalhes.ScrollIntoView(linha);
         }
     }
 
@@ -268,7 +268,7 @@ public partial class MainWindow
     private void BtnFinalizar_Click(object sender, RoutedEventArgs e)
     {
         bool deDetalhes = sender == BtnFinalizarDetalhes;
-        var lista = deDetalhes ? LstDetalhes : LstProcessos;
+        var lista = deDetalhes ? PaginaDetalhesView.LstDetalhes : PaginaProcessosView.LstProcessos;
         if (lista.SelectedItem is GrupoLinha grupo)
         {
             FinalizarGrupo(grupo);
@@ -318,7 +318,7 @@ public partial class MainWindow
 
     private void BtnEficiencia_Click(object sender, RoutedEventArgs e)
     {
-        if (ProcessoSelecionado(LstProcessos) is ProcessoLinha linha)
+        if (ProcessoSelecionado(PaginaProcessosView.LstProcessos) is ProcessoLinha linha)
         {
             AlternarEficiencia(linha);
         }

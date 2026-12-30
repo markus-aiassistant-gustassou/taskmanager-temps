@@ -138,3 +138,20 @@ principal porque são 178 controles nomeados usados pelo código atual;
 a divisão em controles por página ficou como passo seguinte, com
 regressão visual própria, para não misturar a troca de estrutura com
 os recursos novos.
+
+## Versão 0.8.1
+
+- As páginas foram divididas em controles próprios em `Views/` e os
+  modelos de linha foram para `Themes/Modelos.xaml`. A janela principal
+  ficou com 316 linhas. Nenhuma tela mudou de aparência.
+- Usuários passou a listar as sessões reais do Windows (WTS), com os
+  agregados por sessão. Desconectar e Fazer logoff chamam o Windows com
+  revalidação da sessão e confirmação. A ação real em outra sessão
+  depende de uma segunda sessão manual para testar sem risco.
+- Serviços passou a mostrar tipo de início, conta e grupo lidos do
+  registro, em cache de 60 segundos. O grupo por PID foi removido.
+- Atalhos de inicialização resolvem o destino pelo `WScript.Shell` e
+  mostram o fornecedor do arquivo apontado.
+- Novas leituras rodam só nas páginas Usuários (sessões a cada 2
+  segundos, com cache) e Serviços (registro a cada 60 segundos). Nada
+  novo roda minimizado.

@@ -55,15 +55,15 @@ public partial class MainWindow
     private void InicializarListas()
     {
         DataContext = this;
-        LstProcessos.ItemsSource = _linhasProcessos;
-        LstDetalhes.ItemsSource = _linhasDetalhes;
-        LstProcessos.ItemTemplateSelector = _seletorGrupos = new SeletorTemplateProcessos
+        PaginaProcessosView.LstProcessos.ItemsSource = _linhasProcessos;
+        PaginaDetalhesView.LstDetalhes.ItemsSource = _linhasDetalhes;
+        PaginaProcessosView.LstProcessos.ItemTemplateSelector = _seletorGrupos = new SeletorTemplateProcessos
         {
             GrupoTemplate = (DataTemplate)FindResource("TplGrupoProcessos"),
             ItemTemplate = (DataTemplate)FindResource("TplItemProcessos"),
         };
-        LstDetalhes.ItemTemplate = (DataTemplate)FindResource("TplDetalhes");
-        foreach (var lista in new[] { LstProcessos, LstDetalhes })
+        PaginaDetalhesView.LstDetalhes.ItemTemplate = (DataTemplate)FindResource("TplDetalhes");
+        foreach (var lista in new[] { PaginaProcessosView.LstProcessos, PaginaDetalhesView.LstDetalhes })
         {
             var menu = new ContextMenu { Style = (Style)FindResource("EstiloMenu") };
             menu.Opened += MenuContexto_Opening;
@@ -244,7 +244,7 @@ public partial class MainWindow
             ReconstruirArvore();
             return;
         }
-        if (_seletorGrupos is not null) LstProcessos.ItemTemplateSelector = _seletorGrupos;
+        if (_seletorGrupos is not null) PaginaProcessosView.LstProcessos.ItemTemplateSelector = _seletorGrupos;
         string filtro = TxtBuscar.Text;
         var linhasAtuais = SincronizarLinhas();
         var filtrados = _ultimaLeitura
@@ -286,7 +286,7 @@ public partial class MainWindow
                 assinatura.Add("P|" + filho.Pid);
             }
         }
-        _assinaturaProc = AplicarLinhas(_linhasProcessos, LstProcessos, linhas, assinatura, _assinaturaProc, _config.SeguirSelecionado);
+        _assinaturaProc = AplicarLinhas(_linhasProcessos, PaginaProcessosView.LstProcessos, linhas, assinatura, _assinaturaProc, _config.SeguirSelecionado);
     }
 
     private GrupoLinha ObterGrupo(string chave, List<ProcessoLinha> filhos)
@@ -335,7 +335,7 @@ public partial class MainWindow
             .ToList();
         var linhas = ordenados.Cast<object>().ToList();
         var assinatura = ordenados.Select(l => "P|" + l.Pid).ToList();
-        _assinaturaDet = AplicarLinhas(_linhasDetalhes, LstDetalhes, linhas, assinatura, _assinaturaDet, _config.SeguirSelecionado);
+        _assinaturaDet = AplicarLinhas(_linhasDetalhes, PaginaDetalhesView.LstDetalhes, linhas, assinatura, _assinaturaDet, _config.SeguirSelecionado);
     }
 
     private static IComparer<object?> ComparadorValores(bool decrescente)

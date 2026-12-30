@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using GerenciadorTemperaturas.Core.Native;
 using GerenciadorTemperaturas.Core.Sampling;
 using GerenciadorTemperaturas.Dialogs;
 using GerenciadorTemperaturas.Services;
@@ -21,10 +22,10 @@ public partial class MainWindow
 
     private void InicializarPaginas()
     {
-        LstInicio.ItemsSource = _linhasInicio;
-        LstServicos.ItemsSource = _linhasServicos;
-        LstUsuarios.ItemsSource = _linhasUsuarios;
-        LstHistorico.ItemsSource = _linhasHistorico;
+        PaginaInicializacaoView.LstInicio.ItemsSource = _linhasInicio;
+        PaginaServicosView.LstServicos.ItemsSource = _linhasServicos;
+        PaginaUsuariosView.LstUsuarios.ItemsSource = _linhasUsuarios;
+        PaginaHistoricoView.LstHistorico.ItemsSource = _linhasHistorico;
         _timerPaginas = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timerPaginas.Tick += async (_, _) =>
         {
@@ -53,16 +54,7 @@ public partial class MainWindow
             if (pagina == Pagina.Servicos)
             {
                 var itens = await Task.Run(PaginasSampler.LerServicos);
-                var grupos = await Task.Run(PaginasSampler.LerGruposServicosPorPid);
-                Dispatcher.Invoke(() =>
-                {
-                    AcoesProcesso.GruposPorPid = grupos;
-                    foreach (var item in itens)
-                    {
-                        item.Grupo = grupos.TryGetValue(item.Pid, out var g) ? g : "";
-                    }
-                    PreencherServicos(itens);
-                });
+                Dispatcher.Invoke(() => PreencherServicos(itens));
             }
             if (pagina == Pagina.Usuarios)
             {
@@ -119,6 +111,8 @@ public partial class MainWindow
             }
             linha.Descricao = item.Descricao;
             linha.Grupo = item.Grupo;
+            linha.TipoInicio = item.TipoInicio;
+            linha.Conta = item.Conta;
             linha.Pid = item.Pid;
             linha.Status = item.Status;
             linha.EmExecucao = item.EmExecucao;
@@ -134,34 +128,57 @@ public partial class MainWindow
 
     private void PreencherUsuarios(List<SessaoUsuario> sessoes)
     {
-        _linhasUsuarios.Clear();
+        int? selecionada = (PaginaUsuariosView.LstUsuarios.SelectedItem as UsuarioLinha)?.SessaoId;
+        var existentes = _linhasUsuarios.ToDictionary(u => u.SessaoId);
+        var novas = new List<UsuarioLinha>();
         foreach (var s in sessoes)
         {
             var doSessao = _ultimaLeitura.Where(p => p.SessaoId == s.SessaoId).ToList();
-            _linhasUsuarios.Add(new UsuarioLinha
+            if (!existentes.TryGetValue(s.SessaoId, out var linha))
             {
-                SessaoId = s.SessaoId,
-                Nome = s.Usuario,
-                Status = s.Status,
-                Processos = doSessao.Count,
-                Cpu = doSessao.Sum(p => p.CpuPercentual),
-                Memoria = doSessao.Sum(p => p.MemoriaBytes),
-                Disco = doSessao.Sum(p => p.DiscoBytesPorSegundo),
-                Rede = doSessao.Sum(p => p.RedeBytesPorSegundo),
-            });
+                linha = new UsuarioLinha { SessaoId = s.SessaoId };
+            }
+            linha.Nome = s.Usuario;
+            linha.Status = s.Status;
+            linha.EstadoCodigo = s.EstadoCodigo;
+            linha.Atual = s.Atual;
+            linha.UsuarioCompleto = _config.MostrarNomeCompletoDaConta || s.Dominio.Length == 0
+                ? s.Usuario
+                : s.Dominio + "\\" + s.Usuario;
+            linha.Processos = doSessao.Count;
+            linha.Cpu = doSessao.Sum(p => p.CpuPercentual);
+            linha.Memoria = doSessao.Sum(p => p.MemoriaBytes);
+            linha.Disco = doSessao.Sum(p => p.DiscoBytesPorSegundo);
+            linha.Rede = doSessao.Sum(p => p.RedeBytesPorSegundo);
+            novas.Add(linha);
         }
+        bool mesmaOrdem = novas.Count == _linhasUsuarios.Count
+            && novas.Zip(_linhasUsuarios).All(par => ReferenceEquals(par.First, par.Second));
+        if (!mesmaOrdem)
+        {
+            _linhasUsuarios.Clear();
+            foreach (var linha in novas) _linhasUsuarios.Add(linha);
+            if (selecionada is int idSelecionado)
+            {
+                PaginaUsuariosView.LstUsuarios.SelectedItem = novas.FirstOrDefault(u => u.SessaoId == idSelecionado);
+            }
+        }
+        AtualizarBotoesPagina();
     }
 
 
     private void AtualizarBotoesPagina()
     {
-        BtnHabilitarInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && LstInicio.SelectedItem is InicioLinha { Habilitado: false };
-        BtnDesabilitarInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && LstInicio.SelectedItem is InicioLinha { Habilitado: true };
-        BtnPropriedadesInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && LstInicio.SelectedItem is InicioLinha;
-        var servico = LstServicos.SelectedItem as ServicoLinha;
+        BtnHabilitarInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && PaginaInicializacaoView.LstInicio.SelectedItem is InicioLinha { Habilitado: false };
+        BtnDesabilitarInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && PaginaInicializacaoView.LstInicio.SelectedItem is InicioLinha { Habilitado: true };
+        BtnPropriedadesInicio.IsEnabled = _paginaAtual == Pagina.Inicializacao && PaginaInicializacaoView.LstInicio.SelectedItem is InicioLinha;
+        var servico = PaginaServicosView.LstServicos.SelectedItem as ServicoLinha;
         BtnIniciarServico.IsEnabled = _paginaAtual == Pagina.Servicos && servico is { EmExecucao: false };
         BtnPararServico.IsEnabled = _paginaAtual == Pagina.Servicos && servico is { EmExecucao: true };
         BtnReiniciarServico.IsEnabled = _paginaAtual == Pagina.Servicos && servico is { EmExecucao: true };
+        var usuario = PaginaUsuariosView.LstUsuarios.SelectedItem as UsuarioLinha;
+        BtnDesconectarUsuario.IsEnabled = _paginaAtual == Pagina.Usuarios && usuario is { Atual: false, EstadoCodigo: 0 };
+        BtnFazerLogoffUsuario.IsEnabled = _paginaAtual == Pagina.Usuarios && usuario is not null;
     }
 
     private void BtnHabilitarInicio_Click(object sender, RoutedEventArgs e) => AlternarSelecionadoInicio();
@@ -169,7 +186,7 @@ public partial class MainWindow
 
     private void AlternarSelecionadoInicio()
     {
-        if (LstInicio.SelectedItem is not InicioLinha linha) return;
+        if (PaginaInicializacaoView.LstInicio.SelectedItem is not InicioLinha linha) return;
         var item = new ItemInicializacao
         {
             Nome = linha.Nome,
@@ -190,20 +207,20 @@ public partial class MainWindow
 
     private void BtnPropriedadesInicio_Click(object sender, RoutedEventArgs e)
     {
-        if (LstInicio.SelectedItem is InicioLinha linha && !string.IsNullOrWhiteSpace(linha.Caminho) && File.Exists(linha.Caminho))
+        if (PaginaInicializacaoView.LstInicio.SelectedItem is InicioLinha linha && !string.IsNullOrWhiteSpace(linha.Caminho) && File.Exists(linha.Caminho))
         {
             AcoesProcesso.AbrirPropriedades(linha.Caminho);
         }
     }
 
-    private void LstPaginas_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    internal void LstPaginas_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         AtualizarBotoesPagina();
     }
 
-    private void LstInicio_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    internal void LstInicio_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (LstInicio.SelectedItem is InicioLinha linha && !string.IsNullOrWhiteSpace(linha.Caminho) && File.Exists(linha.Caminho))
+        if (PaginaInicializacaoView.LstInicio.SelectedItem is InicioLinha linha && !string.IsNullOrWhiteSpace(linha.Caminho) && File.Exists(linha.Caminho))
         {
             AcoesProcesso.AbrirLocalDoArquivo(linha.Caminho);
         }
@@ -215,7 +232,7 @@ public partial class MainWindow
 
     private void ControlarServicoSelecionado(string acao)
     {
-        if (LstServicos.SelectedItem is not ServicoLinha servico) return;
+        if (PaginaServicosView.LstServicos.SelectedItem is not ServicoLinha servico) return;
         if (acao == "parar" || acao == "reiniciar")
         {
             if (!Dialogos.Confirmar(this, "Serviços", $"{(acao == "parar" ? "Parar" : "Reiniciar")} o serviço {servico.NomeExibicao} ({servico.Nome})?", acao == "parar" ? "Parar" : "Reiniciar")) return;
@@ -237,11 +254,42 @@ public partial class MainWindow
         try { Process.Start(new ProcessStartInfo("netplwiz.exe") { UseShellExecute = true }); } catch { }
     }
 
-    private void BtnDesconectar_Click(object sender, RoutedEventArgs e)
+    private async void BtnDesconectar_Click(object sender, RoutedEventArgs e)
     {
-        if (_paginaAtual == Pagina.Usuarios)
+        if (PaginaUsuariosView.LstUsuarios.SelectedItem is not UsuarioLinha linha) return;
+        if (!Dialogos.Confirmar(this, "Usuários",
+            $"Desconectar {linha.Nome}? Os programas abertos nessa sessão continuarão abertos em segundo plano.",
+            "Desconectar"))
         {
-            Dialogos.Aviso(this, "Usuários", "Para desconectar outra sessão, use o menu do usuário no sistema. A sessão atual não pode ser desconectada de dentro do próprio aplicativo.");
+            return;
         }
+        bool ok = await Task.Run(() => SessoesWindows.Desconectar((uint)linha.SessaoId, linha.UsuarioCompleto));
+        if (!ok)
+        {
+            Dialogos.Aviso(this, "Usuários", "Não foi possível desconectar essa sessão. Ela pode ter mudado de usuário ou o Windows negou o acesso.");
+            return;
+        }
+        _ = AtualizarPaginaAsync(Pagina.Usuarios);
+    }
+
+    private async void BtnFazerLogoff_Click(object sender, RoutedEventArgs e)
+    {
+        if (PaginaUsuariosView.LstUsuarios.SelectedItem is not UsuarioLinha linha) return;
+        string avisoAtual = linha.Atual
+            ? " Esta é a sua sessão atual: todos os programas abertos serão fechados e o próprio taskmanager-temps também será encerrado."
+            : "";
+        if (!Dialogos.Confirmar(this, "Usuários",
+            $"Fazer logoff de {linha.Nome}? Todos os programas abertos nessa sessão serão fechados sem salvar.{avisoAtual}",
+            "Fazer logoff"))
+        {
+            return;
+        }
+        bool ok = await Task.Run(() => SessoesWindows.FazerLogoff((uint)linha.SessaoId, linha.UsuarioCompleto));
+        if (!ok)
+        {
+            Dialogos.Aviso(this, "Usuários", "Não foi possível fazer logoff dessa sessão. Ela pode ter mudado de usuário ou o Windows negou o acesso.");
+            return;
+        }
+        _ = AtualizarPaginaAsync(Pagina.Usuarios);
     }
 }

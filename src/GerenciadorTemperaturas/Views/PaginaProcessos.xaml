@@ -1,0 +1,103 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GerenciadorTemperaturas.ViewModels"
+             xmlns:conv="clr-namespace:GerenciadorTemperaturas.Conversores"
+             xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles"
+             xmlns:views="clr-namespace:GerenciadorTemperaturas.Views"
+             x:Class="GerenciadorTemperaturas.Views.PaginaProcessos">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="PnlProcessos">
+              <Grid x:Name="PainelProc" VerticalAlignment="Stretch">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="22" />
+                    <RowDefinition Height="28" />
+                    <RowDefinition Height="*" />
+                  </Grid.RowDefinitions>
+                  <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" MinWidth="200" />
+                      <ColumnDefinition Width="130" />
+                      <ColumnDefinition Width="84" />
+                      <ColumnDefinition Width="136" />
+                      <ColumnDefinition Width="90" />
+                      <ColumnDefinition Width="90" />
+                      <ColumnDefinition Width="{Binding MostrarGpuMemoria, Converter={StaticResource BoolLargura}, ConverterParameter=110}" />
+                      <ColumnDefinition Width="{Binding MostrarGpuMotor, Converter={StaticResource BoolLargura}, ConverterParameter=120}" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TotProcCpu" Grid.Column="2" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                    <TextBlock x:Name="TotProcMemoria" Grid.Column="3" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                    <TextBlock x:Name="TotProcDisco" Grid.Column="4" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                    <TextBlock x:Name="TotProcRede" Grid.Column="5" Text="—" FontSize="12" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="0,0,8,1" />
+                  </Grid>
+                  <Border Grid.Row="1" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MinWidth="200" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="136" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="{Binding MostrarGpuMemoria, Converter={StaticResource BoolLargura}, ConverterParameter=110}" />
+                        <ColumnDefinition Width="{Binding MostrarGpuMotor, Converter={StaticResource BoolLargura}, ConverterParameter=120}" />
+                      </Grid.ColumnDefinitions>
+                      <Button Grid.Column="0" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Nome" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Nome" />
+                          <TextBlock x:Name="SetaProcNome" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="1" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Status" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Status" />
+                          <TextBlock x:Name="SetaProcStatus" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="2" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="Cpu" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="CPU" />
+                          <TextBlock x:Name="SetaProcCpu" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="3" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="Memoria" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Memória" />
+                          <TextBlock x:Name="SetaProcMemoria" Text="˅" Margin="4,0,0,0" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="4" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="Disco" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Disco" />
+                          <TextBlock x:Name="SetaProcDisco" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="5" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="Rede" Click="CabProc_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Rede" />
+                          <TextBlock x:Name="SetaProcRede" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="6" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="GpuMemoria" Click="CabProc_Click" Visibility="{Binding MostrarGpuMemoria, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Memória da GPU" />
+                          <TextBlock x:Name="SetaProcGpuMemoria" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="7" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="GpuMotor" Click="CabProc_Click" Visibility="{Binding MostrarGpuMotor, Converter={StaticResource BoolVis}}">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Motor da GPU" />
+                          <TextBlock x:Name="SetaProcGpuMotor" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                  </Border>
+                  <ListBox x:Name="LstProcessos" Grid.Row="2" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource LinhaLista}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="Lst_SelectionChanged" MouseDoubleClick="LstProc_MouseDoubleClick">
+                    <ListBox.Resources>
+                      <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollDiscreto}" />
+                    </ListBox.Resources>
+                  </ListBox>
+              </Grid>
+            </Grid>
+
+            
+            
+</UserControl>

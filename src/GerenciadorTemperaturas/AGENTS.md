@@ -203,20 +203,21 @@ Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mu
 
 | Function | Lines | Parameters | Description |
 |---|---|---|---|
-| `InicializarPaginas` | 22-40 | `` | Método inicializar paginas. |
-| `AtualizarPaginaAsync` | 42-79 | `Pagina pagina` | Método atualizar pagina async. |
-| `PreencherInicio` | 81-108 | `List<ItemInicializacao> itens` | Método preencher inicio. |
-| `PreencherServicos` | 110-133 | `List<ItemServico> itens` | Método preencher servicos. |
-| `PreencherUsuarios` | 135-153 | `List<SessaoUsuario> sessoes` | Método preencher usuarios. |
-| `AtualizarBotoesPagina` | 156-168 | `` | Método atualizar botoes pagina. |
-| `AlternarSelecionadoInicio` | 170-189 | `` | Método alternar selecionado inicio. |
-| `BtnPropriedadesInicio_Click` | 191-197 | `object sender, RoutedEventArgs e` | Método btn propriedades inicio click. |
-| `LstPaginas_SelectionChanged` | 199-202 | `object sender, SelectionChangedEventArgs e` | Método lst paginas selection changed. |
-| `LstInicio_MouseDoubleClick` | 204-214 | `object sender, System.Windows.Input.MouseButtonEventArgs e` | Método lst inicio mouse double click. |
-| `ControlarServicoSelecionado` | 216-228 | `string acao` | Método controlar servico selecionado. |
-| `BtnAbrirServicos_Click` | 230-233 | `object sender, RoutedEventArgs e` | Método btn abrir servicos click. |
-| `BtnGerenciarUsuarios_Click` | 235-238 | `object sender, RoutedEventArgs e` | Método btn gerenciar usuarios click. |
-| `BtnDesconectar_Click` | 240-247 | `object sender, RoutedEventArgs e` | Método btn desconectar click. |
+| `InicializarPaginas` | 23-41 | `` | Método inicializar paginas. |
+| `AtualizarPaginaAsync` | 43-71 | `Pagina pagina` | Método atualizar pagina async. |
+| `PreencherInicio` | 73-100 | `List<ItemInicializacao> itens` | Método preencher inicio. |
+| `PreencherServicos` | 102-127 | `List<ItemServico> itens` | Método preencher servicos. |
+| `PreencherUsuarios` | 129-167 | `List<SessaoUsuario> sessoes` | Método preencher usuarios. |
+| `AtualizarBotoesPagina` | 170-185 | `` | Método atualizar botoes pagina. |
+| `AlternarSelecionadoInicio` | 187-206 | `` | Método alternar selecionado inicio. |
+| `BtnPropriedadesInicio_Click` | 208-214 | `object sender, RoutedEventArgs e` | Método btn propriedades inicio click. |
+| `LstPaginas_SelectionChanged` | 216-219 | `object sender, SelectionChangedEventArgs e` | Método lst paginas selection changed. |
+| `LstInicio_MouseDoubleClick` | 221-231 | `object sender, System.Windows.Input.MouseButtonEventArgs e` | Método lst inicio mouse double click. |
+| `ControlarServicoSelecionado` | 233-245 | `string acao` | Método controlar servico selecionado. |
+| `BtnAbrirServicos_Click` | 247-250 | `object sender, RoutedEventArgs e` | Método btn abrir servicos click. |
+| `BtnGerenciarUsuarios_Click` | 252-255 | `object sender, RoutedEventArgs e` | Método btn gerenciar usuarios click. |
+| `BtnDesconectar_Click` | 257-273 | `object sender, RoutedEventArgs e` | Método btn desconectar click. |
+| `BtnFazerLogoff_Click` | 275-295 | `object sender, RoutedEventArgs e` | Método btn fazer logoff click. |
 
 ## `MainWindowTemperaturas.cs`
 

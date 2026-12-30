@@ -18,11 +18,11 @@ Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mu
 | `CriarDespejoDeMemoria` | 131-148 | `ProcessoLeitura item` | Método criar despejo de memoria. |
 | `AbrirLocalDoArquivo` | 150-159 | `string caminho` | Método abrir local do arquivo. |
 | `AbrirPropriedades` | 161-171 | `string caminho` | Método abrir propriedades. |
-| `PesquisarOnline` | 173-184 | `ProcessoLeitura item` | Método pesquisar online. |
-| `AlternarPara` | 186-229 | `IntPtr janela` | Método alternar para. |
-| `ObterPastaDeTrabalho` | 231-240 | `string arquivo` | Método obter pasta de trabalho. |
-| `DividirComando` | 242-275 | `string comando` | Método dividir comando. |
-| `QuotarSePrecisar` | 277-282 | `string texto` | Método quotar se precisar. |
+| `PesquisarOnline` | 173-182 | `ProcessoLeitura item` | Método pesquisar online. |
+| `AlternarPara` | 184-227 | `IntPtr janela` | Método alternar para. |
+| `ObterPastaDeTrabalho` | 229-238 | `string arquivo` | Método obter pasta de trabalho. |
+| `DividirComando` | 240-273 | `string comando` | Método dividir comando. |
+| `QuotarSePrecisar` | 275-280 | `string texto` | Método quotar se precisar. |
 
 ## `ConfiguracoesApp.cs`
 

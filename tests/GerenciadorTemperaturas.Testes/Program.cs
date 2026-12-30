@@ -244,7 +244,6 @@ var retratoTeste = RetratoProcessos.LerDoBuffer(bufferRetrato);
 Checar("retrato dois processos", retratoTeste.Count == 2 && retratoTeste.ContainsKey(4321) && retratoTeste.ContainsKey(4));
 Checar("retrato campos primeiro", retratoTeste[4321].ProcessoPai == 111 && retratoTeste[4321].SessaoId == 1 && retratoTeste[4321].Threads == 17 && retratoTeste[4321].Identificadores == 222 && retratoTeste[4321].TicksCpu == 3000 && retratoTeste[4321].InicioTicks == 123456789 && retratoTeste[4321].PrioridadeBase == 8 && retratoTeste[4321].MemoriaBytes == 777000 && retratoTeste[4321].MemoriaPrivadaBytes == 555000 && retratoTeste[4321].LeituraBytes == 9000 && retratoTeste[4321].EscritaBytes == 3000);
 Checar("retrato campos segundo", retratoTeste[4].TicksCpu == 30 && retratoTeste[4].InicioTicks == 999 && retratoTeste[4].LeituraBytes == 5 && retratoTeste[4].EscritaBytes == 7);
-
 Checar("etw orfa pid morto", RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw9999", 8480, new HashSet<int> { 8480 }));
 Checar("etw nao orfa pid vivo do programa", !RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw9999", 8480, new HashSet<int> { 8480, 9999 }));
 Checar("etw nao orfa sessao propria", !RedePorProcessoEtw.EhSessaoOrfa("GerenciadorTemperaturasEtw8480", 8480, new HashSet<int>()));
@@ -394,6 +393,7 @@ falhas += await AtualizacaoTestes.RodarAsync();
 falhas += TemaTestes.Rodar();
 falhas += ArvoreTestes.Rodar();
 falhas += DetalhesTestes.Rodar();
+falhas += SessoesServicosTestes.Rodar();
 
 Console.WriteLine(falhas == 0 ? "TODOS PASSARAM" : ("FALHAS=" + falhas));
 return falhas;

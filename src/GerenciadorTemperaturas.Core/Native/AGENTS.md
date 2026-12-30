@@ -2,6 +2,12 @@
 
 Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mudar estas funções.
 
+## `AtalhosWindows.cs`
+
+| Function | Lines | Parameters | Description |
+|---|---|---|---|
+| `ObterDestinoAtalho` | 9-43 | `string caminhoAtalho` | Método obter destino atalho. |
+
 ## `ProcessoNativo.Detalhes.cs`
 
 | Function | Lines | Parameters | Description |
@@ -36,3 +42,16 @@ Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mu
 | `ObterIo` | 300-333 | `int pid, out ulong leituraBytes, out ulong escritaBytes` | Método obter io. |
 | `ObterDescricaoArquivo` | 336-350 | `string caminho` | Método obter descricao arquivo. |
 | `ObterEditorArquivo` | 352-367 | `string caminho` | Método obter editor arquivo. |
+
+## `SessoesWindows.cs`
+
+| Function | Lines | Parameters | Description |
+|---|---|---|---|
+| `TraduzirEstado` | 57-73 | `uint codigo` | Método traduzir estado. |
+| `LerSessoes` | 75-87 | `` | Método ler sessoes. |
+| `InvalidarCache` | 89-96 | `` | Método invalidar cache. |
+| `Desconectar` | 98-105 | `uint sessaoId, string usuarioEsperado` | Método desconectar. |
+| `FazerLogoff` | 107-114 | `uint sessaoId, string usuarioEsperado` | Método fazer logoff. |
+| `SessaoConfere` | 116-126 | `uint sessaoId, string usuarioEsperado` | Método sessao confere. |
+| `LerTodas` | 128-168 | `` | Método ler todas. |
+| `ConsultarTexto` | 170-192 | `uint sessaoId, int classe` | Método consultar texto. |

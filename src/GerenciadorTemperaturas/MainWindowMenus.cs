@@ -41,23 +41,23 @@ public partial class MainWindow
         _itemMenuAtual = ItemDoEvento(e.OriginalSource);
         if (_itemMenuAtual is GerenciadorTemperaturas.ViewModels.ArvoreLinha arvoreSel)
         {
-            LstProcessos.SelectedItem = arvoreSel;
+            PaginaProcessosView.LstProcessos.SelectedItem = arvoreSel;
         }
         object? item = Desembrulhar(_itemMenuAtual);
         if (item is ProcessoLinha selecionado)
         {
             if (_paginaAtual == Pagina.Detalhes)
             {
-                LstDetalhes.SelectedItem = selecionado;
+                PaginaDetalhesView.LstDetalhes.SelectedItem = selecionado;
             }
             else if (_itemMenuAtual is ProcessoLinha)
             {
-                LstProcessos.SelectedItem = selecionado;
+                PaginaProcessosView.LstProcessos.SelectedItem = selecionado;
             }
         }
         else if (item is GrupoLinha grupoSel)
         {
-            LstProcessos.SelectedItem = grupoSel;
+            PaginaProcessosView.LstProcessos.SelectedItem = grupoSel;
         }
         if (item is GrupoLinha grupo)
         {
@@ -113,7 +113,7 @@ public partial class MainWindow
             ReconstruirProcessos();
             if (_linhasPorPid.TryGetValue(linha.Pid, out var atual))
             {
-                LstProcessos.SelectedItem = atual;
+                PaginaProcessosView.LstProcessos.SelectedItem = atual;
             }
         }, noGrupo > 1));
         menu.Items.Add(CriarItem("Alternar para", () => AcoesProcesso.AlternarPara(linha.JanelaPrincipal), linha.JanelaPrincipal != IntPtr.Zero));

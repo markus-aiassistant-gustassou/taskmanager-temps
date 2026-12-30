@@ -18,7 +18,7 @@ public partial class MainWindow
 
     private void InicializarTemperaturas()
     {
-        ListaCartoesTemperatura.ItemsSource = _cartoesTemp;
+        PaginaTemperaturasView.ListaCartoesTemperatura.ItemsSource = _cartoesTemp;
     }
 
     private void AtualizarTemperaturas(SensoresLeitura? s)
@@ -48,27 +48,27 @@ public partial class MainWindow
         bool driverAusente = !s.PawnIoInstalado;
         bool precisaInstalar = SensorSampler.PrecisaInstalarPawnIo(s.PawnIoInstalado, s.VersaoPawnIo);
         bool leituraFalhou = s.PawnIoInstalado && !s.CpuTemTemperatura;
-        TempAvisoDriver.Visibility = precisaInstalar || leituraFalhou ? Visibility.Visible : Visibility.Collapsed;
-        BtnInstalarPawnIo.Visibility = precisaInstalar ? Visibility.Visible : Visibility.Collapsed;
+        PaginaTemperaturasView.TempAvisoDriver.Visibility = precisaInstalar || leituraFalhou ? Visibility.Visible : Visibility.Collapsed;
+        PaginaTemperaturasView.BtnInstalarPawnIo.Visibility = precisaInstalar ? Visibility.Visible : Visibility.Collapsed;
         if (driverAusente)
         {
-            TempAvisoTexto.Text = "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.";
+            PaginaTemperaturasView.TempAvisoTexto.Text = "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.";
         }
         else if (precisaInstalar)
         {
-            TempAvisoTexto.Text = "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.";
+            PaginaTemperaturasView.TempAvisoTexto.Text = "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.";
         }
         else if (leituraFalhou)
         {
-            TempAvisoTexto.Text = "A leitura de processador e placa mãe não respondeu agora. Os demais sensores continuam funcionando.";
+            PaginaTemperaturasView.TempAvisoTexto.Text = "A leitura de processador e placa mãe não respondeu agora. Os demais sensores continuam funcionando.";
         }
 
         string agora = s.UltimaAtualizacao.ToString("HH:mm:ss", pt);
         string cpuTxt = s.CpuTemTemperatura ? Math.Round(s.TemperaturaCpu) + " °C" : "—";
         string gpuTxt = s.GpuTemTemperatura ? Math.Round(s.TemperaturaGpu) + " °C" : "—";
-        TempResumoPrincipal.Text = $"Processador {cpuTxt}   ·   GPU {gpuTxt}   ·   {_infoSistema?.NomeCpu ?? ""}";
+        PaginaTemperaturasView.TempResumoPrincipal.Text = $"Processador {cpuTxt}   ·   GPU {gpuTxt}   ·   {_infoSistema?.NomeCpu ?? ""}";
         string estadoLeitura = s.CpuTemTemperatura ? "Leitura ao vivo" : driverAusente ? "Leitura parcial (driver ausente)" : "Leitura parcial";
-        TempResumoDetalhe.Text = estadoLeitura + $"  ·   atualizado às {agora}  ·  mínimo e máximo desde a abertura do aplicativo";
+        PaginaTemperaturasView.TempResumoDetalhe.Text = estadoLeitura + $"  ·   atualizado às {agora}  ·  mínimo e máximo desde a abertura do aplicativo";
         VerificarPromptPawnIo(s);
     }
 
@@ -86,7 +86,7 @@ public partial class MainWindow
         }
     }
 
-    private void BtnInstalarPawnIo_Click(object sender, RoutedEventArgs e)
+    internal void BtnInstalarPawnIo_Click(object sender, RoutedEventArgs e)
     {
         _ = InstalarPawnIoAsync();
     }

@@ -1,0 +1,13 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GerenciadorTemperaturas.ViewModels"
+             xmlns:conv="clr-namespace:GerenciadorTemperaturas.Conversores"
+             xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles"
+             xmlns:views="clr-namespace:GerenciadorTemperaturas.Views"
+             x:Class="GerenciadorTemperaturas.Views.CartoesDesempenho">
+<ScrollViewer xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" VerticalScrollBarVisibility="Auto" Margin="0,0,10,0">
+                <StackPanel x:Name="PainelCartoesPerf" />
+              </ScrollViewer>
+
+              
+</UserControl>

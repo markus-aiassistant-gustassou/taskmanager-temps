@@ -34,8 +34,8 @@ public partial class MainWindow
         int versao = ++_historicoVersao;
         if (_linhasHistorico.Count == 0)
         {
-            TxtHistoricoEstado.Text = "Lendo o histórico de aplicativos...";
-            TxtHistoricoEstado.Visibility = Visibility.Visible;
+            PaginaHistoricoView.TxtHistoricoEstado.Text = "Lendo o histórico de aplicativos...";
+            PaginaHistoricoView.TxtHistoricoEstado.Visibility = Visibility.Visible;
         }
         try
         {
@@ -91,8 +91,8 @@ public partial class MainWindow
 
     private void AplicarFiltroHistorico()
     {
-        if (LstHistorico is null || TxtHistoricoEstado is null
-            || TxtHistoricoResumo is null || BordaCabecalhoHistorico is null)
+        if (PaginaHistoricoView.LstHistorico is null || PaginaHistoricoView.TxtHistoricoEstado is null
+            || PaginaHistoricoView.TxtHistoricoResumo is null || PaginaHistoricoView.BordaCabecalhoHistorico is null)
         {
             return;
         }
@@ -132,47 +132,47 @@ public partial class MainWindow
         }
 
         bool temLinhas = _linhasHistorico.Count > 0;
-        LstHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
-        BordaCabecalhoHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
-        TxtHistoricoEstado.Visibility = temLinhas ? Visibility.Collapsed : Visibility.Visible;
+        PaginaHistoricoView.LstHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
+        PaginaHistoricoView.BordaCabecalhoHistorico.Visibility = temLinhas ? Visibility.Visible : Visibility.Collapsed;
+        PaginaHistoricoView.TxtHistoricoEstado.Visibility = temLinhas ? Visibility.Collapsed : Visibility.Visible;
 
         if (_historicoLeitura is not null)
         {
             string desde = _historicoLeitura.DesdeUtc.ToLocalTime().ToString("dd/MM/yyyy");
             string atualizado = _historicoLidoEm?.ToString("HH:mm:ss") ?? "";
-            TxtHistoricoResumo.Text = $"Uso dos últimos 30 dias, desde {desde} · atualizado às {atualizado}"
+            PaginaHistoricoView.TxtHistoricoResumo.Text = $"Uso dos últimos 30 dias, desde {desde} · atualizado às {atualizado}"
                 + (_historicoLeitura.IncluiContasSistema ? "" : " · somente a sua conta");
         }
         else
         {
-            TxtHistoricoResumo.Text = "";
+            PaginaHistoricoView.TxtHistoricoResumo.Text = "";
         }
 
         if (temLinhas)
         {
-            TxtHistoricoEstado.Text = "";
+            PaginaHistoricoView.TxtHistoricoEstado.Text = "";
             return;
         }
 
         if (_historicoErro is not null)
         {
-            TxtHistoricoEstado.Text = _historicoErroGenerico
+            PaginaHistoricoView.TxtHistoricoEstado.Text = _historicoErroGenerico
                 ? _historicoErro
                 : $"Não foi possível ler o histórico de aplicativos: {_historicoErro}. Verifique se o serviço de Política de Diagnóstico (DPS) do Windows está em execução.";
         }
         else if (_itensHistorico.Count == 0)
         {
-            TxtHistoricoEstado.Text = _historicoLeitura is null
+            PaginaHistoricoView.TxtHistoricoEstado.Text = _historicoLeitura is null
                 ? "Lendo o histórico de aplicativos..."
                 : "Nenhum uso de aplicativos foi registrado nos últimos 30 dias.";
         }
         else if (!string.IsNullOrWhiteSpace(filtro))
         {
-            TxtHistoricoEstado.Text = "Nenhum aplicativo encontrado para a pesquisa.";
+            PaginaHistoricoView.TxtHistoricoEstado.Text = "Nenhum aplicativo encontrado para a pesquisa.";
         }
         else
         {
-            TxtHistoricoEstado.Text = "Nenhum pacote foi registrado nos últimos 30 dias.";
+            PaginaHistoricoView.TxtHistoricoEstado.Text = "Nenhum pacote foi registrado nos últimos 30 dias.";
         }
     }
 }

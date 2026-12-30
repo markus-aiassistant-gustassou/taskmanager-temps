@@ -1,0 +1,86 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GerenciadorTemperaturas.ViewModels"
+             xmlns:conv="clr-namespace:GerenciadorTemperaturas.Conversores"
+             xmlns:controles="clr-namespace:GerenciadorTemperaturas.Controles"
+             xmlns:views="clr-namespace:GerenciadorTemperaturas.Views"
+             x:Class="GerenciadorTemperaturas.Views.PaginaDetalhes">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="PnlDetalhes">
+              <Grid x:Name="PainelDet" VerticalAlignment="Stretch">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="28" />
+                    <RowDefinition Height="*" />
+                  </Grid.RowDefinitions>
+                  <Border Grid.Row="0" BorderBrush="{DynamicResource GridLine}" BorderThickness="0,0,0,1">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="0.95*" MinWidth="180" />
+                        <ColumnDefinition Width="76" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="*" MinWidth="200" />
+                      </Grid.ColumnDefinitions>
+                      <Button Grid.Column="0" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Nome" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Nome" />
+                          <TextBlock x:Name="SetaDetNome" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="1" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Pid" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="PID" />
+                          <TextBlock x:Name="SetaDetPid" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="2" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Status" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Status" />
+                          <TextBlock x:Name="SetaDetStatus" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="3" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Usuario" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Nome de usuário" />
+                          <TextBlock x:Name="SetaDetUsuario" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="4" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Right" Tag="Cpu" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="CPU" />
+                          <TextBlock x:Name="SetaDetCpu" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="5" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Memoria" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Memória (conjunto de trabalho privado ativo)" TextTrimming="CharacterEllipsis" />
+                          <TextBlock x:Name="SetaDetMemoria" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="6" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Arquitetura" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Arquitetura" />
+                          <TextBlock x:Name="SetaDetArquitetura" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="7" Style="{StaticResource BotaoCabecalho}" HorizontalContentAlignment="Left" Tag="Descricao" Click="CabDet_Click">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="Descrição" />
+                          <TextBlock x:Name="SetaDetDescricao" Text="˅" Margin="4,0,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                  </Border>
+                  <ListBox x:Name="LstDetalhes" Grid.Row="1" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource LinhaLista}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" SelectionChanged="Lst_SelectionChanged" MouseDoubleClick="LstDet_MouseDoubleClick">
+                    <ListBox.Resources>
+                      <Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollDiscreto}" />
+                    </ListBox.Resources>
+                  </ListBox>
+              </Grid>
+            </Grid>
+
+            
+            
+</UserControl>

@@ -22,6 +22,12 @@ Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mu
 |---|---|---|---|
 | `Rodar` | 8-43 | `` | Método rodar. |
 
+## `SessoesServicosTestes.cs`
+
+| Function | Lines | Parameters | Description |
+|---|---|---|---|
+| `Rodar` | 9-80 | `` | Método rodar. |
+
 ## `TemaTestes.cs`
 
 | Function | Lines | Parameters | Description |

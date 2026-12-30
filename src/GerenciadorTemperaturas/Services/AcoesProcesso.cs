@@ -181,8 +181,6 @@ public static class AcoesProcesso
         catch { return false; }
     }
 
-    public static Dictionary<int, string> GruposPorPid { get; set; } = new();
-
     public static bool AlternarPara(IntPtr janela)
     {
         if (janela == IntPtr.Zero) return false;

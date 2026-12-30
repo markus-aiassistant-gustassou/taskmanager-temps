@@ -167,7 +167,7 @@ public partial class MainWindow
     private void AtualizarDetalhesSeAberto()
     {
         if (PainelDetalhes.Visibility != Visibility.Visible) return;
-        var lista = _paginaAtual == Pagina.Detalhes ? LstDetalhes : LstProcessos;
+        var lista = _paginaAtual == Pagina.Detalhes ? PaginaDetalhesView.LstDetalhes : PaginaProcessosView.LstProcessos;
         var selecionado = ProcessoSelecionado(lista);
         if (selecionado is not null && selecionado.Pid != _detalhesPidAtual)
         {

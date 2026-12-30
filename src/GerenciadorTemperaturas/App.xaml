@@ -8,6 +8,7 @@
         <ResourceDictionary Source="Themes/Dark.xaml" />
         <ResourceDictionary Source="Themes/Controles.xaml" />
         <ResourceDictionary Source="Themes/EstilosBase.xaml" />
+        <ResourceDictionary Source="Themes/Modelos.xaml" />
       </ResourceDictionary.MergedDictionaries>
       <FontFamily x:Key="FontePrincipal">Segoe UI Variable Text, Segoe UI</FontFamily>
     </ResourceDictionary>

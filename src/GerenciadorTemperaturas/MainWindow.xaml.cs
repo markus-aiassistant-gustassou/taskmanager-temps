@@ -71,15 +71,15 @@ public partial class MainWindow : Window
         };
         _paineis = new Dictionary<Pagina, FrameworkElement>
         {
-            [Pagina.Processos] = PnlProcessos,
-            [Pagina.Desempenho] = PnlDesempenho,
-            [Pagina.Temperaturas] = PnlTemperaturas,
-            [Pagina.Historico] = PnlHistorico,
-            [Pagina.Inicializacao] = PnlInicializacao,
-            [Pagina.Usuarios] = PnlUsuarios,
-            [Pagina.Detalhes] = PnlDetalhes,
-            [Pagina.Servicos] = PnlServicos,
-            [Pagina.Configuracoes] = PnlConfiguracoes,
+            [Pagina.Processos] = PaginaProcessosView,
+            [Pagina.Desempenho] = PaginaDesempenhoView,
+            [Pagina.Temperaturas] = PaginaTemperaturasView,
+            [Pagina.Historico] = PaginaHistoricoView,
+            [Pagina.Inicializacao] = PaginaInicializacaoView,
+            [Pagina.Usuarios] = PaginaUsuariosView,
+            [Pagina.Detalhes] = PaginaDetalhesView,
+            [Pagina.Servicos] = PaginaServicosView,
+            [Pagina.Configuracoes] = PaginaConfiguracoesView,
         };
         _titulos = new Dictionary<Pagina, string>
         {
@@ -130,22 +130,22 @@ public partial class MainWindow : Window
     private void InicializarConfiguracoes()
     {
         _carregando = true;
-        SelecionarItem(CmbTema, _config.Tema switch
+        SelecionarItem(PaginaConfiguracoesView.CmbTema, _config.Tema switch
         {
             "Claro" => "Claro",
             "Escuro" => "Escuro",
             _ => "Usar a configuração do sistema",
         });
-        SelecionarItem(CmbPaginaInicial, _config.PaginaInicial);
-        SelecionarItem(CmbVelocidade, _config.VelocidadeAtualizacao);
-        ChkSempreVisivel.IsChecked = _config.SempreVisivel;
-        ChkMinimizarEmUso.IsChecked = _config.MinimizarEmUso;
-        ChkOcultarAoMinimizar.IsChecked = _config.OcultarAoMinimizar;
-        ChkNomeCompleto.IsChecked = _config.MostrarNomeCompletoDaConta;
-        ChkHistoricoTodos.IsChecked = _config.MostrarHistoricoDeTodosOsProcessos;
-        ChkPerguntarEficiencia.IsChecked = _config.PerguntarAntesDoModoDeEficiencia;
-        ChkSeguirProcesso.IsChecked = _config.SeguirSelecionado;
-        TxtVersaoAtual.Text = "Versão instalada: " + GerenciadorTemperaturas.Core.Atualizacao.Atualizador.VersaoAtual();
+        SelecionarItem(PaginaConfiguracoesView.CmbPaginaInicial, _config.PaginaInicial);
+        SelecionarItem(PaginaConfiguracoesView.CmbVelocidade, _config.VelocidadeAtualizacao);
+        PaginaConfiguracoesView.ChkSempreVisivel.IsChecked = _config.SempreVisivel;
+        PaginaConfiguracoesView.ChkMinimizarEmUso.IsChecked = _config.MinimizarEmUso;
+        PaginaConfiguracoesView.ChkOcultarAoMinimizar.IsChecked = _config.OcultarAoMinimizar;
+        PaginaConfiguracoesView.ChkNomeCompleto.IsChecked = _config.MostrarNomeCompletoDaConta;
+        PaginaConfiguracoesView.ChkHistoricoTodos.IsChecked = _config.MostrarHistoricoDeTodosOsProcessos;
+        PaginaConfiguracoesView.ChkPerguntarEficiencia.IsChecked = _config.PerguntarAntesDoModoDeEficiencia;
+        PaginaConfiguracoesView.ChkSeguirProcesso.IsChecked = _config.SeguirSelecionado;
+        PaginaConfiguracoesView.TxtVersaoAtual.Text = "Versão instalada: " + GerenciadorTemperaturas.Core.Atualizacao.Atualizador.VersaoAtual();
         _carregando = false;
     }
 

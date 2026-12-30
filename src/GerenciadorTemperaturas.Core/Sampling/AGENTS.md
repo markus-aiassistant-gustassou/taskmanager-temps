@@ -80,21 +80,29 @@ Gerado a partir das assinaturas do código. Atualizar no mesmo commit de quem mu
 | `LerSlotsTotais` | 55-67 | `` | Método ler slots totais. |
 | `Ler` | 69-159 | `` | Método ler. |
 
+## `PaginasSampler.Traducoes.cs`
+
+| Function | Lines | Parameters | Description |
+|---|---|---|---|
+| `TraduzirTipoInicio` | 7-18 | `int inicio, int atraso` | Método traduzir tipo inicio. |
+| `TraduzirConta` | 20-29 | `string? conta` | Método traduzir conta. |
+| `TraduzirEstadoSessao` | 31-36 | `uint codigo` | Método traduzir estado sessao. |
+
 ## `PaginasSampler.cs`
 
 | Function | Lines | Parameters | Description |
 |---|---|---|---|
-| `LerInicializacao` | 55-98 | `` | Método ler inicializacao. |
-| `Habilitado` | 100-105 | `string nome, Dictionary<string, bool> aprovados` | Método habilitado. |
-| `LerRun` | 107-130 | `RegistryKey? chave, string origem, Dictionary<string, bool> aprovados, List<ItemInicializacao> itens` | Método ler run. |
-| `LerPastaInicio` | 132-154 | `string pasta, string origem, Dictionary<string, bool> aprovados, List<ItemInicializacao> itens` | Método ler pasta inicio. |
-| `ExtrairCaminho` | 157-168 | `string comando` | Método extrair caminho. |
-| `AlternarInicializacao` | 170-184 | `ItemInicializacao item` | Método alternar inicializacao. |
-| `GravarAprovado` | 186-212 | `string raiz, string caminho, string nome, bool habilitadoAtualmente` | Método gravar aprovado. |
-| `LerServicos` | 213-257 | `` | Método ler servicos. |
-| `TraduzirEstado` | 259-272 | `uint estado` | Método traduzir estado. |
-| `ControlarServico` | 274-285 | `string nome, string acao` | Método controlar servico. |
-| `LerSessoes` | 287-308 | `bool nomeCompleto = false` | Método ler sessoes. |
+| `LerInicializacao` | 60-103 | `` | Método ler inicializacao. |
+| `Habilitado` | 105-110 | `string nome, Dictionary<string, bool> aprovados` | Método habilitado. |
+| `LerRun` | 112-135 | `RegistryKey? chave, string origem, Dictionary<string, bool> aprovados, List<ItemInicializacao> itens` | Método ler run. |
+| `LerPastaInicio` | 137-160 | `string pasta, string origem, Dictionary<string, bool> aprovados, List<ItemInicializacao> itens` | Método ler pasta inicio. |
+| `ExtrairCaminho` | 163-174 | `string comando` | Método extrair caminho. |
+| `AlternarInicializacao` | 176-190 | `ItemInicializacao item` | Método alternar inicializacao. |
+| `GravarAprovado` | 192-207 | `string raiz, string caminho, string nome, bool habilitadoAtualmente` | Método gravar aprovado. |
+| `LerServicos` | 208-273 | `` | Método ler servicos. |
+| `TraduzirEstado` | 275-288 | `uint estado` | Método traduzir estado. |
+| `ControlarServico` | 290-301 | `string nome, string acao` | Método controlar servico. |
+| `LerSessoes` | 303-351 | `bool nomeCompleto = false` | Método ler sessoes. |
 
 ## `PoliticaAtualizacao.cs`
 
