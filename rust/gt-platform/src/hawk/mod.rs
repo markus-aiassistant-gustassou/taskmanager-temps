@@ -13,7 +13,7 @@ mod dispositivo;
 mod erro;
 mod mutex;
 mod servico;
-mod winapi;
+pub(crate) mod winapi;
 
 pub use dispositivo::Hawk;
 pub use erro::{ErroHawk, ResultadoInicializacao};

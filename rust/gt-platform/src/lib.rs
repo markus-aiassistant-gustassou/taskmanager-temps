@@ -1,8 +1,29 @@
 //! Ponte com o Windows: processos, desempenho, sensores e servicos.
 
+pub mod acoes;
+pub mod acoes_shell;
+pub mod arquivo_versao;
+pub mod assinatura;
+pub mod certificado;
+pub mod certificado_nome;
+pub mod contadores_pdh;
 pub mod hawk;
 pub mod hawk_chip;
+pub mod linha_comando;
 pub mod pawnio;
 pub mod placa_hawk;
+pub mod processo_amostragem;
+pub mod processo_conta;
+pub mod processo_detalhes;
+pub mod processo_externo;
+pub mod processo_nativo;
+pub mod processo_recursos;
+pub mod processo_sampler;
+pub mod processo_sampler_contadores;
+pub mod processo_sampler_info;
+pub mod rede_etw;
+pub mod retrato;
 pub mod sensores_cpu;
 pub mod sensores_placa;
+pub mod servicos_scm;
+pub mod snapshot;

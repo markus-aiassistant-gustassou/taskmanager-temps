@@ -3,6 +3,104 @@
 <!-- agents-index:begin -->
 ## Index
 
+### `acoes_shell.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `caminho_area_trabalho` | 43-48 | none | Pasta da Area de Trabalho do usuario atual. |
+| `executar_shell` | 51-86 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
+| `abrir_local_do_arquivo` | 89-97 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
+| `abrir_propriedades` | 100-105 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
+| `codificar_consulta` | 108-119 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
+| `pesquisar_online` | 122-130 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
+| `alternar_para` | 133-145 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
+| `pasta_de_trabalho` | 148-157 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
+| `quotar_se_precisar` | 160-169 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
+| `executar_nova_tarefa` | 172-208 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
+| `test.quotar_argumentos` | 217-221 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
+| `test.nova_tarefa_vazia_recusa` | 225-227 | none | Comando vazio e recusado sem tocar no Shell. |
+
+### `acoes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ClassePrioridade.codigo` | 57-66 | `&self` | Codigo da classe no Windows. |
+| `ClassePrioridade.do_codigo` | 69-79 | `codigo: u32` | Classe a partir do codigo do Windows, quando reconhecida. |
+| `obter_descendentes` | 83-107 | `todos: &[ProcessoLeitura], pid_raiz: u32` | Descendentes de uma raiz na amostra, em ordem de travessia. |
+| `finalizar` | 110-125 | `pid: u32, arvore_completa: bool` | Finaliza um processo, e a arvore inteira quando pedido. |
+| `terminar_um` | 128-135 | `pid: u32` | Termina um processo pelo PID. |
+| `definir_prioridade` | 138-145 | `pid: u32, classe: ClassePrioridade` | Define a prioridade de um processo. |
+| `obter_prioridade` | 148-150 | `pid: u32` | Prioridade atual de um processo, quando legivel. |
+| `obter_afinidade` | 153-167 | `pid: u32` | Mascara de afinidade atual de um processo. |
+| `definir_afinidade` | 170-177 | `pid: u32, mascara: usize` | Define a mascara de afinidade de um processo. |
+| `alternar_modo_eficiencia` | 180-187 | `item: &ProcessoLeitura` | Alterna entre o modo de eficiencia e a prioridade normal. |
+| `nome_seguro_despejo` | 190-202 | `nome_executavel: &str` | Nome seguro de despejo, trocando caracteres invalidos por sublinhado. |
+| `criar_despejo_memoria` | 205-235 | `item: &ProcessoLeitura` | Cria o despejo de memoria completo na Area de Trabalho e devolve o caminho. |
+| `test.nome_seguro_de_despejo` | 243-248 | none | Nome de despejo troca invalidos e cai no padrao quando fica vazio. |
+| `test.descendentes_da_amostra` | 252-277 | none | Descendentes seguem a arvore da amostra e ignoram a raiz repetida. |
+
+### `arquivo_versao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ler_cadeia_versao` | 16-102 | `caminho: &str, nome_campo: &str` | Le uma cadeia do bloco de versoes, ou texto vazio quando nao existe. |
+| `obter_descricao_arquivo` | 105-107 | `caminho: &str` | Descricao do arquivo, como aparece na pagina Detalhes. |
+| `obter_editor_arquivo` | 110-112 | `caminho: &str` | Empresa do executavel, quando registrada nos dados do arquivo. |
+| `test.arquivo_inexistente_devolve_vazio` | 120-123 | none | Arquivo inexistente ou vazio devolve texto vazio, como no C#. |
+| `test.sistema_traz_editor` | 128-133 | none | O proprio executavel de teste em execucao seria opaco aqui; o caminho do sistema no Windows traz empresa conhecida na maquina de referencia. |
+
+### `assinatura.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `cache_assinatura` | 38-41 | none | Cache de assinaturas por caminho, tamanho e data do arquivo. |
+| `escrever_u32` | 44-46 | `buffer: &mut [u8], deslocamento: usize, valor: u32` | Escreve um inteiro sem sinal de 32 bits num buffer zerado. |
+| `escrever_ponteiro` | 49-51 | `buffer: &mut [u8], deslocamento: usize, valor: usize` | Escreve um ponteiro num buffer zerado (x64). |
+| `verificar_assinatura_arquivo` | 54-70 | `caminho: &str` | Resultado cru do `WinVerifyTrust` para um arquivo (0 = assinatura valida). |
+| `nome_do_publicador` | 73-81 | `assunto: &str` | Extrai o CN do assunto do certificado, ou o assunto inteiro quando nao ha CN. |
+| `verificar_assinatura` | 84-130 | `caminho: &str` | Estado da assinatura digital do arquivo e nome do publicador, com cache. |
+| `test.publicador_do_assunto` | 138-144 | none | O CN do assunto vira o publicador; sem CN volta o assunto aparado. |
+| `test.kernel32_tem_assinatura_valida` | 148-152 | none | Arquivo do sistema tem assinatura valida e publicador na maquina de referencia. |
+| `test.inexistente_nao_disponivel` | 156-160 | none | Arquivo inexistente nao esta disponivel. |
+
+### `certificado_nome.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `selecionar_certificado_assinante` | 46-100 | `armazenado: *mut c_void` | Escolhe o certificado assinante (folha) entre os do armazenado. |
+| `nome_emissor` | 103-123 | `certificado: *const CertContext, armazenado: *mut c_void` | Nome do assunto do certificado emissor deste certificado, quando no pacote. |
+| `nome_simples_assunto` | 126-140 | `certificado: *const CertContext` | Nome simples do assunto do certificado, como a_CN_. |
+| `nome_simples_com_flags` | 143-145 | `certificado: *const CertContext, flags: u32` | Nome simples do assunto com as flags informadas. |
+| `nome_com_tipo` | 148-187 | `certificado: *const CertContext, tipo: u32, flags: u32` | Nome do certificado num tipo informado (assunto ou emissor), com flags. |
+| `nome_rdn` | 190-230 | `certificado: *const CertContext, oid: &str` | Valor de um atributo RDN do assunto pelo OID em texto, como reserva. |
+| `cadeia_confiavel` | 233-269 | `certificado: *const CertContext` | Verdadeiro quando a cadeia do certificado monta sem erro de confianca. |
+
+### `certificado.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `PacoteCertificado.drop` | 69-88 | `&mut self` | Libera certificado, mensagem e armazenado abertos. |
+| `abrir_certificado` | 92-152 | `caminho: &str` | Abre o primeiro certificado do arquivo assinado, quando existir. |
+| `diagnostico` | 155-196 | `caminho: &str` | Diagnostico curto de assinatura para sondas: codigo, assunto e cadeia. |
+
+### `contadores_pdh.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ContadoresPdh.new` | 69-82 | none | Abre a consulta PDH vazia. |
+| `ContadoresPdh.registrar` | 85-90 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
+| `ContadoresPdh.coletar` | 93-101 | `&mut self` | Expande instancias quando preciso e coleta todos os contadores. |
+| `ContadoresPdh.instancias` | 104-113 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima expansao. |
+| `ContadoresPdh.ler` | 116-141 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
+| `ContadoresPdh.tentar_pid` | 144-151 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
+| `ContadoresPdh.atualizar_instancias_se_preciso` | 154-232 | `&mut self` | Atualiza o conjunto de instancias e os contadores de cada categoria. |
+| `ContadoresPdh.fechar` | 235-245 | `&mut self` | Fecha a consulta uma unica vez. |
+| `ContadoresPdh.default` | 250-252 | none | Consulta PDH nova, como `new`. |
+| `ContadoresPdh.drop` | 257-259 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
+| `enumerar_instancias` | 263-314 | `categoria: &str` | Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`. |
+| `dividir_multi_string` | 317-331 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
+| `test.tenta_pid_da_instancia` | 339-347 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+
 ### `hawk_chip.rs`
 
 | Function | Lines | Parameters | Description |
@@ -16,6 +114,14 @@
 | `Hawk.ler_registrador_chip` | 286-313 | `&self, handle: u32, registrador: u8` | Le um registrador em tempo de execucao de um chip registrado. |
 | `test.tamanhos_batem_com_o_protocolo` | 322-327 | none | Tamanhos dos pacotes de chip batem com o protocolo. |
 | `test.codigos_batem_com_as_constantes` | 331-337 | none | Codigos de controle de chip batem com as constantes do DriverAPI. |
+
+### `linha_comando.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `obter_linha_comando` | 25-88 | `pid: u32` | Linha de comando do processo, ou `None` quando o Windows nega o acesso. |
+| `test.linha_do_processo_atual` | 96-99 | none | A linha de comando do proprio processo de teste esta disponivel. |
+| `test.linha_de_pid_inexistente` | 103-105 | none | PID inexistente devolve None sem erro. |
 
 ### `pawnio.rs`
 
@@ -38,6 +144,138 @@
 | `SensorPlacaHawk.hawk` | 135-137 | `&self` | Acesso ao cliente do driver, para diagnostico. |
 | `SensorPlacaHawk.ler_registrador_cru` | 140-144 | `&self, registrador: u8` | Le um registrador cru do endereco base, para diagnostico. |
 | `SensorPlacaHawk.ler` | 147-212 | `&self` | Le o instante atual de temperaturas e ventoinhas. |
+
+### `processo_amostragem.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ProcessoSampler.amostrar` | 20-298 | `&mut self, nome_completo: bool` | Leitura completa dos processos e dos totais do sistema. |
+
+### `processo_conta.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `obter_conta` | 32-98 | `pid: u32` | Dominio e nome crus da conta do processo, sem traducao. |
+| `obter_usuario` | 101-104 | `pid: u32` | Usuario do processo ja traduzido para os nomes conhecidos. |
+| `obter_arquitetura` | 107-134 | `pid: u32` | Arquitetura do processo, como `x64` ou `x86`. |
+| `test.conta_especial_e_caminho_atual` | 142-146 | none | A conta dos PIDs especiais e o caminho do processo atual seguem o C#. |
+
+### `processo_detalhes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ler` | 47-137 | `pid: u32, inicio_ticks: i64, amostra: &[ProcessoLeitura]` | Le linha de comando, pai, filhos, servicos e assinatura de um processo. |
+| `test.detalhes_do_processo_atual` | 145-150 | none | Detalhes do processo atual trazem caminho e assinatura do sistema. |
+| `test.detalhes_de_pid_inexistente` | 154-156 | none | PID inexistente devolve None. |
+
+### `processo_externo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `executar` | 9-54 | `caminho: &str, argumentos: &str, tempo_limite_ms: u32` | Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo. |
+| `dividir_comando` | 57-82 | `comando: &str` | Divide uma linha de comando respeitando aspas, como o `DividirComando` do C#. |
+| `test.executa_e_le_saida` | 93-96 | none | Processo externo rapido devolve a saida aparada. |
+| `test.respeita_limite_de_tempo` | 100-105 | none | Processo externo lento e encerrado no limite, sem esperar o fim. |
+| `test.divide_respeitando_aspas` | 109-116 | none | A divisao de comando respeita aspas e espacos. |
+
+### `processo_nativo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `HandleGuard.novo` | 38-40 | `handle: Handle` | Envolve um handle recem-aberto. |
+| `HandleGuard.bruto` | 43-45 | `&self` | Handle cru para as chamadas seguintes. |
+| `HandleGuard.drop` | 50-58 | `&mut self` | Fecha o handle uma unica vez. |
+| `abrir_processo` | 62-70 | `pid: u32, acesso: u32` | Abre um processo com o acesso pedido, se o Windows permitir. |
+| `u16_inicio` | 73-75 | `buffer: &[u8]` | Le um `u16` do inicio do buffer. |
+| `u32_em` | 78-85 | `buffer: &[u8], deslocamento: usize` | Le um `u32` na posicao informada. |
+| `u64_em` | 88-92 | `buffer: &[u8], deslocamento: usize` | Le um `u64` na posicao informada. |
+| `decodificar_bytes_utf16` | 95-101 | `bytes: &[u8]` | Decodifica bytes UTF-16 (2 por unidade) em texto. |
+| `decodificar_cstring` | 104-107 | `unidades: &[u16]` | Decodifica unidades UTF-16 ate o primeiro zero. |
+| `consultar_processo` | 110-121 | `handle: Handle, classe: i32, tamanho: usize` | Consulta `NtQueryInformationProcess` num buffer novo. |
+| `obter_caminho_imagem` | 124-164 | `pid: u32` | Caminho completo da imagem do processo, convertido para letra de unidade. |
+| `obter_caminho_completo` | 167-194 | `pid: u32` | Caminho DOS direto por `QueryFullProcessImageNameW`. |
+| `converter_caminho_dispositivo` | 197-228 | `caminho: &str` | Converte um caminho de dispositivo `\Device\...` para `C:\...` quando possivel. |
+| `obter_quantidade_identificadores` | 231-242 | `pid: u32` | Quantidade de identificadores abertos pelo processo. |
+| `obter_processo_pai` | 245-256 | `pid: u32` | Identificador do processo pai. |
+| `obter_io` | 259-270 | `pid: u32` | Bytes lidos e escritos acumulados pelo processo. |
+| `test.caminho_dos_nao_muda` | 278-280 | none | Caminho DOS ja convertido nao muda. |
+
+### `processo_recursos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `FileTime.para_i64` | 16-18 | `self` | Valor como inteiro de 64 bits. |
+| `FileTime.de_ticks` | 21-27 | `ticks: i64` | Monta um `FILETIME` a partir dos ticks. |
+| `obter_tempos` | 93-119 | `pid: u32` | Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo. |
+| `obter_memorias` | 122-156 | `pid: u32` | Conjunto de trabalho e memoria privada do processo. |
+| `obter_sessao` | 159-168 | `pid: u32` | Sessao do Windows do processo. |
+| `obter_classe_prioridade` | 171-180 | `pid: u32` | Classe de prioridade crua do Windows, quando legivel. |
+| `totais_memoria_fisica` | 183-204 | none | Memoria fisica total e em uso, do `GlobalMemoryStatusEx`. |
+| `componentes_agora_local` | 207-221 | none | Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo. |
+| `formatar_filetime_local` | 224-245 | `ticks: i64` | Formata um FILETIME como data e hora locais `dd/MM/aaaa HH:mm:ss`. |
+| `test.arquivo_zero_e_agora_local` | 253-258 | none | FILETIME zero formata vazio e a hora local atual tem ano plausivel. |
+
+### `processo_sampler_contadores.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ProcessoSampler.ler_gpu_por_pid` | 12-42 | `&mut self` | Memoria dedicada e motor de GPU somados por PID. |
+| `ProcessoSampler.ler_rede_total` | 45-56 | `&self, itens: &[ProcessoLeitura]` | Taxa total de rede pelo PDH, ou a soma das linhas quando ele nao responde. |
+| `ProcessoSampler.ler_totais_pdh` | 59-67 | `&self` | Totais de CPU e disco ja coletados nesta amostra. |
+
+### `processo_sampler_info.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `prioridade_texto_base` | 12-21 | `prioridade_base: i32` | Texto de prioridade a partir da prioridade base do retrato. |
+| `classe_prioridade_texto` | 24-34 | `classe: u32` | Texto e modo de eficiencia a partir da classe do Windows. |
+| `nome_conta` | 37-40 | `pid: u32, completo: bool` | Nome de conta exibido para o processo, curto ou completo. |
+| `ProcessoSampler.obter_info` | 45-107 | `&mut self, registro: &ProcessoSnapshot, inicio_ticks: i64, nome_completo: bool` | Informacoes estaveis do processo, com cache por PID, inicio e modo de conta. |
+
+### `processo_sampler.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ms_desde` | 63-65 | `inicio: Instant` | Milissegundos decorridos desde um instante. |
+| `etapas_ligadas` | 68-72 | none | Verdadeiro quando o diagnostico por etapas esta ligado por GT_DEBUG_ETAPAS. |
+| `registrar_etapa` | 75-79 | `mensagem: std::fmt::Arguments<'_>` | Escreve uma marca de etapa quando o diagnostico esta ligado. |
+| `ProcessoSampler.new` | 83-102 | none | Amostrador novo, sem abrir a sessao ETW ate a primeira amostra. |
+| `ProcessoSampler.rede_disponivel` | 105-107 | `&self` | Verdadeiro quando a rede por processo esta disponivel. |
+| `ProcessoSampler.pausar_rede` | 110-117 | `&mut self` | Encerra a sessao ETW de rede; a proxima amostra a recria. |
+| `ProcessoSampler.default` | 124-126 | none | Amostrador novo, como `new`. |
+| `test.amostra_contem_processo_atual` | 135-145 | none | A amostra real contem o processo de teste e totais coerentes. |
+
+### `rede_etw.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tentar_tipos` | 39-65 | `parser: &Parser, nome: &str` | Tenta ler o campo nos tipos inteiros suportados, como o `ParaLong` do C#. |
+| `ler_campo` | 68-80 | `parser: &Parser, campo: CampoEscolhido` | Le o campo ja descoberto no tipo conhecido. |
+| `ler_pid_payload` | 83-93 | `parser: &Parser` | PID do payload do evento de rede (`PID`), com reserva para variantes de nome. |
+| `acumular` | 96-163 | `bytes: &Arc<Mutex<HashMap<u32, i64>>>, cache: &Arc<Mutex<HashMap<String, Option<CampoEscolhido>>>>, registro: &EventRecord, localizador: &SchemaLocator` | Acumula os bytes de um evento de rede no mapa compartilhado. |
+| `RedePorProcessoEtw.new` | 175-225 | none | Limpa sessoes orfas e abre a sessao ETW de rede. |
+| `RedePorProcessoEtw.ler_bytes_por_segundo` | 228-238 | `&mut self, segundos: f64` | Bytes por segundo por PID desde a ultima leitura, esvaziando a fila. |
+| `RedePorProcessoEtw.parar` | 241-246 | `&mut self` | Encerra a sessao ETW (janela minimizada ou escondida). |
+| `RedePorProcessoEtw.default` | 251-253 | none | Sessao ETW nova, como `new`. |
+| `RedePorProcessoEtw.drop` | 258-260 | `&mut self` | Encerra a sessao ao descartar o amostrador. |
+| `eh_sessao_orfa` | 264-275 | `nome_sessao: &str, pid_atual: u32, pids_vivos: &HashSet<u32>` | Verdadeiro para sessao deste programa cujo PID nao esta vivo. |
+| `limpar_sessoes_orfas` | 278-313 | none | Encerra sessoes ETW deixadas por execucoes encerradas a forca. |
+| `test.sessao_orfa` | 321-333 | none | Sessao orfa: PID morto e este programa, nao a sessao propria nem outro nome. |
+
+### `retrato.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `u32_em` | 65-72 | `buffer: &[u8], deslocamento: usize` | Le um inteiro sem sinal de 32 bits do buffer na posicao informada. |
+| `u64_em` | 75-79 | `buffer: &[u8], deslocamento: usize` | Le um inteiro sem sinal de 64 bits do buffer na posicao informada. |
+| `ler_do_buffer` | 82-108 | `buffer: &[u8]` | Interpreta um buffer de `SystemProcessInformation` em registros por PID. |
+| `tentar_ler` | 111-119 | none | Retrato atual do sistema, ou `None` quando a leitura nativa falha. |
+| `tentar_ler_buffer` | 122-152 | none | Buffer cru do retrato atual, ou `None` quando a leitura nativa falha. |
+| `primeiros_u32` | 155-157 | `buffer: &[u8], pid_procurado: u32, total: usize` | Primeiros inteiros de 32 bits da entrada de um PID, para diagnostico de sonda. |
+| `primeiros_u32_deslocamento` | 160-189 | `buffer: &[u8], pid_procurado: u32, deslocamento_pid: usize, total: usize` | Primeiros inteiros de 32 bits da entrada de um PID num deslocamento informado. |
+| `test.escrever_u32` | 196-198 | `buffer: &mut [u8], deslocamento: usize, valor: u32` | Escreve um inteiro sem sinal de 32 bits no buffer de teste. |
+| `test.escrever_u64` | 201-203 | `buffer: &mut [u8], deslocamento: usize, valor: u64` | Escreve um inteiro sem sinal de 64 bits no buffer de teste. |
+| `test.dois_processos_do_buffer` | 207-253 | none | O buffer sintético com dois processos produz os mesmos campos do C#. |
 
 ### `sensores_cpu.rs`
 
@@ -67,6 +305,28 @@
 | `ler_porta` | 197-200 | `pawn: &PawnIo, porta: u16` | Le um byte de uma porta IO pelo modulo PawnIO. |
 | `ler_superio` | 203-206 | `pawn: &PawnIo, registrador: u8` | Le um registrador SuperIO em modo de configuracao. |
 | `test.modulo_embutido_nao_esta_vazio` | 214-216 | none | Modulo LpcIO embutido nao esta vazio. |
+
+### `servicos_scm.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ler_cadeia_do_buffer` | 53-70 | `buffer: &[u8], ponteiro: usize` | Le uma cadeia UTF-16 terminada em zero dentro do buffer da enumeracao. |
+| `obter_todos_servicos` | 73-144 | none | Todos os servicos do SCM (nome, exibicao, estado e PID) numa enumeracao so. |
+| `obter_servicos_por_pid` | 147-159 | none | Servicos agrupados pelo PID hospedeiro, so com nome de exibicao. |
+| `test.enumera_servicos_reais` | 167-171 | none | A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia. |
+
+### `snapshot.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `decodificar_nome_fixo` | 63-66 | `unidades: &[u16]` | Decodifica o nome fixo do snapshot ate o primeiro zero. |
+| `listar_processos` | 69-105 | none | Lista todos os processos com PID, pai e nome do executavel. |
+| `contar_threads` | 108-137 | none | Conta threads por processo em uma passada pelo snapshot de threads. |
+| `ao_enumerar_janela` | 145-168 | `janela: *mut c_void, parametro: isize` | Recebe cada janela visivel e guarda a primeira com titulo de cada processo. |
+| `mapear_janelas` | 171-180 | none | Mapa PID para a primeira janela visivel com titulo, numa enumeracao so. |
+| `janela_travada` | 183-190 | `janela: usize` | Verdadeiro quando a janela nao respondeu (travada). |
+| `texto_janela` | 193-216 | `janela: usize` | Titulo atual da janela. |
+| `test.lista_contem_processo_atual` | 224-230 | none | A lista real do sistema contem o processo atual com nome de executavel. |
 <!-- agents-index:end -->
 
 <!-- folder-indexes:begin -->

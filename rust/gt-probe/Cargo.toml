@@ -7,4 +7,5 @@ license.workspace = true
 description = "Sonda de sensores e processos para diagnostico"
 
 [dependencies]
+gt-core = { path = "../gt-core" }
 gt-platform = { path = "../gt-platform" }
