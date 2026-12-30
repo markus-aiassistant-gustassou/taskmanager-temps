@@ -4,8 +4,16 @@
 //! plataforma produz e oferece formatacao em portugues, calculos de
 //! uso, historico circular e leitura das configuracoes do usuario.
 
+pub mod arvore;
+pub mod atualizacao;
 pub mod calculos;
 pub mod configuracao;
+pub mod diff;
+pub mod filtros;
 pub mod formatacao;
 pub mod historico;
+pub mod historico_agregador;
+pub mod historico_aplicativos;
+pub mod politica;
 pub mod processo;
+pub mod sensores;

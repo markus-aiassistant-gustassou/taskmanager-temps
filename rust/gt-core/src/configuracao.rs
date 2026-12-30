@@ -46,6 +46,12 @@ pub struct Configuracao {
     /// Perguntar antes do modo de eficiência.
     #[serde(rename = "PerguntarAntesDoModoDeEficiencia")]
     pub perguntar_antes_eficiencia: bool,
+    /// Modo da lista de processos: Agrupado ou Detalhes.
+    #[serde(rename = "ModoLista")]
+    pub modo_lista: String,
+    /// Seguir o processo selecionado a cada atualização.
+    #[serde(rename = "SeguirSelecionado")]
+    pub seguir_selecionado: bool,
     /// Últimas tarefas criadas pela página inicial.
     #[serde(rename = "UltimasTarefas")]
     pub ultimas_tarefas: Vec<String>,
@@ -64,6 +70,8 @@ impl Default for Configuracao {
             mostrar_nome_completo_da_conta: false,
             mostrar_historico_todos: true,
             perguntar_antes_eficiencia: true,
+            modo_lista: "Agrupado".to_string(),
+            seguir_selecionado: false,
             ultimas_tarefas: Vec::new(),
         }
     }
@@ -145,6 +153,8 @@ mod test {
         assert_eq!(cfg.tema, "Sistema");
         assert_eq!(cfg.pagina_inicial, "Processos");
         assert_eq!(cfg.intervalo_ms(), 1_000);
+        assert_eq!(cfg.modo_lista, "Agrupado");
+        assert!(!cfg.seguir_selecionado);
     }
 
     // Velocidade rapida da 500 ms e lenta da 2000 ms.

@@ -3,6 +3,33 @@
 <!-- agents-index:begin -->
 ## Index
 
+### `arvore.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ValorOrdenacao.comparar` | 32-45 | `&self, outra: &Self` | Compara dois valores da mesma coluna. |
+| `pai_valido` | 50-54 | `filho: &ProcessoLeitura, pai: &ProcessoLeitura` | O pai so e aceito se existir na amostra e nao tiver comecado depois do filho, o que evita ligar processos a um PID reutilizado. |
+| `achatar` | 57-166 | `todos: &[ProcessoLeitura], expandidos: &HashSet<u32>, chave: K, decrescente: bool, filtro: Option<F>` | Achat os processos na ordem da arvore, aplicando o filtro quando houver. |
+| `adicionar` | 169-212 | `indice: usize, nivel: usize, todos: &[ProcessoLeitura], filhos_por_pai: &HashMap<u32, Vec<usize>>, expandidos: &HashSet<u32>, chave: &K, resultado: &mut Vec<NoArvore>, caminho: &mut HashSet<u32>` | Acrescenta um no e, quando expandido, os seus filhos em profundidade. |
+| `test.fazer` | 219-231 | `pid: u32, pai: u32, inicio: i64, nome: &str` | Monta um processo de teste com pai e instante de inicio conhecidos. |
+| `test.amostra` | 234-245 | none | Amostra dos casos de teste da arvore C#: ciclo, orfao e pai tardio. |
+| `test.por_pid` | 248-250 | `item: &ProcessoLeitura` | Chave numerica por PID para as comparacoes da arvore. |
+| `test.achata_ordem_niveis_e_filhos` | 254-266 | none | A arvore achata na ordem esperada, com niveis e filhos marcados. |
+| `test.recolhida_mostra_so_raizes` | 270-281 | none | Arvore recolhida mostra somente as raizes. |
+| `test.filtro_mantem_ancestrais` | 285-296 | none | Filtro mantem os ancestrais do processo encontrado. |
+
+### `atualizacao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `versao_tupla` | 53-82 | `texto: &str` | Converte uma versao em texto para a tupla maior, menor e correcao. |
+| `normalizar_versao` | 85-88 | `texto: &str` | Normaliza uma tag como "v0.7.0" para "0.7.0"; None quando nao e versao valida. |
+| `tem_atualizacao` | 91-96 | `versao_atual: &str, versao_nova: &str` | Verdadeiro quando a versao nova e maior que a atual. |
+| `interpretar_release` | 103-148 | `json: &str` | Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida. |
+| `test.normalizar_e_comparar_versoes` | 176-183 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
+| `test.interpretar_release_encontra_setup` | 187-194 | none | A release de teste resolve a versao e o asset do instalador. |
+| `test.interpretar_release_sem_setup` | 198-202 | none | Sem o asset do instalador, a release continua valida sem instalador. |
+
 ### `calculos.rs`
 
 | Function | Lines | Parameters | Description |
@@ -10,48 +37,108 @@
 | `percentual_cpu` | 4-11 | `delta_ticks: i64, segundos_decorridos: f64, processadores: u32` | Percentual de CPU a partir da diferenca de tempo de CPU. |
 | `taxa_bytes_por_segundo` | 14-20 | `delta_bytes: u64, segundos_decorridos: f64` | Taxa de bytes por segundo a partir da diferenca acumulada. |
 | `fracao_mapa_de_calor` | 23-28 | `valor: f64, maximo: f64` | Intensidade do mapa de calor entre 0 e 1, com reforco visual. |
-| `nome_sem_extensao` | 31-37 | `nome_executavel: &str` | Nome sem a extensao do executavel. |
-| `nome_do_grupo` | 40-63 | `pid: u32, nome_executavel: &str, nome_amigavel: &str, primeiro_servico: Option<&str>` | Nome do grupo de um processo na pagina Processos. |
-| `test.cpu_dois_nucleos_em_doze` | 71-74 | none | CPU de dois nucleos em doze logicos fica perto de 16,67 por cento. |
-| `test.cpu_zero_sem_decorrido` | 78-81 | none | Sem tempo decorrido ou sem ticks, o percentual de CPU e zero. |
-| `test.grupo_svchost_usa_servico` | 85-95 | none | Grupo do svchost usa o nome do primeiro servico associado. |
-| `test.grupo_sistema_pids_especiais` | 99-105 | none | PIDs 0 e 4 viram NT Kernel e System. |
-| `test.grupo_amigavel_tem_prioridade` | 109-114 | none | Nome amigavel do processo tem prioridade sobre o executavel. |
-| `test.mapa_de_calor_reforca_meio` | 118-122 | none | Fracao do mapa de calor reforca valores do meio da faixa. |
+| `nome_sem_extensao` | 31-38 | `nome_executavel: &str` | Nome sem a extensao do executavel. |
+| `nome_do_grupo` | 41-64 | `pid: u32, nome_executavel: &str, nome_amigavel: &str, primeiro_servico: Option<&str>` | Nome do grupo de um processo na pagina Processos. |
+| `traduzir_usuario` | 67-82 | `dominio: &str, nome: &str` | Traduz contas conhecidas do NT AUTHORITY para portugues. |
+| `nome_conta_exibicao` | 85-99 | `dominio: &str, nome: &str, completo: bool` | Nome da conta para exibicao: contas de sistema sempre traduzidas e curtas. |
+| `test.cpu_dois_nucleos_em_doze` | 107-110 | none | CPU de dois nucleos em doze logicos fica perto de 16,67 por cento. |
+| `test.cpu_zero_sem_decorrido` | 114-117 | none | Sem tempo decorrido ou sem ticks, o percentual de CPU e zero. |
+| `test.grupo_svchost_usa_servico` | 121-131 | none | Grupo do svchost usa o nome do primeiro servico associado. |
+| `test.grupo_sistema_pids_especiais` | 135-141 | none | PIDs 0 e 4 viram NT Kernel e System. |
+| `test.grupo_amigavel_tem_prioridade` | 145-150 | none | Nome amigavel do processo tem prioridade sobre o executavel. |
+| `test.mapa_de_calor_reforca_meio` | 154-158 | none | Fracao do mapa de calor reforca valores do meio da faixa. |
+| `test.nome_sem_extensao_com_caminho` | 162-166 | none | Nome sem extensao ignora pasta e mantem nome sem ponto inicial. |
+| `test.grupo_pid_um_nao_e_sistema` | 170-172 | none | So PIDs 0 e 4 viram NT Kernel e System, como na versao C#. |
+| `test.conta_sistema_traduz` | 176-181 | none | Conta de sistema e sempre traduzida, curta ou completa. |
+| `test.conta_comum_curta_e_completa` | 185-189 | none | Conta comum sai curta sem dominio e completa com dominio. |
 
 ### `configuracao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `Configuracao.default` | 56-69 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 74-80 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.caminho_padrao` | 83-89 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 96-98 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 105-111 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 118-120 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 127-134 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
-| `test.padroes_da_versao_anterior` | 143-148 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `test.velocidade_rapida_e_lenta` | 152-160 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `test.ida_e_volta_em_temporario` | 164-180 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
+| `Configuracao.default` | 62-77 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 82-88 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.caminho_padrao` | 91-97 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 104-106 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 113-119 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 126-128 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 135-142 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
+| `test.padroes_da_versao_anterior` | 151-158 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `test.velocidade_rapida_e_lenta` | 162-170 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `test.ida_e_volta_em_temporario` | 174-190 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
+
+### `diff.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `aplicar` | 4-38 | `destino: &mut Vec<T>, alvo: &[T]` | Ajusta `destino` ao conteudo de `alvo` e devolve `true` quando algo mudou. |
+| `test.move_insere_e_remove` | 46-50 | none | O ajuste move, insere e remove mantendo os itens ja presentes. |
+| `test.igual_nao_muda_e_vazio_esvazia` | 54-59 | none | Lista igual nao muda, e alvo vazio esvazia o destino. |
+
+### `filtros.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `passa` | 17-35 | `item: &ProcessoLeitura, filtros: &[&str]` | Verdadeiro quando o processo passa em todos os filtros ativos. |
+| `test.item_teste` | 43-52 | none | Monta um processo de teste com os campos usados pelos filtros. |
+| `test.filtros_rapidos_aceitam` | 56-63 | none | Cada filtro rapido aceita o item que tem a caracteristica correspondente. |
+| `test.filtros_combinados_rejeitam` | 67-75 | none | Filtros combinados rejeitam um item comum, e lista vazia aceita tudo. |
 
 ### `formatacao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `inteiro_com_milhar` | 4-16 | `valor: i64` | Insere ponto como separador de milhar em pt-BR. |
-| `um_decimal` | 19-34 | `valor: f64` | Formata com uma casa decimal e virgula em pt-BR. |
-| `percentual_total` | 37-39 | `valor: f64` | Formata um percentual inteiro, como os totais do cabecalho. |
-| `percentual_processo` | 42-48 | `valor: f64` | Formata o percentual de um processo com uma casa decimal. |
-| `memoria_mb` | 51-57 | `bytes: i64` | Formata bytes como MB com uma casa decimal. |
-| `memoria_detalhes` | 60-66 | `bytes: i64` | Formata bytes como K, no padrao da pagina Detalhes. |
-| `velocidade_mb_s` | 69-76 | `bytes_por_segundo: f64` | Formata uma taxa em MB/s. |
-| `velocidade_mbps` | 79-86 | `bytes_por_segundo: f64` | Formata uma taxa em Mbps. |
-| `inteiro` | 89-91 | `valor: i64` | Formata um inteiro com separador de milhar. |
-| `test.percentual_um_decimal` | 99-103 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 107-110 | none | Percentual total arredonda para inteiro. |
-| `test.memoria_em_mb_e_k` | 114-119 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
-| `test.velocidades` | 123-127 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
-| `test.inteiro_com_milhar_pt` | 131-134 | none | Inteiro ganha ponto de milhar em pt-BR. |
+| `um_decimal` | 19-30 | `valor: f64` | Formata com uma casa decimal e virgula em pt-BR. |
+| `arredondar_meio_par` | 33-45 | `valor: f64` | Arredonda para inteiro com meio para par, como o Math.Round padrao do C#. |
+| `percentual_total` | 48-50 | `valor: f64` | Formata um percentual inteiro, como os totais do cabecalho. |
+| `percentual_processo` | 53-59 | `valor: f64` | Formata o percentual de um processo com uma casa decimal. |
+| `memoria_mb` | 62-68 | `bytes: i64` | Formata bytes como MB com uma casa decimal. |
+| `memoria_detalhes` | 71-77 | `bytes: i64` | Formata bytes como K, no padrao da pagina Detalhes. |
+| `velocidade_mb_s` | 80-87 | `bytes_por_segundo: f64` | Formata uma taxa em MB/s. |
+| `velocidade_mbps` | 90-97 | `bytes_por_segundo: f64` | Formata uma taxa em Mbps. |
+| `inteiro` | 100-102 | `valor: i64` | Formata um inteiro com separador de milhar. |
+| `tempo_cpu` | 105-114 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
+| `uso_mb` | 117-123 | `bytes: u64` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
+| `test.percentual_um_decimal` | 131-135 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 139-144 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 148-153 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
+| `test.velocidades` | 157-161 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
+| `test.inteiro_com_milhar_pt` | 165-168 | none | Inteiro ganha ponto de milhar em pt-BR. |
+| `test.abaixo_de_um_mantem_zero` | 172-177 | none | Valores abaixo de um mantem o zero antes da virgula. |
+| `test.tempo_cpu_formata` | 181-186 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 190-194 | none | Uso em MB sem sinal segue o padrao do historico. |
+
+### `historico_agregador.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `periodo_inicio` | 13-15 | `agora_unix: i64` | Inicio do periodo de 30 dias para um instante informado. |
+| `segundos_de_cpu` | 18-24 | `ciclos: u64, ciclos_por_segundo: f64` | Segundos de CPU a partir dos ciclos e da frequencia informada. |
+| `valor_de_campo` | 27-39 | `campos: &[(u32, u32, u64)], id_procurado: u32` | Valor de um campo do registro: tipo 1 guarda 64 bits, tipo 0 guarda 32 bits. |
+| `familia_do_pacote` | 42-49 | `nome_completo: &str` | Familia de um pacote no formato nome_versao_arquitetura_recurso_publicador. |
+| `nome_curto` | 52-62 | `tipo: TipoAplicativoHistorico, nome_app: &str` | Nome curto de um aplicativo a partir do nome bruto do registro. |
+| `chave_do_aplicativo` | 65-73 | `tipo: TipoAplicativoHistorico, nome_app: &str` | Chave estavel do aplicativo: programas ignoram pastas de versao, pacotes usam a familia. |
+| `chave_programa` | 76-86 | `caminho_nt: &str` | Chave de programa sem as pastas intermediarias de versao. |
+| `eh_pasta_versao` | 89-95 | `parte: &str` | Verdadeiro quando a pasta parece ser uma versao ou um hash de build. |
+| `eh_sid_incluido` | 98-111 | `sid: Option<&str>, usuario_atual: Option<&str>` | Verdadeiro quando o SID entra no historico exibido. |
+| `corresponde_busca` | 114-120 | `nome: &str, filtro: &str` | Verdadeiro quando o nome corresponde ao texto de busca. |
+| `converter_com_mapa` | 123-144 | `caminho_nt: &str, mapa: &HashMap<String, String>` | Converte um caminho NT do SRUM para letra de unidade usando o mapa informado. |
+| `Acumulador.somar` | 160-174 | `&mut self, registro: &RegistroUsoSrum` | Soma um registro e guarda o caminho mais recente de programas. |
+| `agregar` | 179-254 | `registros: &[RegistroUsoSrum], ciclos_por_segundo: f64, filtro_sid: F, resolver_caminho: R, obter_descricao: D` | Soma os registros em uma linha por aplicativo, resolvendo nome e caminho pelas funcoes injetadas. |
+| `test.registro` | 261-272 | `tipo: TipoAplicativoHistorico, nome: &str, sid: Option<&str>, momento: i64` | Monta um registro SRUM de teste com SID informado. |
+| `test.periodo_ciclos_e_campos` | 276-285 | none | Periodo, conversao de ciclos e leitura de campo seguem o C#. |
+| `test.chaves_de_aplicativo` | 289-303 | none | Chaves ignoram pasta de versao, usam familia no pacote e ignoram caixa no servico. |
+| `test.sid_incluido` | 307-314 | none | SID ausente, do usuario e de sistema entram; o de outro usuario nao. |
+| `test.converte_caminho_nt` | 318-327 | none | Conversao de caminho NT usa o mapa de dispositivos informado. |
+| `test.agregar_soma_e_filtra` | 331-369 | none | Registros de teste do C#: soma programa, exclui outro usuario e mantem sistema. |
+
+### `historico_aplicativos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ItemHistoricoAplicativo.bytes_rede` | 67-69 | `&self` | Total de rede enviada e recebida. |
+| `test.bytes_rede_soma` | 97-110 | none | Total de rede soma enviado e recebido com saturacao. |
 
 ### `historico.rs`
 
@@ -71,10 +158,36 @@
 | `test.circular_descarta_mais_antigo` | 87-95 | none | Historico circular descarta o valor mais antigo ao encher. |
 | `test.vazio_retorna_zero` | 99-104 | none | Historico vazio devolve zero em ultimo, media e maximo. |
 
+### `politica.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `para` | 49-86 | `pagina: PaginaColeta, janela_visivel: bool, pausado: bool` | Calcula a politica de coleta para a pagina, a visibilidade e a pausa. |
+| `test.paginas_visiveis_coletam_o_que_mostram` | 95-107 | none | Cada pagina visivel coleta apenas o que a propria tela mostra. |
+| `test.escondido_pausado_ou_configuracoes_nao_coleta` | 111-120 | none | Minimizado, pausado ou em Configuracoes, nada e coletado. |
+
 ### `processo.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProcessoLeitura.corresponde_busca` | 64-82 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
-| `test.busca_por_pid_e_nome` | 126-137 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
+| `ProcessoLeitura.cpu_texto` | 66-68 | `&self` | Percentual de CPU formatado para exibição. |
+| `ProcessoLeitura.memoria_texto` | 71-73 | `&self` | Memória formatada para a página Processos. |
+| `ProcessoLeitura.memoria_privada_texto` | 76-78 | `&self` | Memória privada formatada para a página Detalhes. |
+| `ProcessoLeitura.disco_texto` | 81-83 | `&self` | Disco formatado para exibição. |
+| `ProcessoLeitura.rede_texto` | 86-88 | `&self` | Rede formatada para exibição. |
+| `ProcessoLeitura.gpu_memoria_texto` | 91-93 | `&self` | Memória de GPU formatada para exibição. |
+| `ProcessoLeitura.gpu_motor_texto` | 96-98 | `&self` | Motor de GPU formatado para exibição. |
+| `ProcessoLeitura.copiar_de` | 101-103 | `&mut self, outro: &Self` | Copia todos os campos de outra leitura, preservando a identidade da linha. |
+| `ProcessoLeitura.corresponde_busca` | 106-121 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
+| `test.busca_por_pid_e_nome` | 165-176 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
+| `test.busca_por_caminho_usuario_e_grupo` | 180-192 | none | Busca tambem encontra por caminho, usuario e grupo. |
+| `test.textos_e_copia` | 196-208 | none | Textos formatados e copia entre amostras seguem os campos medidos. |
+
+### `sensores.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `LeituraSensor.default` | 53-69 | none | Leitura vazia em graus Celsius, como o padrao da versao C#. |
+| `test.padrao_de_leitura_sensor` | 192-197 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
+| `test.padrao_de_sensores_leitura` | 201-207 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
 <!-- agents-index:end -->

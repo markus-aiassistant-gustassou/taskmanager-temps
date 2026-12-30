@@ -17,25 +17,36 @@ fn inteiro_com_milhar(valor: i64) -> String {
 
 /// Formata com uma casa decimal e virgula em pt-BR.
 fn um_decimal(valor: f64) -> String {
-    let arredondado = (valor * 10.0).round() / 10.0;
-    let sinal = if arredondado < 0.0 && arredondado != 0.0 {
+    let decimos = (valor * 10.0).round() as i128;
+    let sinal = if decimos < 0 {
         "-"
     } else {
         ""
     };
-    let absoluto = arredondado.abs();
-    let inteiro = absoluto.floor() as i64;
-    let fracao = ((absoluto - inteiro as f64) * 10.0).round() as i64;
-    if fracao >= 10 {
-        format!("{sinal}{}.0", inteiro_com_milhar(inteiro + 1)).replace('.', ",")
+    let absoluto = decimos.unsigned_abs();
+    let inteiro = (absoluto / 10) as i64;
+    let fracao = absoluto % 10;
+    format!("{sinal}{},{fracao}", inteiro_com_milhar(inteiro))
+}
+
+/// Arredonda para inteiro com meio para par, como o Math.Round padrao do C#.
+fn arredondar_meio_par(valor: f64) -> i64 {
+    let baixo = valor.floor();
+    let fracao = valor - baixo;
+    if fracao < 0.5 {
+        baixo as i64
+    } else if fracao > 0.5 {
+        (baixo + 1.0) as i64
+    } else if (baixo as i64) % 2 == 0 {
+        baixo as i64
     } else {
-        format!("{sinal}{},{fracao}", inteiro_com_milhar(inteiro))
+        (baixo + 1.0) as i64
     }
 }
 
 /// Formata um percentual inteiro, como os totais do cabecalho.
 pub fn percentual_total(valor: f64) -> String {
-    format!("{}%", valor.round() as i64)
+    format!("{}%", arredondar_meio_par(valor))
 }
 
 /// Formata o percentual de um processo com uma casa decimal.
@@ -90,6 +101,27 @@ pub fn inteiro(valor: i64) -> String {
     inteiro_com_milhar(valor)
 }
 
+/// Formata um tempo de CPU como horas:minutos:segundos.
+pub fn tempo_cpu(segundos: f64) -> String {
+    if segundos <= 0.0 {
+        return "0:00:00".to_string();
+    }
+    let inteiro = if segundos < 1.0 { 1 } else { segundos as i64 };
+    let horas = inteiro / 3600;
+    let minutos = inteiro / 60 % 60;
+    let resto = inteiro % 60;
+    format!("{horas}:{minutos:02}:{resto:02}")
+}
+
+/// Formata bytes de uso (sem sinal) como MB com uma casa decimal.
+pub fn uso_mb(bytes: u64) -> String {
+    if bytes == 0 {
+        return "0 MB".to_string();
+    }
+    let mb = bytes as f64 / 1_048_576.0;
+    format!("{} MB", um_decimal(mb))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -102,11 +134,13 @@ mod test {
         assert_eq!(percentual_processo(0.0), "0%");
     }
 
-    // Percentual total arredonda para inteiro.
+    // Percentual total arredonda para inteiro com meio para par.
     #[test]
     fn percentual_total_arredonda() {
         assert_eq!(percentual_total(23.4), "23%");
         assert_eq!(percentual_total(23.6), "24%");
+        assert_eq!(percentual_total(22.5), "22%");
+        assert_eq!(percentual_total(23.5), "24%");
     }
 
     // Memoria em MB e em K segue os padroes das paginas correspondentes.
@@ -131,5 +165,31 @@ mod test {
     fn inteiro_com_milhar_pt() {
         assert_eq!(inteiro(1_234_567), "1.234.567");
         assert_eq!(inteiro(999), "999");
+    }
+
+    // Valores abaixo de um mantem o zero antes da virgula.
+    #[test]
+    fn abaixo_de_um_mantem_zero() {
+        assert_eq!(percentual_processo(0.4), "0,4%");
+        assert_eq!(memoria_mb(524_288), "0,5 MB");
+        assert_eq!(velocidade_mb_s(524_288.0), "0,5 MB/s");
+        assert_eq!(velocidade_mbps(62_500.0), "0,5 Mbps");
+    }
+
+    // Tempo de CPU segue horas:minutos:segundos, inclusive horas longas.
+    #[test]
+    fn tempo_cpu_formata() {
+        assert_eq!(tempo_cpu(0.0), "0:00:00");
+        assert_eq!(tempo_cpu(0.2), "0:00:01");
+        assert_eq!(tempo_cpu(59.9), "0:00:59");
+        assert_eq!(tempo_cpu(698_594.7), "194:03:14");
+    }
+
+    // Uso em MB sem sinal segue o padrao do historico.
+    #[test]
+    fn uso_mb_formata() {
+        assert_eq!(uso_mb(0), "0 MB");
+        assert_eq!(uso_mb(1_048_576), "1,0 MB");
+        assert_eq!(uso_mb(200_000), "0,2 MB");
     }
 }

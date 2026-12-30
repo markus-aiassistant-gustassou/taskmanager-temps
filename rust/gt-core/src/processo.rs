@@ -57,27 +57,66 @@ pub struct ProcessoLeitura {
     pub janela_principal: Option<usize>,
     /// Título da janela principal, quando existe.
     pub titulo_janela: String,
+    /// Início do processo em ticks de 100 ns, ou zero quando desconhecido.
+    pub inicio_ticks: i64,
 }
 
 impl ProcessoLeitura {
+    /// Percentual de CPU formatado para exibição.
+    pub fn cpu_texto(&self) -> String {
+        crate::formatacao::percentual_processo(self.cpu_percentual)
+    }
+
+    /// Memória formatada para a página Processos.
+    pub fn memoria_texto(&self) -> String {
+        crate::formatacao::memoria_mb(self.memoria_bytes)
+    }
+
+    /// Memória privada formatada para a página Detalhes.
+    pub fn memoria_privada_texto(&self) -> String {
+        crate::formatacao::memoria_detalhes(self.memoria_privada_bytes)
+    }
+
+    /// Disco formatado para exibição.
+    pub fn disco_texto(&self) -> String {
+        crate::formatacao::velocidade_mb_s(self.disco_bytes_por_segundo)
+    }
+
+    /// Rede formatada para exibição.
+    pub fn rede_texto(&self) -> String {
+        crate::formatacao::velocidade_mbps(self.rede_bytes_por_segundo)
+    }
+
+    /// Memória de GPU formatada para exibição.
+    pub fn gpu_memoria_texto(&self) -> String {
+        crate::formatacao::memoria_mb(self.gpu_memoria_bytes)
+    }
+
+    /// Motor de GPU formatado para exibição.
+    pub fn gpu_motor_texto(&self) -> String {
+        crate::formatacao::percentual_processo(self.gpu_motor_percentual)
+    }
+
+    /// Copia todos os campos de outra leitura, preservando a identidade da linha.
+    pub fn copiar_de(&mut self, outro: &Self) {
+        *self = outro.clone();
+    }
+
     /// Verdadeiro quando o texto da busca encontra este processo.
     pub fn corresponde_busca(&self, filtro: &str) -> bool {
         let termo = filtro.trim();
         if termo.is_empty() {
             return true;
         }
-        self.nome_amigavel
-            .to_lowercase()
-            .contains(&termo.to_lowercase())
-            || self
-                .nome_executavel
-                .to_lowercase()
-                .contains(&termo.to_lowercase())
-            || self
-                .descricao
-                .to_lowercase()
-                .contains(&termo.to_lowercase())
-            || self.editor.to_lowercase().contains(&termo.to_lowercase())
+        let termo_lower = termo.to_lowercase();
+        let contem = |texto: &str| texto.to_lowercase().contains(&termo_lower);
+        contem(&self.nome_amigavel)
+            || contem(&self.nome_executavel)
+            || contem(&self.descricao)
+            || contem(&self.editor)
+            || contem(&self.caminho)
+            || contem(&self.usuario)
+            || contem(&self.grupo)
             || self.pid.to_string() == termo
     }
 }
@@ -134,5 +173,37 @@ mod test {
         assert!(item.corresponde_busca("applicationframe"));
         assert!(!item.corresponde_busca("zzzzinexistente"));
         assert!(item.corresponde_busca(""));
+    }
+
+    // Busca tambem encontra por caminho, usuario e grupo.
+    #[test]
+    fn busca_por_caminho_usuario_e_grupo() {
+        let item = ProcessoLeitura {
+            pid: 42,
+            nome_executavel: "Zeta.exe".to_string(),
+            caminho: r"D:\Pasta\Coisa.exe".to_string(),
+            usuario: "Maria".to_string(),
+            grupo: "Serviço X".to_string(),
+            ..Default::default()
+        };
+        assert!(item.corresponde_busca("pasta"));
+        assert!(item.corresponde_busca("maria"));
+        assert!(item.corresponde_busca("serviço x"));
+    }
+
+    // Textos formatados e copia entre amostras seguem os campos medidos.
+    #[test]
+    fn textos_e_copia() {
+        let origem = ProcessoLeitura {
+            pid: 7,
+            cpu_percentual: 3.84,
+            memoria_bytes: 160_851_968,
+            ..Default::default()
+        };
+        let mut destino = ProcessoLeitura::default();
+        destino.copiar_de(&origem);
+        assert_eq!(destino.pid, 7);
+        assert_eq!(destino.cpu_texto(), "3,8%");
+        assert_eq!(destino.memoria_texto(), "153,4 MB");
     }
 }

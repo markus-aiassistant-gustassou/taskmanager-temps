@@ -30,9 +30,10 @@ pub fn fracao_mapa_de_calor(valor: f64, maximo: f64) -> f64 {
 /// Nome sem a extensao do executavel.
 pub fn nome_sem_extensao(nome_executavel: &str) -> String {
     let nome = nome_executavel.trim();
-    match nome.rfind('.') {
-        Some(posicao) if posicao > 0 => nome[..posicao].to_string(),
-        _ => nome.to_string(),
+    let base = nome.rsplit(['\\', '/']).next().unwrap_or(nome);
+    match base.rfind('.') {
+        Some(posicao) if posicao > 0 => base[..posicao].to_string(),
+        _ => base.to_string(),
     }
 }
 
@@ -43,7 +44,7 @@ pub fn nome_do_grupo(
     nome_amigavel: &str,
     primeiro_servico: Option<&str>,
 ) -> String {
-    if pid <= 4 {
+    if pid == 0 || pid == 4 {
         return "NT Kernel & System".to_string();
     }
     let exe = nome_executavel.trim();
@@ -60,6 +61,41 @@ pub fn nome_do_grupo(
         return amigavel.to_string();
     }
     nome_sem_extensao(exe)
+}
+
+/// Traduz contas conhecidas do NT AUTHORITY para portugues.
+pub fn traduzir_usuario(dominio: &str, nome: &str) -> String {
+    let dom = dominio.trim();
+    let usu = nome.trim();
+    if dom.eq_ignore_ascii_case("NT AUTHORITY") {
+        if usu.eq_ignore_ascii_case("SYSTEM") {
+            return "SISTEMA".to_string();
+        }
+        if usu.eq_ignore_ascii_case("LOCAL SERVICE") {
+            return "SERVIÇO LOCAL".to_string();
+        }
+        if usu.eq_ignore_ascii_case("NETWORK SERVICE") {
+            return "SERVIÇO DE REDE".to_string();
+        }
+    }
+    usu.to_string()
+}
+
+/// Nome da conta para exibicao: contas de sistema sempre traduzidas e curtas.
+pub fn nome_conta_exibicao(dominio: &str, nome: &str, completo: bool) -> String {
+    let n = nome.trim();
+    if n.is_empty() {
+        return String::new();
+    }
+    let dom = dominio.trim();
+    if dom.eq_ignore_ascii_case("NT AUTHORITY") {
+        return traduzir_usuario(dom, n);
+    }
+    if completo && !dom.is_empty() {
+        format!("{dom}\\{n}")
+    } else {
+        n.to_string()
+    }
 }
 
 #[cfg(test)]
@@ -119,5 +155,36 @@ mod test {
         assert_eq!(fracao_mapa_de_calor(0.0, 100.0), 0.0);
         assert!((fracao_mapa_de_calor(25.0, 100.0) - 0.5).abs() < 0.001);
         assert_eq!(fracao_mapa_de_calor(200.0, 100.0), 1.0);
+    }
+
+    // Nome sem extensao ignora pasta e mantem nome sem ponto inicial.
+    #[test]
+    fn nome_sem_extensao_com_caminho() {
+        assert_eq!(nome_sem_extensao(r"C:\Apps\app-1.2.3\App.exe"), "App");
+        assert_eq!(nome_sem_extensao("semext"), "semext");
+        assert_eq!(nome_sem_extensao(".exe"), ".exe");
+    }
+
+    // So PIDs 0 e 4 viram NT Kernel e System, como na versao C#.
+    #[test]
+    fn grupo_pid_um_nao_e_sistema() {
+        assert_eq!(nome_do_grupo(1, "Registry.exe", "", None), "Registry");
+    }
+
+    // Conta de sistema e sempre traduzida, curta ou completa.
+    #[test]
+    fn conta_sistema_traduz() {
+        assert_eq!(nome_conta_exibicao("NT AUTHORITY", "SYSTEM", false), "SISTEMA");
+        assert_eq!(nome_conta_exibicao("NT AUTHORITY", "SYSTEM", true), "SISTEMA");
+        assert_eq!(nome_conta_exibicao("NT AUTHORITY", "LOCAL SERVICE", false), "SERVIÇO LOCAL");
+        assert_eq!(nome_conta_exibicao("NT AUTHORITY", "NETWORK SERVICE", false), "SERVIÇO DE REDE");
+    }
+
+    // Conta comum sai curta sem dominio e completa com dominio.
+    #[test]
+    fn conta_comum_curta_e_completa() {
+        assert_eq!(nome_conta_exibicao("DESKTOP-X", "pessoa.teste", false), "pessoa.teste");
+        assert_eq!(nome_conta_exibicao("DESKTOP-X", "pessoa.teste", true), r"DESKTOP-X\pessoa.teste");
+        assert_eq!(nome_conta_exibicao("", "", true), "");
     }
 }
