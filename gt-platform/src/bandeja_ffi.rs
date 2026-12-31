@@ -12,6 +12,7 @@ pub(crate) const WM_RBUTTONUP: u32 = 0x0205;
 pub(crate) const WM_CONTEXTMENU: u32 = 0x007B;
 pub(crate) const WM_COMMAND: u32 = 0x0111;
 pub(crate) const NIM_ADD: u32 = 0;
+pub(crate) const NIM_MODIFY: u32 = 1;
 pub(crate) const NIM_DELETE: u32 = 2;
 pub(crate) const NIF_MESSAGE: u32 = 0x1;
 pub(crate) const NIF_ICON: u32 = 0x2;

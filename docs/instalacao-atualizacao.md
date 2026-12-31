@@ -3,11 +3,13 @@
 ## Para quem usa
 
 - A forma normal de entrega é o instalador `taskmanager-temps-setup.exe` da release mais recente no GitHub.
+- O assistente de instalação oferece inglês, português do Brasil, espanhol e chinês simplificado, já apontando para o idioma do Windows quando há correspondência. Os nomes dos atalhos e o nome em Aplicativos instalados seguem o idioma escolhido; a pasta padrão continua `C:\Program Files\Gerenciador de Temperaturas` em qualquer idioma. Atalhos criados anteriormente com o nome de outro idioma não são apagados automaticamente.
 - Ele instala em `C:\Program Files\Gerenciador de Temperaturas`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra o programa em Aplicativos instalados (Configurações do Windows) e pode ser desinstalado por lá.
 - As configurações e o `diagnostico.log` ficam em `%LOCALAPPDATA%\GerenciadorTemperaturas` e não são apagados na desinstalação.
 - O arquivo `taskmanager-temps.exe` portátil continua na release para quem prefere não instalar. A cópia portátil verifica versões, mas não instala a atualização sozinha.
 - O ícone próprio do aplicativo é a mesma marca do canto superior esquerdo da janela (quadrado azul com pulso branco), embutido no executável e usado na janela, na barra de tarefas, na bandeja, nos atalhos e no instalador.
 - Na página Configurações, o botão Notas de atualização fica ao lado de Verificar atualizações e abre o histórico de versões com as notas publicadas no GitHub, das mais novas para as mais antigas. As notas só são consultadas quando você abre esse botão.
+- O aplicativo tem interface em português do Brasil, inglês, espanhol e chinês simplificado. A seção Idioma, em Configurações, permite seguir o idioma de exibição do Windows (padrão) ou escolher um dos quatro; a troca vale na hora, sem reiniciar. O texto técnico das releases no GitHub e nomes, descrições e informações fornecidos pelo Windows continuam no idioma em que estão publicados.
 - Na abertura, se o driver HAWK ainda não estiver em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys`, o aplicativo grava ali a cópia assinada que traz embutida. O aviso de terceiros fica em `THIRD_PARTY_NOTICES.md` na pasta de instalação, e as licenças em `licenses\MPL-2.0.txt`, `licenses\GPL-2.0.txt` e `licenses\PawnIO-NOTICE.txt`. A cópia portátil recebe os mesmos textos no arquivo `taskmanager-temps-licencas.zip` da release.
 - O aplicativo precisa de administrador; se for aberto sem essa elevação, pede ao Windows para reabrir como administrador. Se o serviço do PawnIO estiver parado, tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página Temperaturas oferece Reinstalar PawnIO. As chamadas internas ao `nvidia-smi`, ao `logman` e ao instalador do PawnIO não abrem janela de console.
 
@@ -36,8 +38,10 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.10.1 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.11.0 installer\taskmanager-temps.iss
 ```
+
+O instalador declara os quatro idiomas em `[Languages]` no próprio `.iss` e as mensagens próprias em `[CustomMessages]`. Inglês usa `Default.isl` do Inno Setup, português do Brasil e espanhol vêm de `Languages\BrazilianPortuguese.isl` e `Languages\Spanish.isl`, e o chinês simplificado usa `installer/idiomas/ChineseSimplified.isl`, cópia do arquivo oficial do repositório `jrsoftware/issrc` (commit `6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2`) salva em UTF-8 com BOM, apenas sem os e-mails de contato que constavam nos comentários e na nota do tradutor. O arquivo `.iss` também precisa ficar em UTF-8 com BOM para o chinês ser lido corretamente. O AppId e a pasta padrão não mudam entre idiomas.
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`, e o portátil é o mesmo executável da build, como `taskmanager-temps.exe`. O `HAWK.sys` deve ser o arquivo oficial 1.0.1 do BlackSharp.Driver, com SHA-256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0` e assinatura Microsoft válida. A versão passada ao Inno Setup precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release. O AppId fixo no `.iss` e a constante `APP_ID_INSTALADOR` do atualizador Rust (`gt-core/src/atualizacao.rs`, usada pela detecção de instalação em `gt-platform/src/atualizador.rs`) garantem que a atualização substitua a instalação anterior, inclusive a versão C# 0.8.1.
 

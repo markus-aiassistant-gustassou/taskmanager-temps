@@ -33,7 +33,7 @@ pub fn sondar() -> bool {
             true
         }
         Err(erro) => {
-            println!("ATUALIZACAO_ERRO {}", erro.mensagem());
+            println!("ATUALIZACAO_ERRO {erro}");
             false
         }
     }

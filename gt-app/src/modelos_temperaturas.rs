@@ -1,39 +1,36 @@
 //! Monta as linhas da pagina Temperaturas a partir dos sensores unificados.
 
+use gt_core::formatacao;
+use gt_core::idioma::{self, base, telas};
 use gt_core::sensores::{GrupoSensor, LeituraSensor, SensoresLeitura};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
+use crate::modelos_comum::texto;
 use crate::{Dados, LinhaTemperatura, MainWindow};
 
-/// Converte um texto comum em texto compartilhado da interface.
-fn texto(valor: impl Into<String>) -> SharedString {
-    SharedString::from(valor.into())
-}
-
-/// Formata um número com casas decimais e vírgula em pt-BR.
-fn decimal(valor: f64, casas: usize) -> String {
-    format!("{:.*}", casas, valor).replace('.', ",")
-}
-
-/// Formata um número sem casas decimais, arredondando para inteiro.
+/// Formata um numero sem casas decimais, arredondando para inteiro.
 fn arredondar(valor: f64) -> String {
     format!("{}", valor.round() as i64)
 }
-/// Nome exibido do grupo de sensores.
-fn grupo_rotulo(grupo: GrupoSensor) -> &'static str {
+
+/// Chave do nome exibido do grupo de sensores.
+fn grupo_chave(grupo: GrupoSensor) -> &'static str {
     match grupo {
-        GrupoSensor::Processador => "Processador",
-        GrupoSensor::PlacaMae => "Placa-mãe",
-        GrupoSensor::PlacaDeVideo => "Placa de vídeo",
-        GrupoSensor::Armazenamento => "Armazenamento",
-        GrupoSensor::Ventoinha => "Ventoinhas",
-        GrupoSensor::Outro => "Outros",
+        GrupoSensor::Processador => telas::TEMP_GRUPO_CPU,
+        GrupoSensor::PlacaMae => telas::TEMP_GRUPO_PLACA_MAE,
+        GrupoSensor::PlacaDeVideo => telas::TEMP_GRUPO_GPU,
+        GrupoSensor::Armazenamento => telas::TEMP_GRUPO_ARMAZENAMENTO,
+        GrupoSensor::Ventoinha => telas::TEMP_GRUPO_VENTOINHAS,
+        GrupoSensor::Outro => telas::TEMP_GRUPO_OUTROS,
     }
 }
 
 /// Sensores da leitura que pertencem ao grupo pedido.
-fn sensores_do_grupo<'a>(leitura: &'a SensoresLeitura, grupo: GrupoSensor) -> Vec<&'a LeituraSensor> {
+fn sensores_do_grupo<'a>(
+    leitura: &'a SensoresLeitura,
+    grupo: GrupoSensor,
+) -> Vec<&'a LeituraSensor> {
     let fonte: &Vec<LeituraSensor> = match grupo {
         GrupoSensor::Processador => &leitura.processador,
         GrupoSensor::PlacaMae => &leitura.placa_mae,
@@ -46,19 +43,23 @@ fn sensores_do_grupo<'a>(leitura: &'a SensoresLeitura, grupo: GrupoSensor) -> Ve
 }
 
 /// Formata o valor atual do sensor com a unidade.
-fn valor_sensor(sensor: &LeituraSensor) -> String {
+fn valor_sensor(sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma) -> String {
     if sensor.unidade == "°C" {
         format!("{} °C", arredondar(sensor.valor))
     } else if sensor.unidade == "RPM" {
         format!("{} RPM", arredondar(sensor.valor))
     } else if sensor.unidade == "V" {
-        format!("{} V", decimal(sensor.valor, 2))
+        format!("{} V", formatacao::decimal(sensor.valor, 2, idioma))
     } else {
-        format!("{} {}", decimal(sensor.valor, 1), sensor.unidade)
+        format!(
+            "{} {}",
+            formatacao::decimal(sensor.valor, 1, idioma),
+            sensor.unidade
+        )
     }
 }
 
-/// Fração de preenchimento da barra de um sensor.
+/// Fracao de preenchimento da barra de um sensor.
 fn fracao_barra(sensor: &LeituraSensor) -> f32 {
     let fracao = if sensor.unidade == "°C" {
         (sensor.valor - 30.0) / 70.0
@@ -70,14 +71,14 @@ fn fracao_barra(sensor: &LeituraSensor) -> f32 {
     fracao.clamp(0.0, 1.0) as f32
 }
 
-/// Monta o texto de mínimo e máximo do sensor, quando medidos.
-fn minmax_sensor(sensor: &LeituraSensor) -> String {
+/// Monta o texto de minimo e maximo do sensor, quando medidos.
+fn minmax_sensor(sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma) -> String {
     match (sensor.minimo, sensor.maximo) {
-        (Some(minimo), Some(maximo)) => format!(
-            "mín. {} · máx. {}",
-            decimal(minimo, 1),
-            decimal(maximo, 1)
-        ),
+        (Some(minimo), Some(maximo)) => {
+            let minimo = formatacao::decimal(minimo, 1, idioma);
+            let maximo = formatacao::decimal(maximo, 1, idioma);
+            idioma::formatar(idioma, telas::TEMP_MINMAX, &[&minimo, &maximo])
+        }
         _ => String::new(),
     }
 }
@@ -85,13 +86,15 @@ fn minmax_sensor(sensor: &LeituraSensor) -> String {
 /// Atualiza a pagina Temperaturas com as leituras unificadas.
 pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
+    let idioma = est.idioma;
     let mut linhas: Vec<LinhaTemperatura> = Vec::new();
     let Some(leitura) = est.paginas.sen_ultima.as_ref() else {
         dados.set_temperaturas(ModelRc::new(VecModel::from(Vec::<LinhaTemperatura>::new())));
         dados.set_temperaturas_altura(0.0);
-        dados.set_temperatura_detalhe(texto("Lendo sensores..."));
+        dados.set_temperatura_resumo(texto(idioma::texto(idioma, telas::TEMP_RESUMO)));
+        dados.set_temperatura_detalhe(texto(idioma::texto(idioma, telas::TEMP_LENDO)));
         dados.set_temperatura_mostrar_instalar(false);
-        dados.set_temperatura_texto_instalar(texto("Instalar PawnIO"));
+        dados.set_temperatura_texto_instalar(texto(idioma::texto(idioma, base::ACAO_INSTALAR_PAWNIO)));
         return;
     };
     let grupos = [
@@ -120,7 +123,9 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
             sensores
                 .iter()
                 .map(|s| s.valor)
-                .fold(None, |atual: Option<f64>, valor| Some(atual.map_or(valor, |a| a.max(valor))))
+                .fold(None, |atual: Option<f64>, valor| {
+                    Some(atual.map_or(valor, |a| a.max(valor)))
+                })
                 .map(|valor| format!("{} RPM", arredondar(valor)))
                 .unwrap_or_else(|| "—".to_string())
         } else {
@@ -128,13 +133,15 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
                 .iter()
                 .filter(|s| s.unidade == "°C" && s.valor > 0.0)
                 .map(|s| s.valor)
-                .fold(None, |atual: Option<f64>, valor| Some(atual.map_or(valor, |a| a.max(valor))))
+                .fold(None, |atual: Option<f64>, valor| {
+                    Some(atual.map_or(valor, |a| a.max(valor)))
+                })
                 .map(|valor| format!("{} °C", arredondar(valor)))
                 .unwrap_or_else(|| "—".to_string())
         };
         linhas.push(LinhaTemperatura {
             cabecalho: true,
-            titulo: texto(grupo_rotulo(grupo)),
+            titulo: texto(idioma::texto(idioma, grupo_chave(grupo))),
             detalhe: texto(hardwares.join(" · ")),
             valor: texto(resumo),
             minmax: texto(""),
@@ -146,8 +153,8 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
                 cabecalho: false,
                 titulo: texto(sensor.nome.clone()),
                 detalhe: texto(""),
-                valor: texto(valor_sensor(sensor)),
-                minmax: texto(minmax_sensor(sensor)),
+                valor: texto(valor_sensor(sensor, idioma)),
+                minmax: texto(minmax_sensor(sensor, idioma)),
                 barra: fracao_barra(sensor),
             });
             altura += 40.0;
@@ -158,7 +165,7 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_temperaturas(ModelRc::new(VecModel::from(linhas)));
     dados.set_temperaturas_altura(altura);
-    dados.set_temperatura_resumo(texto("Temperaturas do hardware"));
+    dados.set_temperatura_resumo(texto(idioma::texto(idioma, telas::TEMP_RESUMO)));
     let precisa_atualizar =
         gt_platform::pawnio::precisa_instalar_pawnio(leitura.pawnio_instalado, &leitura.versao_pawnio);
     let precisa_reparar = gt_platform::pawnio::precisa_reparar_pawnio(
@@ -167,25 +174,32 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     );
     let precisa_pawnio = precisa_atualizar || precisa_reparar;
     dados.set_temperatura_mostrar_instalar(precisa_pawnio);
-    dados.set_temperatura_texto_instalar(texto(if precisa_reparar {
-        "Reinstalar PawnIO"
+    let chave_botao = if precisa_reparar {
+        base::ACAO_REINSTALAR_PAWNIO
     } else {
-        "Instalar PawnIO"
-    }));
+        base::ACAO_INSTALAR_PAWNIO
+    };
+    dados.set_temperatura_texto_instalar(texto(idioma::texto(idioma, chave_botao)));
     let aviso = if !leitura.pawnio_instalado {
-        "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.".to_string()
+        idioma::texto(idioma, telas::TEMP_AVISO_SEM_PAWNIO).to_string()
     } else if precisa_reparar {
-        "O driver PawnIO está instalado, mas o Windows não permitiu abrir o dispositivo. Use o botão Reinstalar PawnIO.".to_string()
+        idioma::texto(idioma, telas::TEMP_AVISO_REPARAR).to_string()
     } else if precisa_atualizar {
-        "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.".to_string()
+        idioma::texto(idioma, telas::TEMP_AVISO_DESATUALIZADO).to_string()
     } else {
-        leitura.mensagem.clone()
+        crate::textos::mensagem_sensor(idioma, &leitura.mensagem)
     };
     dados.set_temperatura_aviso(texto(aviso));
     let detalhe = if leitura.mensagem.is_empty() {
-        format!("Leitura ao vivo · {total_sensores} sensores")
+        let contagem = total_sensores.to_string();
+        let chave = if total_sensores == 1 {
+            telas::TEMP_LEITURA_AO_VIVO_UM
+        } else {
+            telas::TEMP_LEITURA_AO_VIVO_VARIOS
+        };
+        idioma::formatar(idioma, chave, &[contagem.as_str()])
     } else {
-        "Leitura parcial ou indisponível".to_string()
+        idioma::texto(idioma, telas::TEMP_LEITURA_PARCIAL).to_string()
     };
     dados.set_temperatura_detalhe(texto(detalhe));
 }

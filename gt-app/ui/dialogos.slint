@@ -103,8 +103,8 @@ component ConteudoConfirmar inherits Rectangle {
             spacing: 8px;
             BotaoCabecalho {
                 width: 96px;
-                texto: "Cancelar";
-                rotulo-acessivel: "Cancelar";
+                texto: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
                 clicou => { Dados.dialogo-cancelado(); }
             }
             BotaoPrimario {
@@ -116,7 +116,7 @@ component ConteudoConfirmar inherits Rectangle {
         if Dados.dialogo-tipo == "aviso": HorizontalLayout {
             alignment: end;
             BotaoPrimario {
-                texto: "OK";
+                texto: Dados.traduzir(Dados.idioma, "BASE_OK");
                 clicou => { Dados.dialogo-confirmado(); }
             }
         }
@@ -131,7 +131,7 @@ component ConteudoNovaTarefa inherits Rectangle {
 
         Text {
             width: parent.width;
-            text: "Digite o nome de um programa, pasta, documento ou recurso da Internet e o Windows o abrirá para você.";
+            text: Dados.traduzir(Dados.idioma, "DIALOGO_NOVA_TAREFA_DESC");
             wrap: word-wrap;
             font-size: 13px;
             color: Tema.texto-primario;
@@ -140,7 +140,7 @@ component ConteudoNovaTarefa inherits Rectangle {
         HorizontalLayout {
             spacing: 10px;
             Text {
-                text: "Abrir:";
+                text: Dados.traduzir(Dados.idioma, "DIALOGO_ABRIR");
                 font-size: 13px;
                 color: Tema.texto-primario;
                 vertical-alignment: center;
@@ -172,7 +172,7 @@ component ConteudoNovaTarefa inherits Rectangle {
             CaixaDialogo {
                 x: 52px;
                 width: parent.width - 52px;
-                texto: "Criar esta tarefa com privilégios administrativos";
+                texto: Dados.traduzir(Dados.idioma, "DIALOGO_NOVA_TAREFA_ADMIN");
                 marcado: Dados.nova-tarefa-admin;
                 clicou => { Dados.nova-tarefa-admin = !Dados.nova-tarefa-admin; }
             }
@@ -188,18 +188,18 @@ component ConteudoNovaTarefa inherits Rectangle {
             spacing: 8px;
             BotaoCabecalho {
                 width: 110px;
-                texto: "Procurar...";
-                rotulo-acessivel: "Procurar arquivo";
+                texto: Dados.traduzir(Dados.idioma, "DIALOGO_PROCURAR");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "DIALOGO_PROCURAR_ACESSIVEL");
                 clicou => { Dados.procurar-arquivo(); }
             }
             BotaoCabecalho {
                 width: 96px;
-                texto: "Cancelar";
-                rotulo-acessivel: "Cancelar";
+                texto: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
                 clicou => { Dados.dialogo-cancelado(); }
             }
             BotaoPrimario {
-                texto: "OK";
+                texto: Dados.traduzir(Dados.idioma, "BASE_OK");
                 habilitado: Dados.nova-tarefa-texto != "";
                 clicou => { Dados.dialogo-confirmado(); }
             }
@@ -251,12 +251,12 @@ component ConteudoAfinidade inherits Rectangle {
             spacing: 8px;
             BotaoCabecalho {
                 width: 96px;
-                texto: "Cancelar";
-                rotulo-acessivel: "Cancelar";
+                texto: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
                 clicou => { Dados.dialogo-cancelado(); }
             }
             BotaoPrimario {
-                texto: "OK";
+                texto: Dados.traduzir(Dados.idioma, "BASE_OK");
                 clicou => { Dados.dialogo-confirmado(); }
             }
         }
@@ -296,12 +296,12 @@ component ConteudoColunas inherits Rectangle {
             spacing: 8px;
             BotaoCabecalho {
                 width: 96px;
-                texto: "Cancelar";
-                rotulo-acessivel: "Cancelar";
+                texto: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
                 clicou => { Dados.dialogo-cancelado(); }
             }
             BotaoPrimario {
-                texto: "OK";
+                texto: Dados.traduzir(Dados.idioma, "BASE_OK");
                 clicou => { Dados.dialogo-confirmado(); }
             }
         }

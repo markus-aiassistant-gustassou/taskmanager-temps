@@ -2,6 +2,7 @@
 
 use super::*;
 use gt_core::atualizacao::{InfoAtualizacao, InstaladorDisponivel};
+use gt_core::idioma::Idioma;
 use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::net::TcpListener;
@@ -106,7 +107,7 @@ fn verificar_http_404() {
     let erro = verificar_em(&url, "0.8.1").expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "Não foi possível verificar atualizações agora (HTTP 404). Tente novamente em alguns instantes."
     );
 }
@@ -119,7 +120,7 @@ fn verificar_json_invalido() {
     let erro = verificar_em(&url, "0.8.1").expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente."
     );
 }
@@ -151,7 +152,7 @@ fn listar_notas_http_404() {
     let erro = listar_notas_em(&url).expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "Não foi possível carregar as notas de atualização agora (HTTP 404). Tente novamente em alguns instantes."
     );
 }
@@ -190,7 +191,7 @@ fn baixar_hash_errado_apaga() {
     let erro = baixar_instalador(&info, Some(&destino), None).expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "O arquivo baixado não confere com o publicado no GitHub. Nada foi instalado."
     );
     assert!(!destino.exists());
@@ -208,7 +209,7 @@ fn baixar_tamanho_errado_apaga() {
     let erro = baixar_instalador(&info, Some(&destino), None).expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "O arquivo baixado está incompleto. Nada foi instalado; tente baixar de novo."
     );
     assert!(!destino.exists());
@@ -226,7 +227,7 @@ fn baixar_http_erro() {
     let erro = baixar_instalador(&info, Some(&destino), None).expect_err("deveria falhar");
     let _ = trabalho.join();
     assert_eq!(
-        erro.mensagem(),
+        erro.mensagem(Idioma::Portugues),
         "Não foi possível baixar a atualização (HTTP 404). Tente novamente em alguns instantes."
     );
     assert!(!destino.exists());
@@ -238,7 +239,10 @@ fn baixar_sem_instalador() {
     let mut info = info_para("http://127.0.0.1:1/x.exe", 0, "");
     info.instalador = None;
     let erro = baixar_instalador(&info, None, None).expect_err("deveria falhar");
-    assert_eq!(erro.mensagem(), "A versão nova não trouxe o instalador esperado.");
+    assert_eq!(
+        erro.mensagem(Idioma::Portugues),
+        "A versão nova não trouxe o instalador esperado."
+    );
 }
 
 // Comparacao de pastas ignora caixa e barra final.

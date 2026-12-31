@@ -4,7 +4,6 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gt_core::formatacao::cache_kb;
 use gt_core::sensores::InfoSistema;
 
 use crate::processo_recursos;
@@ -170,15 +169,6 @@ fn versao_windows() -> String {
     format!("{nome} build {build}").trim().to_string()
 }
 
-/// Formula uma temperatura de cache em KB para o formato da tela.
-fn formatar_cache(kb: f64) -> String {
-    if kb <= 0.0 {
-        "—".to_string()
-    } else {
-        cache_kb(kb)
-    }
-}
-
 /// Le todas as informacoes estaticas do sistema.
 pub fn ler() -> InfoSistema {
     let mut info = InfoSistema::default();
@@ -204,9 +194,9 @@ pub fn ler() -> InfoSistema {
     // SAFETY: GetActiveProcessorCount nao tem precondicoes para o grupo all.
     info.processadores_logicos = unsafe { GetActiveProcessorCount(0xFFFF) };
     let (l1, l2, l3) = caches_sistema();
-    info.cache_l1 = formatar_cache(l1);
-    info.cache_l2 = formatar_cache(l2);
-    info.cache_l3 = formatar_cache(l3);
+    info.cache_l1_kb = l1;
+    info.cache_l2_kb = l2;
+    info.cache_l3_kb = l3;
     // SAFETY: IsProcessorFeaturePresent nao tem precondicoes; 21 = firmware de virtualizacao.
     let virt = unsafe { IsProcessorFeaturePresent(21) } != 0;
     info.virtualizacao = if virt { "Habilitado" } else { "Desabilitado" }.to_string();
@@ -248,7 +238,7 @@ mod test {
         assert!(!info.nome_cpu.is_empty(), "sem nome da CPU");
         assert!(info.nucleos_fisicos >= 1, "sem nucleos");
         assert!(info.processadores_logicos >= 1, "sem logicos");
-        assert!(!info.cache_l1.is_empty(), "sem L1");
+        assert!(info.cache_l1_kb > 0.0, "sem L1");
         assert!(!info.windows_versao.is_empty(), "sem versao do Windows");
         assert!(info.memoria_total_bytes > 0, "sem memoria total");
         assert!(!info.placa_mae.is_empty(), "sem placa mae");

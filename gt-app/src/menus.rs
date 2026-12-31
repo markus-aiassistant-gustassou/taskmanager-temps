@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use gt_core::idioma::{self, base};
 use gt_platform::acoes::{self, ClassePrioridade};
 use slint::{ComponentHandle, SharedString};
 
@@ -85,75 +86,80 @@ impl Montador {
 /// Menu da pagina Processos para a linha clicada.
 fn montar_processo(est: &EstadoApp, pid: u32) -> Montador {
     let mut menu = Montador::novo();
+    let idioma = est.idioma;
     let Some(item) = processo_por_pid(est, pid) else {
         return menu;
     };
     let editavel = pid > 4;
     let com_caminho = !item.caminho.trim().is_empty();
     menu.empurrar(linha(
-        "Ver detalhes",
+        idioma::texto(idioma, base::ACAO_VER_DETALHES),
         true,
         AcaoPendente::VerDetalhes(pid),
     ));
     menu.empurrar(linha(
-        "Alternar para",
+        idioma::texto(idioma, base::ACAO_ALTERNAR_PARA),
         item.janela_principal.unwrap_or(0) != 0,
         AcaoPendente::AlternarPara(pid),
     ));
     menu.empurrar(linha(
-        "Finalizar tarefa",
+        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
         editavel,
         AcaoPendente::Finalizar(pid, false, true),
     ));
     menu.empurrar(separador());
     menu.empurrar(linha_marcada(
-        "Memória da GPU",
+        idioma::texto(idioma, base::COLUNA_MEMORIA_GPU),
         true,
         est.paginas.mostrar_gpu_memoria,
         AcaoPendente::GpuMemoria(!est.paginas.mostrar_gpu_memoria),
     ));
     menu.empurrar(linha_marcada(
-        "Motor da GPU",
+        idioma::texto(idioma, base::COLUNA_MOTOR_GPU),
         true,
         est.paginas.mostrar_gpu_motor,
         AcaoPendente::GpuMotor(!est.paginas.mostrar_gpu_motor),
     ));
     menu.empurrar(linha(
-        "Selecionar colunas...",
+        idioma::texto(idioma, base::ACAO_SELECIONAR_COLUNAS),
         true,
         AcaoPendente::SelecionarColunas,
     ));
     menu.empurrar(separador());
     menu.empurrar(linha_marcada(
-        "Modo de eficiência",
+        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
         editavel,
         item.modo_eficiencia,
         AcaoPendente::Eficiencia(pid),
     ));
-    menu.empurrar(linha("Depurar", editavel, AcaoPendente::Depurar(pid)));
     menu.empurrar(linha(
-        "Criar arquivo de despejo de memória",
+        idioma::texto(idioma, base::ACAO_DEPURAR),
+        editavel,
+        AcaoPendente::Depurar(pid),
+    ));
+    menu.empurrar(linha(
+        idioma::texto(idioma, base::ACAO_CRIAR_DESPEJO),
         editavel,
         AcaoPendente::Despejo(pid),
     ));
     menu.empurrar(separador());
     menu.empurrar(linha(
-        "Ir para detalhes",
+        idioma::texto(idioma, base::ACAO_IR_DETALHES),
         true,
         AcaoPendente::VerDetalhes(pid),
     ));
     menu.empurrar(linha(
-        "Abrir local do arquivo",
+        idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
         com_caminho,
         AcaoPendente::AbrirLocal(pid),
     ));
     menu.empurrar(linha(
-        "Pesquisar online",
+        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
         true,
         AcaoPendente::Pesquisar(pid),
     ));
     menu.empurrar(linha(
-        "Propriedades",
+        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
         com_caminho,
         AcaoPendente::Propriedades(pid),
     ));
@@ -163,23 +169,24 @@ fn montar_processo(est: &EstadoApp, pid: u32) -> Montador {
 /// Menu da pagina Detalhes para a linha clicada.
 fn montar_detalhe(est: &EstadoApp, pid: u32) -> Montador {
     let mut menu = Montador::novo();
+    let idioma = est.idioma;
     let Some(item) = processo_por_pid(est, pid) else {
         return menu;
     };
     let editavel = pid > 4;
     let com_caminho = !item.caminho.trim().is_empty();
     menu.empurrar(linha(
-        "Ver detalhes",
+        idioma::texto(idioma, base::ACAO_VER_DETALHES),
         true,
         AcaoPendente::VerDetalhes(pid),
     ));
     menu.empurrar(linha(
-        "Finalizar tarefa",
+        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
         editavel,
         AcaoPendente::Finalizar(pid, false, false),
     ));
     menu.empurrar(linha(
-        "Finalizar árvore de tarefas",
+        idioma::texto(idioma, base::ACAO_FINALIZAR_ARVORE),
         editavel,
         AcaoPendente::Finalizar(pid, true, true),
     ));
@@ -194,42 +201,46 @@ fn montar_detalhe(est: &EstadoApp, pid: u32) -> Montador {
         ("Tempo real", ClassePrioridade::TempoReal),
     ] {
         menu.empurrar(linha_marcada(
-            rotulo,
+            &crate::textos::prioridade(idioma, rotulo),
             editavel,
             prioridade_atual == Some(classe),
             AcaoPendente::Prioridade(pid, classe),
         ));
     }
     menu.empurrar(linha(
-        "Definir afinidade",
+        idioma::texto(idioma, base::ACAO_DEFINIR_AFINIDADE),
         editavel,
         AcaoPendente::AbrirAfinidade(pid),
     ));
     menu.empurrar(linha_marcada(
-        "Modo de eficiência",
+        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
         editavel,
         item.modo_eficiencia,
         AcaoPendente::Eficiencia(pid),
     ));
-    menu.empurrar(linha("Depurar", editavel, AcaoPendente::Depurar(pid)));
     menu.empurrar(linha(
-        "Criar arquivo de despejo de memória",
+        idioma::texto(idioma, base::ACAO_DEPURAR),
+        editavel,
+        AcaoPendente::Depurar(pid),
+    ));
+    menu.empurrar(linha(
+        idioma::texto(idioma, base::ACAO_CRIAR_DESPEJO),
         editavel,
         AcaoPendente::Despejo(pid),
     ));
     menu.empurrar(separador());
     menu.empurrar(linha(
-        "Abrir local do arquivo",
+        idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
         com_caminho,
         AcaoPendente::AbrirLocal(pid),
     ));
     menu.empurrar(linha(
-        "Pesquisar online",
+        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
         true,
         AcaoPendente::Pesquisar(pid),
     ));
     menu.empurrar(linha(
-        "Propriedades",
+        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
         com_caminho,
         AcaoPendente::Propriedades(pid),
     ));
@@ -246,6 +257,7 @@ pub fn abrir_menu_contexto(
     y: f32,
 ) {
     let dados = ui.global::<Dados>();
+    let idioma = est.idioma;
     let menu = match tipo {
         "processo" => {
             let pid = id.max(0) as u32;
@@ -269,20 +281,20 @@ pub fn abrir_menu_contexto(
                 let existe = !item.caminho.trim().is_empty() && Path::new(&item.caminho).exists();
                 menu.empurrar(linha(
                     if item.habilitado {
-                        "Desabilitar"
+                        idioma::texto(idioma, base::ACAO_DESABILITAR)
                     } else {
-                        "Habilitar"
+                        idioma::texto(idioma, base::ACAO_HABILITAR)
                     },
                     true,
                     AcaoPendente::IniAlternar(id),
                 ));
                 menu.empurrar(linha(
-                    "Propriedades",
+                    idioma::texto(idioma, base::ACAO_PROPRIEDADES),
                     existe,
                     AcaoPendente::IniPropriedades(id),
                 ));
                 menu.empurrar(linha(
-                    "Abrir local do arquivo",
+                    idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
                     existe,
                     AcaoPendente::IniAbrirLocal(id),
                 ));
@@ -295,18 +307,18 @@ pub fn abrir_menu_contexto(
             let mut menu = Montador::novo();
             if let Some(sessao) = crate::modelos_selecao::usuario_at(est, id) {
                 menu.empurrar(linha(
-                    "Desconectar",
+                    idioma::texto(idioma, base::ACAO_DESCONECTAR),
                     !sessao.atual && sessao.estado_codigo == 0,
                     AcaoPendente::UsuarioDesconectar(id),
                 ));
                 menu.empurrar(linha(
-                    "Fazer logoff",
+                    idioma::texto(idioma, base::ACAO_LOGOFF),
                     true,
                     AcaoPendente::UsuarioLogoff(id),
                 ));
                 menu.empurrar(separador());
                 menu.empurrar(linha(
-                    "Gerenciar contas de usuários",
+                    idioma::texto(idioma, base::ACAO_GERENCIAR_CONTAS),
                     true,
                     AcaoPendente::AbrirGerenciarContas,
                 ));
@@ -324,7 +336,7 @@ pub fn abrir_menu_contexto(
                     servico.nome_exibicao.clone()
                 };
                 menu.empurrar(linha(
-                    "Iniciar",
+                    idioma::texto(idioma, base::ACAO_INICIAR),
                     !servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao.clone(),
@@ -333,7 +345,7 @@ pub fn abrir_menu_contexto(
                     ),
                 ));
                 menu.empurrar(linha(
-                    "Parar",
+                    idioma::texto(idioma, base::ACAO_PARAR),
                     servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao.clone(),
@@ -342,7 +354,7 @@ pub fn abrir_menu_contexto(
                     ),
                 ));
                 menu.empurrar(linha(
-                    "Reiniciar",
+                    idioma::texto(idioma, base::ACAO_REINICIAR),
                     servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao,
@@ -352,7 +364,7 @@ pub fn abrir_menu_contexto(
                 ));
                 menu.empurrar(separador());
                 menu.empurrar(linha(
-                    "Abrir Serviços do Windows",
+                    idioma::texto(idioma, base::ACAO_ABRIR_SERVICOS),
                     true,
                     AcaoPendente::AbrirServicosMsc,
                 ));

@@ -7,23 +7,25 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `caminho_area_trabalho` | 52-57 | none | Pasta da Area de Trabalho do usuario atual. |
-| `executar_shell` | 60-110 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
-| `abrir_local_do_arquivo` | 113-121 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
-| `abrir_propriedades` | 124-129 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
-| `codificar_consulta` | 132-143 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
-| `pesquisar_online` | 146-154 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
-| `alternar_para` | 157-169 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
-| `depurar` | 172-180 | `pid: u32` | Abre o Visual Studio para depurar o processo, como o menu Depurar do C#. |
-| `procurar_arquivo` | 215-260 | `titulo: &str` | Abre o seletor de arquivos do Windows e devolve o caminho escolhido. |
+| `caminho_area_trabalho` | 53-58 | none | Pasta da Area de Trabalho do usuario atual. |
+| `executar_shell` | 61-111 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
+| `abrir_local_do_arquivo` | 114-122 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
+| `abrir_propriedades` | 125-130 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
+| `codificar_consulta` | 133-144 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
+| `pesquisar_online` | 147-155 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
+| `alternar_para` | 158-170 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
+| `depurar` | 173-181 | `pid: u32` | Abre o Visual Studio para depurar o processo, como o menu Depurar do C#. |
+| `procurar_arquivo` | 216-260 | `titulo: &str, filtro_texto: &str` | Abre o seletor de arquivos do Windows e devolve o caminho escolhido. |
 | `abrir_programa_sistema` | 263-268 | `nome: &str` | Abre um programa do sistema pelo Shell, como services.msc ou netplwiz. |
 | `pasta_de_trabalho` | 271-280 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
 | `quotar_se_precisar` | 283-292 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
-| `executar_nova_tarefa` | 295-331 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
-| `test.quotar_argumentos` | 340-344 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
-| `test.nova_tarefa_vazia_recusa` | 348-350 | none | Comando vazio e recusado sem tocar no Shell. |
-| `test.depurar_pid_zero_recusa` | 356-358 | none | Depurar o PID zero e recusado sem abrir programa algum. |
-| `test.programa_sistema_vazio_recusa` | 362-365 | none | Programa do sistema vazio e recusado sem tocar no Shell. |
+| `ErroNovaTarefa.mensagem` | 309-322 | `&self, idioma: Idioma` | Texto para a interface no idioma pedido. |
+| `ErroNovaTarefa.fmt` | 327-329 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos. |
+| `executar_nova_tarefa` | 335-369 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
+| `test.quotar_argumentos` | 378-382 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
+| `test.nova_tarefa_vazia_recusa` | 385-387 | none | Comando vazio e recusado sem tocar no Shell. |
+| `test.depurar_pid_zero_recusa` | 391-393 | none | Depurar o PID zero e recusado sem abrir programa algum. |
+| `test.programa_sistema_vazio_recusa` | 396-399 | none | Programa do sistema vazio e recusado sem tocar no Shell. |
 
 ### `acoes.rs`
 
@@ -83,78 +85,78 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `erro_download_conexao` | 14-18 | none | Erro de download quando a conexao ou a escrita falham. |
-| `erro_download_http` | 21-25 | `codigo: u16` | Erro de download quando o GitHub responde fora de 2xx. |
-| `apagar_se_existir` | 28-30 | `caminho: &Path` | Apaga o arquivo baixado quando a atualizacao falha. |
-| `copiar_fluxo` | 33-56 | `caminho: &Path, corpo: &mut R, total: u64, progresso: Option<&dyn Fn(u32)>` | Copia o fluxo para o arquivo avisando a porcentagem quando ha total. |
-| `sha256_arquivo` | 59-76 | `caminho: &Path` | SHA-256 do arquivo em hexadecimal maiusculo. |
-| `baixar_instalador` | 84-141 | `info: &InfoAtualizacao, destino: Option<&Path>, progresso: Option<&dyn Fn(u32)>` | Baixa o instalador conferindo tamanho e SHA-256; apaga o arquivo se nao conferir. |
+| `erro_download_conexao` | 14-16 | none | Erro de download quando a conexao ou a escrita falham. |
+| `erro_download_http` | 19-21 | `codigo: u16` | Erro de download quando o GitHub responde fora de 2xx. |
+| `apagar_se_existir` | 24-26 | `caminho: &Path` | Apaga o arquivo baixado quando a atualizacao falha. |
+| `copiar_fluxo` | 29-52 | `caminho: &Path, corpo: &mut R, total: u64, progresso: Option<&dyn Fn(u32)>` | Copia o fluxo para o arquivo avisando a porcentagem quando ha total. |
+| `sha256_arquivo` | 55-72 | `caminho: &Path` | SHA-256 do arquivo em hexadecimal maiusculo. |
+| `baixar_instalador` | 80-131 | `info: &InfoAtualizacao, destino: Option<&Path>, progresso: Option<&dyn Fn(u32)>` | Baixa o instalador conferindo tamanho e SHA-256; apaga o arquivo se nao conferir. |
 
 ### `atualizador_testes.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `servidor` | 27-39 | `resposta: Vec<u8>` | Sobe um servidor local que responde uma unica requisicao. |
-| `resposta_200` | 42-50 | `corpo: &[u8]` | Monta uma resposta HTTP 200 com corpo binario. |
-| `destino_temporario` | 53-59 | `nome: &str` | Caminho temporario unico para o arquivo de teste. |
-| `info_para` | 62-75 | `url: &str, tamanho: i64, sha256: &str` | Monta a informacao da release apontando para o servidor local. |
-| `verificar_encontra_versao_nova` | 79-87 | none | Verificar encontra versao maior no JSON devolvido pelo servidor local. |
-| `verificar_mesma_versao_nao_anuncia` | 91-97 | none | Versao atual igual a publicada nao anuncia atualizacao. |
-| `verificar_http_404` | 101-112 | none | Resposta HTTP de erro vira mensagem com o codigo. |
-| `verificar_json_invalido` | 116-125 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
-| `listar_notas_ordena_da_mais_nova` | 134-142 | none | A lista de notas vem da mais nova para a mais antiga. |
-| `listar_notas_http_404` | 146-157 | none | Erro HTTP ao carregar notas usa a mensagem propria com o codigo. |
-| `baixar_confere_hash_e_progresso` | 161-180 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
-| `baixar_hash_errado_apaga` | 184-197 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
-| `baixar_tamanho_errado_apaga` | 201-215 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
-| `baixar_http_erro` | 219-233 | none | Erro HTTP no download usa a mensagem com codigo. |
-| `baixar_sem_instalador` | 237-242 | none | Release sem instalador recusa o download antes da rede. |
-| `compara_pastas_do_instalador` | 246-249 | none | Comparacao de pastas ignora caixa e barra final. |
-| `iniciar_instalador_inexistente` | 253-256 | none | Caminho inexistente nao inicia instalador. |
-| `sha256_arquivo_de` | 259-266 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
+| `servidor` | 28-40 | `resposta: Vec<u8>` | Sobe um servidor local que responde uma unica requisicao. |
+| `resposta_200` | 43-51 | `corpo: &[u8]` | Monta uma resposta HTTP 200 com corpo binario. |
+| `destino_temporario` | 54-60 | `nome: &str` | Caminho temporario unico para o arquivo de teste. |
+| `info_para` | 63-76 | `url: &str, tamanho: i64, sha256: &str` | Monta a informacao da release apontando para o servidor local. |
+| `verificar_encontra_versao_nova` | 80-88 | none | Verificar encontra versao maior no JSON devolvido pelo servidor local. |
+| `verificar_mesma_versao_nao_anuncia` | 92-98 | none | Versao atual igual a publicada nao anuncia atualizacao. |
+| `verificar_http_404` | 102-113 | none | Resposta HTTP de erro vira mensagem com o codigo. |
+| `verificar_json_invalido` | 117-126 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
+| `listar_notas_ordena_da_mais_nova` | 135-143 | none | A lista de notas vem da mais nova para a mais antiga. |
+| `listar_notas_http_404` | 147-158 | none | Erro HTTP ao carregar notas usa a mensagem propria com o codigo. |
+| `baixar_confere_hash_e_progresso` | 162-181 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
+| `baixar_hash_errado_apaga` | 185-198 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
+| `baixar_tamanho_errado_apaga` | 202-216 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
+| `baixar_http_erro` | 220-234 | none | Erro HTTP no download usa a mensagem com codigo. |
+| `baixar_sem_instalador` | 238-246 | none | Release sem instalador recusa o download antes da rede. |
+| `compara_pastas_do_instalador` | 250-253 | none | Comparacao de pastas ignora caixa e barra final. |
+| `iniciar_instalador_inexistente` | 257-260 | none | Caminho inexistente nao inicia instalador. |
+| `sha256_arquivo_de` | 263-270 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
 
 ### `atualizador.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ErroAtualizacao.nova` | 31-35 | `texto: impl Into<String>` | Cria o erro com a mensagem exibida. |
-| `ErroAtualizacao.mensagem` | 38-40 | `&self` | Texto da falha, como mostrado na pagina Configuracoes. |
-| `ErroAtualizacao.fmt` | 45-47 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem amigavel. |
-| `erro_verificar_conexao` | 53-57 | none | Erro de verificacao quando a conexao ou o JSON falham. |
-| `erro_verificar_http` | 60-64 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
-| `url_api_ultima_release` | 67-69 | none | URL da ultima release publicada. |
-| `url_api_releases` | 72-74 | none | URL da lista de releases publicadas. |
-| `erro_notas_conexao` | 77-81 | none | Erro ao carregar as notas quando a conexao falha. |
-| `erro_notas_http` | 84-88 | `codigo: u16` | Erro ao carregar as notas quando o GitHub responde fora de 2xx. |
-| `versao_atual` | 91-97 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
-| `obter_texto` | 100-116 | `url: &str` | Faz um GET na API do GitHub e devolve o corpo como texto. |
-| `verificar_em` | 119-145 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
-| `verificar` | 153-155 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
-| `listar_notas_em` | 158-168 | `url: &str` | Busca a lista de releases com notas e devolve a mais nova primeiro. |
-| `listar_notas` | 176-178 | none | Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao. |
-| `mesma_pasta` | 181-189 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
-| `pasta_instalada` | 192-209 | none | Pasta de instalacao registrada no Windows, quando existir. |
-| `esta_instalado` | 212-223 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
-| `iniciar_instalador` | 226-236 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
+| `ErroAtualizacao.mensagem` | 54-82 | `&self, idioma: Idioma` | Texto da falha no idioma pedido, como mostrado na interface. |
+| `ErroAtualizacao.fmt` | 87-89 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos e testes. |
+| `erro_verificar_conexao` | 95-97 | none | Erro de verificacao quando a conexao ou o JSON falham. |
+| `erro_verificar_http` | 100-102 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
+| `url_api_ultima_release` | 105-107 | none | URL da ultima release publicada. |
+| `url_api_releases` | 110-112 | none | URL da lista de releases publicadas. |
+| `erro_notas_conexao` | 115-117 | none | Erro ao carregar as notas quando a conexao falha. |
+| `erro_notas_http` | 120-122 | `codigo: u16` | Erro ao carregar as notas quando o GitHub responde fora de 2xx. |
+| `versao_atual` | 125-131 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
+| `obter_texto` | 134-150 | `url: &str` | Faz um GET na API do GitHub e devolve o corpo como texto. |
+| `verificar_em` | 153-174 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
+| `verificar` | 182-184 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
+| `listar_notas_em` | 187-197 | `url: &str` | Busca a lista de releases com notas e devolve a mais nova primeiro. |
+| `listar_notas` | 205-207 | none | Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao. |
+| `mesma_pasta` | 210-218 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
+| `pasta_instalada` | 221-238 | none | Pasta de instalacao registrada no Windows, quando existir. |
+| `esta_instalado` | 241-252 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
+| `iniciar_instalador` | 255-265 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
 
 ### `bandeja.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `comando_do_id` | 22-28 | `id: u32` | Traduz o id do item de menu para a acao correspondente. |
-| `nome_classe` | 76-79 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
-| `mostrar_menu` | 82-112 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
-| `procedimento_janela` | 115-157 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
-| `registrar_classe` | 160-181 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
-| `carregar_icone` | 184-209 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
-| `Bandeja.nova` | 223-264 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
-| `Bandeja.dados` | 267-292 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
-| `Bandeja.mostrar` | 295-303 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
-| `Bandeja.ocultar` | 306-312 | `&self` | Esconde o icone da bandeja. |
-| `Bandeja.tentar_comando` | 315-317 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
-| `Bandeja.drop` | 322-346 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
-| `test.comando_do_menu` | 355-359 | none | Os ids do menu viram as duas acoes da bandeja. |
-| `test.cria_mostra_e_destroi` | 363-372 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
+| `comando_do_id` | 23-29 | `id: u32` | Traduz o id do item de menu para a acao correspondente. |
+| `nome_classe` | 78-81 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
+| `mostrar_menu` | 84-118 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
+| `procedimento_janela` | 121-163 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
+| `registrar_classe` | 166-187 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
+| `carregar_icone` | 190-215 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
+| `Bandeja.nova` | 229-273 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
+| `Bandeja.definir_textos` | 276-291 | `&self, abrir: &str, sair: &str, dica: &str` | Define os textos do menu e da dica no idioma atual. |
+| `Bandeja.dados` | 294-325 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
+| `Bandeja.mostrar` | 328-336 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
+| `Bandeja.ocultar` | 338-344 | `&self` | Esconde o icone da bandeja. |
+| `Bandeja.tentar_comando` | 346-348 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
+| `Bandeja.drop` | 352-376 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
+| `test.comando_do_menu` | 383-387 | none | Os ids do menu viram as duas acoes da bandeja. |
+| `test.cria_mostra_e_destroi` | 390-399 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
 
 ### `certificado_nome.rs`
 
@@ -248,11 +250,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ErroElevacao.fmt` | 70-83 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a explicacao para o usuario. |
-| `processo_elevado` | 89-113 | none | Verdadeiro quando o token do processo atual esta elevado. |
-| `reabrir_elevado` | 121-166 | none | Reabre o executavel atual com o verbo runas, preservando pasta e argumentos. |
-| `avisar_erro` | 169-184 | `erro: &ErroElevacao` | Mostra uma caixa de mensagem nativa quando nao e possivel reabrir elevado. |
-| `test.cancelamento_tem_mensagem` | 192-195 | none | Erro de cancelamento explica que a elevacao nao foi concluida. |
+| `ErroElevacao.fmt` | 72-74 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a explicacao em portugues para diagnosticos. |
+| `ErroElevacao.mensagem` | 79-91 | `&self, idioma: Idioma` | Texto para a interface no idioma pedido. |
+| `processo_elevado` | 97-121 | none | Verdadeiro quando o token do processo atual esta elevado. |
+| `reabrir_elevado` | 129-174 | none | Reabre o executavel atual com o verbo runas, preservando pasta e argumentos. |
+| `avisar_erro` | 177-194 | `erro: &ErroElevacao, idioma: Idioma` | Mostra uma caixa de mensagem nativa quando nao e possivel reabrir elevado. |
+| `test.cancelamento_tem_mensagem` | 203-212 | none | Erro de cancelamento explica que a elevacao nao foi concluida. |
 
 ### `energia_cpu.rs`
 
@@ -345,18 +348,25 @@
 | `test.icone_real_do_explorer` | 342-362 | none | O Explorer tem icone real com parte transparente e parte visivel. |
 | `test.cache_devolve_mesmo_icone` | 366-371 | none | O cache devolve a mesma imagem na segunda leitura. |
 
+### `idioma_sistema.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tag_do_idioma_do_windows` | 16-45 | none | Primeira etiqueta da lista de idiomas de exibicao preferidos do Windows. |
+| `primeiro_idioma` | 48-51 | `buffer: &[u16]` | Extrai a primeira cadeia terminada em zero de um buffer de idiomas. |
+| `test.primeiro_idioma_da_lista` | 59-66 | none | A lista de idiomas do Windows vem separada por zeros e vale a primeira. |
+
 ### `info_sistema.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `caches_por_nivel` | 26-73 | `buffer: &[u8]` | Bytes de cache por nivel presentes na maquina (10 = nucleos, 20 = L2, 30 = L3). |
-| `caches_sistema` | 76-93 | none | Le os registros de cache do Windows e devolve (L1, L2, L3) em KB. |
-| `contar_nucleos_fisicos` | 96-128 | none | Conta os nucleos fisicos pelos registros de processador do Windows. |
-| `adaptador_video` | 131-148 | none | Nome e versao do driver da placa de video pela classe de adaptadores. |
-| `versao_windows` | 151-171 | none | Versao do Windows como o C# mostrava: nome, edicao e build. |
-| `formatar_cache` | 174-180 | `kb: f64` | Formula uma temperatura de cache em KB para o formato da tela. |
-| `ler` | 183-238 | none | Le todas as informacoes estaticas do sistema. |
-| `test.info_real_preenchida` | 246-257 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
+| `caches_por_nivel` | 25-72 | `buffer: &[u8]` | Bytes de cache por nivel presentes na maquina (10 = nucleos, 20 = L2, 30 = L3). |
+| `caches_sistema` | 75-92 | none | Le os registros de cache do Windows e devolve (L1, L2, L3) em KB. |
+| `contar_nucleos_fisicos` | 95-127 | none | Conta os nucleos fisicos pelos registros de processador do Windows. |
+| `adaptador_video` | 130-147 | none | Nome e versao do driver da placa de video pela classe de adaptadores. |
+| `versao_windows` | 150-170 | none | Versao do Windows como o C# mostrava: nome, edicao e build. |
+| `ler` | 173-228 | none | Le todas as informacoes estaticas do sistema. |
+| `test.info_real_preenchida` | 236-247 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
 
 ### `inicializacao.rs`
 
@@ -416,9 +426,11 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `gravar_temporario` | 16-44 | `bytes: &[u8]` | Grava os bytes em arquivo temporario unico e devolve o caminho. |
-| `instalar` | 47-61 | `bytes_setup: &[u8]` | Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida. |
-| `test.sem_bytes_embutidos_recusa` | 69-73 | none | Sem bytes embutidos, a instalacao falha com a orientacao do winget. |
+| `ErroInstalacaoPawnio.mensagem` | 28-43 | `&self, idioma: Idioma` | Texto para a interface no idioma pedido. |
+| `ErroInstalacaoPawnio.fmt` | 48-50 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos. |
+| `gravar_temporario` | 56-82 | `bytes: &[u8]` | Grava os bytes em arquivo temporario unico e devolve o caminho. |
+| `instalar` | 85-99 | `bytes_setup: &[u8]` | Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida. |
+| `test.sem_bytes_embutidos_recusa` | 107-111 | none | Sem bytes embutidos, a instalacao falha com a orientacao do winget. |
 
 ### `pawnio.rs`
 

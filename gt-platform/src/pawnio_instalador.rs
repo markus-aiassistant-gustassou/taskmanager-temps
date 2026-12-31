@@ -4,16 +4,56 @@
 //! um arquivo temporario, executa com -install ate terminar, apaga o arquivo
 //! e devolve o codigo de saida.
 
+use std::fmt;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::process::Stdio;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Mensagem usada quando a compilacao nao embutiu o instalador do PawnIO.
-pub const SEM_INSTALADOR_EMBUTIDO: &str = "Esta compilação não tem o instalador do PawnIO embutido. Instale pelo winget com: winget install namazso.PawnIO";
+use gt_core::idioma::{self, erros, Idioma};
+
+/// Falha ao instalar o driver PawnIO.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ErroInstalacaoPawnio {
+    /// A compilacao nao embutiu o instalador.
+    SemInstaladorEmbutido,
+    /// Nao foi possivel gravar o instalador temporario.
+    Gravar(String),
+    /// Nao foi possivel iniciar o instalador.
+    Iniciar(String),
+}
+
+impl ErroInstalacaoPawnio {
+    /// Texto para a interface no idioma pedido.
+    pub fn mensagem(&self, idioma: Idioma) -> String {
+        match self {
+            Self::SemInstaladorEmbutido => {
+                idioma::texto(idioma, erros::ERRO_PAWNIO_SEM_INSTALADOR).to_string()
+            }
+            Self::Gravar(detalhe) if detalhe.is_empty() => {
+                idioma::texto(idioma, erros::ERRO_PAWNIO_GRAVAR_SEM_DETALHE).to_string()
+            }
+            Self::Gravar(detalhe) => {
+                idioma::formatar(idioma, erros::ERRO_PAWNIO_GRAVAR, &[detalhe])
+            }
+            Self::Iniciar(detalhe) => {
+                idioma::formatar(idioma, erros::ERRO_PAWNIO_INICIAR, &[detalhe])
+            }
+        }
+    }
+}
+
+impl fmt::Display for ErroInstalacaoPawnio {
+    /// Escreve a mensagem em portugues para diagnosticos.
+    fn fmt(&self, saida: &mut fmt::Formatter<'_>) -> fmt::Result {
+        saida.write_str(&self.mensagem(Idioma::Portugues))
+    }
+}
+
+impl std::error::Error for ErroInstalacaoPawnio {}
 
 /// Grava os bytes em arquivo temporario unico e devolve o caminho.
-fn gravar_temporario(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
+fn gravar_temporario(bytes: &[u8]) -> Result<std::path::PathBuf, ErroInstalacaoPawnio> {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -29,24 +69,22 @@ fn gravar_temporario(bytes: &[u8]) -> Result<std::path::PathBuf, String> {
             Ok(mut arquivo) => {
                 arquivo
                     .write_all(bytes)
-                    .map_err(|erro| format!("Não foi possível gravar o instalador do PawnIO: {erro}"))?;
+                    .map_err(|erro| ErroInstalacaoPawnio::Gravar(erro.to_string()))?;
                 return Ok(caminho);
             }
             Err(erro) if erro.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(erro) => {
-                return Err(format!(
-                    "Não foi possível gravar o instalador do PawnIO: {erro}"
-                ))
+                return Err(ErroInstalacaoPawnio::Gravar(erro.to_string()));
             }
         }
     }
-    Err("Não foi possível gravar o instalador do PawnIO.".to_string())
+    Err(ErroInstalacaoPawnio::Gravar(String::new()))
 }
 
 /// Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida.
-pub fn instalar(bytes_setup: &[u8]) -> Result<i32, String> {
+pub fn instalar(bytes_setup: &[u8]) -> Result<i32, ErroInstalacaoPawnio> {
     if bytes_setup.is_empty() {
-        return Err(SEM_INSTALADOR_EMBUTIDO.to_string());
+        return Err(ErroInstalacaoPawnio::SemInstaladorEmbutido);
     }
     let caminho = gravar_temporario(bytes_setup)?;
     let resultado = crate::processo_externo::comando_oculto(&caminho)
@@ -55,20 +93,20 @@ pub fn instalar(bytes_setup: &[u8]) -> Result<i32, String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
-        .map_err(|erro| format!("Não foi possível iniciar o instalador do PawnIO: {erro}"));
+        .map_err(|erro| ErroInstalacaoPawnio::Iniciar(erro.to_string()));
     let _ = std::fs::remove_file(&caminho);
     resultado.map(|status| status.code().unwrap_or(-1))
 }
 
 #[cfg(test)]
 mod test {
-    use super::{instalar, SEM_INSTALADOR_EMBUTIDO};
+    use super::{ErroInstalacaoPawnio, instalar};
 
     // Sem bytes embutidos, a instalacao falha com a orientacao do winget.
     #[test]
     fn sem_bytes_embutidos_recusa() {
         let erro = instalar(&[]).unwrap_err();
-        assert_eq!(erro, SEM_INSTALADOR_EMBUTIDO);
-        assert!(erro.contains("winget install namazso.PawnIO"));
+        assert_eq!(erro, ErroInstalacaoPawnio::SemInstaladorEmbutido);
+        assert!(erro.to_string().contains("winget install namazso.PawnIO"));
     }
 }

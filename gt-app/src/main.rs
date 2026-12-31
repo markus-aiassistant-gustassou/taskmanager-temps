@@ -9,15 +9,20 @@ mod callbacks_dialogos;
 mod dialogos;
 mod estado;
 mod estado_paginas;
+mod idioma_app;
 mod menus;
+mod modelos_comum;
 mod modelos_desempenho;
 mod modelos_desempenho_cartoes;
+mod modelos_desempenho_info;
 mod modelos_listas;
+mod modelos_processos;
 mod modelos_selecao;
 mod modelos_temperaturas;
 mod notas;
 mod paginas;
 mod tema;
+mod textos;
 mod trabalhadores;
 
 /// Bytes do instalador do PawnIO embutido, gerados pelo script de compilacao.
@@ -38,7 +43,7 @@ use gt_core::configuracao::Configuracao;
 use gt_platform::bandeja::{Bandeja, ComandoBandeja};
 use gt_platform::{diagnostico, janela};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 use estado::EstadoApp;
 
@@ -46,16 +51,32 @@ slint::include_modules!();
 
 // Abre a janela, liga os callbacks e executa o loop da interface.
 fn main() {
+    let mut config = match Configuracao::carregar() {
+        Ok(config) => config,
+        Err(erro) => {
+            diagnostico::registrar("Configuracao", &erro.to_string());
+            Configuracao::default()
+        }
+    };
+    if let Ok(valor) = std::env::var("GT_IDIOMA") {
+        if !valor.trim().is_empty() {
+            config.idioma = gt_core::idioma::normalizar_preferencia(&valor);
+        }
+    }
+    let idioma = gt_core::idioma::resolver(
+        &config.idioma,
+        &gt_platform::idioma_sistema::tag_do_idioma_do_windows(),
+    );
     if !gt_platform::elevacao::processo_elevado() {
         match gt_platform::elevacao::reabrir_elevado() {
             Ok(()) => return,
             Err(erro) => {
-                gt_platform::elevacao::avisar_erro(&erro);
+                gt_platform::elevacao::avisar_erro(&erro, idioma);
                 return;
             }
         }
     }
-    if let Err(erro) = executar() {
+    if let Err(erro) = executar(config, idioma) {
         eprintln!("Nao foi possivel abrir o Gerenciador de Tarefas: {erro}");
         diagnostico::registrar("Aplicativo", &erro.to_string());
         std::process::exit(1);
@@ -117,14 +138,10 @@ fn fechar(ui: &MainWindow) {
 ///
 /// Retorna erro quando a plataforma nao consegue criar a janela ou o loop
 /// da interface termina com falha.
-fn executar() -> Result<(), Box<dyn std::error::Error>> {
-    let config = match Configuracao::carregar() {
-        Ok(config) => config,
-        Err(erro) => {
-            diagnostico::registrar("Configuracao", &erro.to_string());
-            Configuracao::default()
-        }
-    };
+fn executar(
+    config: Configuracao,
+    idioma: gt_core::idioma::Idioma,
+) -> Result<(), Box<dyn std::error::Error>> {
     if let Err(erro) =
         gt_platform::hawk_instalador::garantir_driver(crate::hawk_embutido::HAWK_SYS)
     {
@@ -135,7 +152,8 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
         diagnostico::registrar("Bandeja", "Nao foi possivel criar a janela da bandeja.");
     }
     let ui = MainWindow::new()?;
-    let estado = estado::novo(config, bandeja);
+    let estado = estado::novo(config, bandeja, idioma);
+    idioma_app::registrar(&ui);
     paginas::iniciar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
@@ -333,6 +351,19 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(alca) = alca_da_janela(&ui) {
         let _ = janela::aplicar_icone_na_janela(alca);
         let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
+    }
+    // Captura diagnostica: GT_TROCAR_IDIOMA troca o idioma depois de abrir.
+    let timer_troca = Timer::default();
+    if let Ok(destino) = std::env::var("GT_TROCAR_IDIOMA") {
+        if !destino.trim().is_empty() {
+            let ui_troca = ui.as_weak();
+            timer_troca.start(TimerMode::SingleShot, Duration::from_millis(1000), move || {
+                if let Some(ui) = ui_troca.upgrade() {
+                    ui.global::<Dados>()
+                        .invoke_config_idioma_mudou(SharedString::from(destino.clone()));
+                }
+            });
+        }
     }
     slint::run_event_loop_until_quit()?;
     Ok(())

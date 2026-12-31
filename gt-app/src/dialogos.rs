@@ -1,6 +1,7 @@
 //! Caixas de dialogo sobrepostas e menu de contexto da janela.
 
 use gt_core::processo::ProcessoLeitura;
+use gt_core::idioma::{self, base, dialogo};
 use gt_platform::{acoes, acoes_shell};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -60,7 +61,10 @@ pub fn abrir_aviso(ui: &MainWindow, est: &mut EstadoApp, titulo: &str, mensagem:
     est.paginas.dialogo_pendente = None;
     dados.set_dialogo_titulo(texto(titulo.to_string()));
     dados.set_dialogo_mensagem(texto(mensagem.to_string()));
-    dados.set_dialogo_confirmar_texto(texto("OK"));
+    dados.set_dialogo_confirmar_texto(texto(idioma::texto(
+        est.idioma,
+        base::BASE_OK,
+    )));
     dados.set_dialogo_largura(440.0);
     dados.set_dialogo_tipo(texto("aviso"));
 }
@@ -69,7 +73,10 @@ pub fn abrir_aviso(ui: &MainWindow, est: &mut EstadoApp, titulo: &str, mensagem:
 pub fn abrir_nova_tarefa(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     est.paginas.dialogo_pendente = None;
-    dados.set_dialogo_titulo(texto("Criar nova tarefa"));
+    dados.set_dialogo_titulo(texto(idioma::texto(
+        est.idioma,
+        dialogo::DIALOGO_CRIAR_NOVA_TAREFA,
+    )));
     dados.set_dialogo_largura(520.0);
     dados.set_nova_tarefa_texto(texto(""));
     dados.set_nova_tarefa_admin(false);
@@ -118,9 +125,11 @@ pub fn abrir_afinidade(ui: &MainWindow, est: &mut EstadoApp, pid: u32) {
     let dados = ui.global::<Dados>();
     est.paginas.afinidade_pid = pid;
     est.paginas.dialogo_pendente = None;
-    dados.set_dialogo_mensagem(texto(format!(
-        "Processadores permitidos para {}",
-        nome_processo(&item)
+    let nome = nome_processo(&item);
+    dados.set_dialogo_mensagem(texto(idioma::formatar(
+        est.idioma,
+        dialogo::DIALOGO_AFINIDADE_PERMITIDOS,
+        &[&nome],
     )));
     dados.set_dialogo_largura(440.0);
     definir_caixas(
@@ -136,16 +145,22 @@ pub fn abrir_afinidade(ui: &MainWindow, est: &mut EstadoApp, pid: u32) {
 pub fn abrir_colunas(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     est.paginas.dialogo_pendente = None;
-    dados.set_dialogo_titulo(texto("Selecionar colunas"));
+    dados.set_dialogo_titulo(texto(idioma::texto(
+        est.idioma,
+        dialogo::DIALOGO_SELECIONAR_COLUNAS,
+    )));
     dados.set_dialogo_largura(360.0);
     definir_caixas(
         &dados,
         vec![
             (
-                "Memória da GPU".to_string(),
+                idioma::texto(est.idioma, base::COLUNA_MEMORIA_GPU).to_string(),
                 est.paginas.mostrar_gpu_memoria,
             ),
-            ("Motor da GPU".to_string(), est.paginas.mostrar_gpu_motor),
+            (
+                idioma::texto(est.idioma, base::COLUNA_MOTOR_GPU).to_string(),
+                est.paginas.mostrar_gpu_motor,
+            ),
         ],
     );
     dados.set_dialogo_tipo(texto("colunas"));
@@ -169,18 +184,18 @@ pub fn perguntar_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
     }
     let (mensagem, botao) = if precisa_reparar {
         (
-            "O driver PawnIO está instalado, mas o Windows não permitiu abrir o dispositivo. Quer reinstalar agora?",
-            "Reinstalar",
+            idioma::texto(est.idioma, dialogo::DIALOGO_PAWNIO_REPARAR_MSG),
+            idioma::texto(est.idioma, dialogo::DIALOGO_REINSTALAR),
         )
     } else if leitura.pawnio_instalado {
         (
-            "O driver PawnIO está desatualizado. Quer atualizar agora para ler a temperatura do processador?",
-            "Instalar",
+            idioma::texto(est.idioma, dialogo::DIALOGO_PAWNIO_ATUALIZAR_MSG),
+            idioma::texto(est.idioma, dialogo::DIALOGO_INSTALAR),
         )
     } else {
         (
-            "O driver PawnIO não está instalado. Ele é o componente que permite ler a temperatura do processador. Quer instalar agora?",
-            "Instalar",
+            idioma::texto(est.idioma, dialogo::DIALOGO_PAWNIO_INSTALAR_MSG),
+            idioma::texto(est.idioma, dialogo::DIALOGO_INSTALAR),
         )
     };
     abrir_confirmar(
@@ -228,7 +243,12 @@ fn confirmar_nova_tarefa(ui: &MainWindow, est: &mut EstadoApp) {
             salvar_config(est);
             fechar_dialogo(ui, est);
         }
-        Err(erro) => abrir_aviso(ui, est, "Criar nova tarefa", &erro),
+        Err(erro) => abrir_aviso(
+            ui,
+            est,
+            idioma::texto(est.idioma, dialogo::DIALOGO_CRIAR_NOVA_TAREFA),
+            &erro.mensagem(est.idioma),
+        ),
     }
 }
 
@@ -246,8 +266,8 @@ fn confirmar_afinidade(ui: &MainWindow, est: &mut EstadoApp) {
         abrir_aviso(
             ui,
             est,
-            "Afinidade do processador",
-            "Selecione ao menos um processador.",
+            idioma::texto(est.idioma, dialogo::DIALOGO_AFINIDADE_VAZIO_TITULO),
+            idioma::texto(est.idioma, dialogo::DIALOGO_AFINIDADE_VAZIO_MSG),
         );
         return;
     }

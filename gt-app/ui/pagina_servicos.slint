@@ -23,13 +23,13 @@ export component PaginaServicos inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: 170px; y: 4px; text: "PID"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: 212px; y: 4px; text: "Descrição"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 86px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-tipo; y: 4px; width: 90px; text: "Tipo de início"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-conta; y: 4px; width: 80px; text: "Conta"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-grupo; y: 4px; width: 84px; text: "Grupo"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: 212px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 86px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-tipo; y: 4px; width: 90px; text: Dados.traduzir(Dados.idioma, "COLUNA_TIPO_INICIO"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-conta; y: 4px; width: 80px; text: Dados.traduzir(Dados.idioma, "COLUNA_CONTA"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-grupo; y: 4px; width: 84px; text: Dados.traduzir(Dados.idioma, "COLUNA_GRUPO"); font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 

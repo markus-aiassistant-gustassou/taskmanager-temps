@@ -1,12 +1,12 @@
 # Gerenciador de Tarefas com Temperaturas
 
-Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.10.1).
+Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.11.0).
 
 ## Layout
 
 - `gt-app`: interface Slint (janela, nove páginas, diálogos, menus, bandeja).
 - `gt-platform`: leitura e ações do Windows via FFI direto (processos, desempenho, sensores, inicialização, sessões, serviços, SRUM, atualizador, bandeja).
-- `gt-core`: modelos e cálculos puros, formatação pt-BR, configuração JSON compatível com a versão C#.
+- `gt-core`: modelos e cálculos puros, catálogo de textos e formatação nos quatro idiomas, configuração JSON compatível com a versão C#.
 - `gt-probe`: sondas de conferência em tempo real, fora da interface.
 - `installer`: roteiro Inno Setup. O AppId é fixo nos dois lados (`installer/taskmanager-temps.iss` e `APP_ID_INSTALADOR` em `gt-core/src/atualizacao.rs`) para a atualização substituir a instalação C# 0.8.1.
 - `docs`: comportamento original, instalação e atualização, desempenho, sensores e revisão histórica.
@@ -27,7 +27,7 @@ Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os re
 ## Regras do projeto
 
 - Todo arquivo de código-fonte escrito à mão tem no máximo 400 linhas; ao passar disso, dividir por responsabilidade antes de acrescentar código.
-- Textos e números da interface seguem o pt-BR do `gt-core/src/formatacao.rs`; a configuração continua em `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json` e o diagnóstico em `diagnostico.log` na mesma pasta.
+- Textos e números da interface seguem o idioma ativo pelo catálogo em `gt-core/src/idioma/` e pelos formatadores de `gt-core/src/formatacao.rs`; a configuração continua em `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json` e o diagnóstico em `diagnostico.log` na mesma pasta.
 - Cada pasta com código tem um `AGENTS.md` de índice gerado pelo script `agents-index.mjs` da skill coding-standards; regenerar na mesma mudança quando funções entrarem, saírem ou mudarem de linha.
 - Ao afirmar que algo funciona, repetir a verificação mais direta e mostrar a saída crua com o código de saída; o que não foi observado fica marcado como pendente.
 
@@ -37,6 +37,7 @@ Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os re
 - [gt-app/AGENTS.md](gt-app/AGENTS.md)
 - [gt-app/src/AGENTS.md](gt-app/src/AGENTS.md)
 - [gt-core/src/AGENTS.md](gt-core/src/AGENTS.md)
+- [gt-core/src/idioma/AGENTS.md](gt-core/src/idioma/AGENTS.md)
 - [gt-platform/src/AGENTS.md](gt-platform/src/AGENTS.md)
 - [gt-platform/src/hawk/AGENTS.md](gt-platform/src/hawk/AGENTS.md)
 - [gt-probe/src/AGENTS.md](gt-probe/src/AGENTS.md)

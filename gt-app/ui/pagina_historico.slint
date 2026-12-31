@@ -24,10 +24,10 @@ export component PaginaHistorico inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-cpu; y: 4px; width: 130px; horizontal-alignment: right; text: "Tempo de CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-rede; y: 4px; width: 120px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; horizontal-alignment: right; text: "Notificações"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-cpu; y: 4px; width: 130px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_TEMPO_CPU"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-rede; y: 4px; width: 120px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_NOTIFICACOES"); font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 

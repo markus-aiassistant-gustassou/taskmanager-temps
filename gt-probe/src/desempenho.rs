@@ -1,5 +1,7 @@
 //! Sonda da pagina Desempenho: informacoes do sistema e tres amostras.
 
+use gt_core::formatacao::cache_kb;
+use gt_core::idioma::Idioma;
 use gt_platform::desempenho_sampler::DesempenhoSampler;
 use gt_platform::info_sistema;
 
@@ -18,9 +20,9 @@ pub fn sondar() {
         info.nucleos_fisicos,
         info.processadores_logicos,
         info.velocidade_base_ghz,
-        info.cache_l1,
-        info.cache_l2,
-        info.cache_l3
+        cache_kb(info.cache_l1_kb, Idioma::Portugues),
+        cache_kb(info.cache_l2_kb, Idioma::Portugues),
+        cache_kb(info.cache_l3_kb, Idioma::Portugues)
     );
     println!(
         "GPU={} | Placa={} | RAM slots={}/{} {:.0} MT/s {} | Virtualizacao={} | Driver={}",

@@ -10,6 +10,8 @@ use gt_core::atualizacao::{
     interpretar_release, interpretar_releases, normalizar_versao, tem_atualizacao,
     InfoAtualizacao, ResultadoVerificacao, APP_ID_INSTALADOR, REPOSITORIO,
 };
+use gt_core::idioma::{self, Idioma};
+use gt_core::idioma::erros;
 
 use crate::acoes_shell::executar_shell;
 use crate::arquivo_versao::obter_versao_arquivo;
@@ -20,30 +22,70 @@ pub use crate::atualizador_download::baixar_instalador;
 const ARGUMENTOS_INSTALACAO_SILENCIOSA: &str =
     "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS";
 
-/// Falha da atualizacao com a mensagem pronta para mostrar ao usuario.
+/// Falha da atualizacao que a interface traduz no idioma ativo.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ErroAtualizacao {
-    mensagem: String,
+pub enum ErroAtualizacao {
+    /// Falha de conexao ou JSON invalido ao verificar.
+    VerificarConexao,
+    /// GitHub respondeu fora de 2xx ao verificar.
+    VerificarHttp(u16),
+    /// Resposta da ultima release sem tag valida.
+    RespostaInvalida,
+    /// Release nova ainda sem instalador publicado.
+    SemInstalador(String),
+    /// Falha de conexao ou JSON invalido ao carregar notas.
+    NotasConexao,
+    /// GitHub respondeu fora de 2xx ao carregar notas.
+    NotasHttp(u16),
+    /// Falha de conexao ou escrita durante o download.
+    BaixarConexao,
+    /// GitHub respondeu fora de 2xx ao baixar.
+    BaixarHttp(u16),
+    /// Release sem o asset do instalador.
+    BaixarSemInstalador,
+    /// Tamanho baixado diferente do publicado.
+    BaixarIncompleto,
+    /// Hash SHA-256 diferente do publicado.
+    BaixarHash,
 }
 
 impl ErroAtualizacao {
-    /// Cria o erro com a mensagem exibida.
-    pub(crate) fn nova(texto: impl Into<String>) -> Self {
-        Self {
-            mensagem: texto.into(),
+    /// Texto da falha no idioma pedido, como mostrado na interface.
+    pub fn mensagem(&self, idioma: Idioma) -> String {
+        match self {
+            Self::VerificarConexao => idioma::texto(idioma, erros::ERRO_ATUALIZAR_CONEXAO).to_string(),
+            Self::VerificarHttp(codigo) => {
+                idioma::formatar(idioma, erros::ERRO_ATUALIZAR_HTTP, &[&codigo.to_string()])
+            }
+            Self::RespostaInvalida => {
+                idioma::texto(idioma, erros::ATUALIZACAO_FALHA_GENERICA).to_string()
+            }
+            Self::SemInstalador(versao) => {
+                idioma::formatar(idioma, erros::ERRO_ATUALIZAR_SEM_INSTALADOR, &[versao])
+            }
+            Self::NotasConexao => idioma::texto(idioma, erros::ERRO_NOTAS_CONEXAO).to_string(),
+            Self::NotasHttp(codigo) => {
+                idioma::formatar(idioma, erros::ERRO_NOTAS_HTTP, &[&codigo.to_string()])
+            }
+            Self::BaixarConexao => idioma::texto(idioma, erros::ERRO_BAIXAR_CONEXAO).to_string(),
+            Self::BaixarHttp(codigo) => {
+                idioma::formatar(idioma, erros::ERRO_BAIXAR_HTTP, &[&codigo.to_string()])
+            }
+            Self::BaixarSemInstalador => {
+                idioma::texto(idioma, erros::ERRO_BAIXAR_SEM_INSTALADOR).to_string()
+            }
+            Self::BaixarIncompleto => {
+                idioma::texto(idioma, erros::ERRO_BAIXAR_INCOMPLETO).to_string()
+            }
+            Self::BaixarHash => idioma::texto(idioma, erros::ERRO_BAIXAR_HASH).to_string(),
         }
-    }
-
-    /// Texto da falha, como mostrado na pagina Configuracoes.
-    pub fn mensagem(&self) -> &str {
-        &self.mensagem
     }
 }
 
 impl fmt::Display for ErroAtualizacao {
-    /// Escreve a mensagem amigavel.
+    /// Escreve a mensagem em portugues para diagnosticos e testes.
     fn fmt(&self, saida: &mut fmt::Formatter<'_>) -> fmt::Result {
-        saida.write_str(&self.mensagem)
+        saida.write_str(&self.mensagem(Idioma::Portugues))
     }
 }
 
@@ -51,16 +93,12 @@ impl std::error::Error for ErroAtualizacao {}
 
 /// Erro de verificacao quando a conexao ou o JSON falham.
 fn erro_verificar_conexao() -> ErroAtualizacao {
-    ErroAtualizacao::nova(
-        "Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente.",
-    )
+    ErroAtualizacao::VerificarConexao
 }
 
 /// Erro de verificacao quando o GitHub responde fora de 2xx.
 fn erro_verificar_http(codigo: u16) -> ErroAtualizacao {
-    ErroAtualizacao::nova(format!(
-        "Não foi possível verificar atualizações agora (HTTP {codigo}). Tente novamente em alguns instantes."
-    ))
+    ErroAtualizacao::VerificarHttp(codigo)
 }
 
 /// URL da ultima release publicada.
@@ -75,16 +113,12 @@ fn url_api_releases() -> String {
 
 /// Erro ao carregar as notas quando a conexao falha.
 fn erro_notas_conexao() -> ErroAtualizacao {
-    ErroAtualizacao::nova(
-        "Não foi possível carregar as notas de atualização agora. Verifique sua conexão e tente novamente.",
-    )
+    ErroAtualizacao::NotasConexao
 }
 
 /// Erro ao carregar as notas quando o GitHub responde fora de 2xx.
 fn erro_notas_http(codigo: u16) -> ErroAtualizacao {
-    ErroAtualizacao::nova(format!(
-        "Não foi possível carregar as notas de atualização agora (HTTP {codigo}). Tente novamente em alguns instantes."
-    ))
+    ErroAtualizacao::NotasHttp(codigo)
 }
 
 /// Versao do executavel em execucao, com tres partes, como `0.8.1`.
@@ -126,16 +160,11 @@ fn verificar_em(url: &str, versao_atual: &str) -> Result<ResultadoVerificacao, E
         return Err(erro_verificar_conexao());
     }
     let Some(info) = interpretar_release(&json) else {
-        return Err(ErroAtualizacao::nova(
-            "Não foi possível verificar atualizações agora. Tente novamente em alguns instantes.",
-        ));
+        return Err(ErroAtualizacao::RespostaInvalida);
     };
     let tem = tem_atualizacao(versao_atual, &info.versao);
     if tem && info.instalador.is_none() {
-        return Err(ErroAtualizacao::nova(format!(
-            "A versão {} foi publicada, mas o instalador dela ainda não está disponível. Tente mais tarde.",
-            info.versao
-        )));
+        return Err(ErroAtualizacao::SemInstalador(info.versao.clone()));
     }
     Ok(ResultadoVerificacao {
         tem_atualizacao: tem,

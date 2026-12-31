@@ -24,10 +24,10 @@ export component PaginaInicializacao inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; text: "Fornecedor"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-impacto; y: 4px; width: 150px; text: "Impacto na inicialização"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; text: Dados.traduzir(Dados.idioma, "COLUNA_FORNECEDOR"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 100px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-impacto; y: 4px; width: 150px; text: Dados.traduzir(Dados.idioma, "COLUNA_IMPACTO_INICIALIZACAO"); font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 

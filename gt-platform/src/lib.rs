@@ -23,6 +23,7 @@ pub mod hawk;
 pub mod hawk_instalador;
 mod http;
 pub mod icones;
+pub mod idioma_sistema;
 pub mod janela;
 mod nvidia_smi;
 pub mod hawk_chip;

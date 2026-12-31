@@ -6,19 +6,16 @@ use std::sync::Arc;
 
 use gt_platform::acoes::{self, ClassePrioridade};
 use gt_platform::acoes_shell;
-use slint::{ComponentHandle, SharedString};
+use gt_core::idioma::{self, acoes as textos_acoes, base, dominio};
+use slint::ComponentHandle;
 
 use crate::dialogos::{self, nome_processo, processo_por_pid};
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao};
+use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, StatusAtualizacao};
+use crate::idioma_app;
 use crate::menus::nome_do_pid;
 use crate::modelos_listas;
 use crate::{Dados, MainWindow};
-
-/// Converte um texto comum em texto compartilhado da interface.
-fn texto(valor: impl Into<String>) -> SharedString {
-    SharedString::from(valor.into())
-}
 
 /// Pede uma amostra nova na proxima rodada, mesmo com a janela ativa.
 fn pedir_nova_amostra(est: &mut EstadoApp) {
@@ -52,22 +49,26 @@ fn finalizar(ui: &MainWindow, est: &mut EstadoApp, pid: u32, arvore: bool, pergu
         && (item.janela_principal.unwrap_or(0) != 0 || !descendentes.is_empty());
     if precisa {
         let nome = nome_processo(&item);
+        let idioma = est.idioma;
         let mensagem = if arvore && !descendentes.is_empty() {
-            format!(
-                "Você quer encerrar {nome} e seus {} processos dependentes? Alterações não salvas serão perdidas.",
-                descendentes.len()
+            idioma::formatar(
+                idioma,
+                textos_acoes::ACAO_CONFIRMAR_FINALIZAR_ARVORE,
+                &[&nome, &descendentes.len().to_string()],
             )
         } else {
-            format!(
-                "Você quer encerrar {nome}? Alterações não salvas serão perdidas."
+            idioma::formatar(
+                idioma,
+                textos_acoes::ACAO_CONFIRMAR_FINALIZAR,
+                &[&nome],
             )
         };
         dialogos::abrir_confirmar(
             ui,
             est,
-            "Finalizar tarefa",
+            idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
             &mensagem,
-            "Finalizar tarefa",
+            idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
             AcaoPendente::FinalizarConfirmado(pid, arvore),
         );
         return;
@@ -90,14 +91,19 @@ fn eficiencia(ui: &MainWindow, est: &mut EstadoApp, pid: u32) {
     };
     if !item.modo_eficiencia && est.config.perguntar_antes_eficiencia {
         let nome = nome_processo(&item);
+        let idioma = est.idioma;
+        let mensagem = idioma::formatar(
+            idioma,
+            textos_acoes::ACAO_CONFIRMAR_EFICIENCIA,
+            &[&nome],
+        );
+        let texto = idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA);
         dialogos::abrir_confirmar(
             ui,
             est,
-            "Modo de eficiência",
-            &format!(
-                "Aplicar o Modo de eficiência em {nome}? O Windows reduz a prioridade do processo para economizar energia e pode deixá-lo mais lento."
-            ),
-            "Modo de eficiência",
+            texto,
+            &mensagem,
+            texto,
             AcaoPendente::EficienciaConfirmada(pid),
         );
         return;
@@ -124,14 +130,18 @@ fn prioridade(
 ) {
     if matches!(classe, ClassePrioridade::TempoReal) {
         let nome = nome_do_pid(est, pid);
+        let idioma = est.idioma;
+        let mensagem = idioma::formatar(
+            idioma,
+            textos_acoes::ACAO_CONFIRMAR_PRIORIDADE_REAL,
+            &[&nome],
+        );
         dialogos::abrir_confirmar(
             ui,
             est,
-            "Definir prioridade",
-            &format!(
-                "Definir prioridade em Tempo real para {nome}? Um processo em tempo real pode travar o sistema inteiro se entrar em laço."
-            ),
-            "Tempo real",
+            idioma::texto(idioma, textos_acoes::TITULO_DEFINIR_PRIORIDADE),
+            &mensagem,
+            idioma::texto(idioma, dominio::DOM_PRIORIDADE_TEMPO_REAL),
             AcaoPendente::PrioridadeConfirmada(pid, classe),
         );
         return;
@@ -151,18 +161,22 @@ fn despejo(ui: &MainWindow, est: &mut EstadoApp, pid: u32) {
     let Some(item) = processo_por_pid(est, pid) else {
         return;
     };
+    let idioma = est.idioma;
+    let titulo = idioma::texto(idioma, base::ACAO_CRIAR_DESPEJO);
     match acoes::criar_despejo_memoria(&item) {
-        Some(caminho) => dialogos::abrir_aviso(
-            ui,
-            est,
-            "Criar arquivo de despejo de memória",
-            &format!("Despejo criado na área de trabalho:\n{}", caminho.display()),
-        ),
+        Some(caminho) => {
+            let mensagem = idioma::formatar(
+                idioma,
+                textos_acoes::ACAO_DESPEJO_CRIADO,
+                &[&caminho.display().to_string()],
+            );
+            dialogos::abrir_aviso(ui, est, titulo, &mensagem);
+        }
         None => dialogos::abrir_aviso(
             ui,
             est,
-            "Criar arquivo de despejo de memória",
-            "Não foi possível criar o despejo. O processo pode estar protegido pelo sistema.",
+            titulo,
+            idioma::texto(idioma, textos_acoes::ACAO_DESPEJO_FALHA),
         ),
     }
 }
@@ -180,10 +194,11 @@ fn iniciar_download(ui: &MainWindow, est: &mut EstadoApp) {
     est.paginas.atual_progresso = Some(Arc::clone(&progresso));
     let dados = ui.global::<Dados>();
     dados.set_atualizacao_baixando(true);
-    dados.set_atualizacao_status(texto(format!(
-        "Baixando a versão {}... 0%",
-        info.versao
-    )));
+    est.paginas.atualizacao_status = StatusAtualizacao::Baixando {
+        versao: info.versao.clone(),
+        porcentagem: 0,
+    };
+    idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
     est.paginas
         .atual_worker
         .pedir(PedidoAtualizacao::Baixar { info, progresso });
@@ -212,11 +227,12 @@ pub fn executar_acao(ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente) {
         AcaoPendente::AbrirAfinidade(pid) => dialogos::abrir_afinidade(ui, est, pid),
         AcaoPendente::Depurar(pid) => {
             if !acoes_shell::depurar(pid) {
+                let idioma = est.idioma;
                 dialogos::abrir_aviso(
                     ui,
                     est,
-                    "Depurar",
-                    "O Visual Studio não foi encontrado neste computador. Instale o Visual Studio para depurar processos a partir daqui.",
+                    idioma::texto(idioma, base::ACAO_DEPURAR),
+                    idioma::texto(idioma, textos_acoes::ACAO_DEPURAR_ERRO),
                 );
             }
         }

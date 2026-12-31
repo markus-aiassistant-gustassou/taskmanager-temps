@@ -14,8 +14,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 118px;
-                                            texto: "Finalizar tarefa";
-                                            rotulo-acessivel: "Finalizar tarefa";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_FINALIZAR_TAREFA");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_FINALIZAR_TAREFA");
                                             habilitado: Dados.acao-finalizar-hab;
                                             clicou => { Dados.acao-cabecalho("finalizar"); }
                                         }
@@ -25,8 +25,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 142px;
-                                            texto: "Modo de eficiência";
-                                            rotulo-acessivel: "Modo de eficiência";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_MODO_EFICIENCIA");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_MODO_EFICIENCIA");
                                             habilitado: Dados.acao-eficiencia-hab;
                                             clicou => { Dados.acao-cabecalho("eficiencia"); }
                                         }
@@ -39,9 +39,9 @@ export component BotoesPagina inherits HorizontalLayout {
                                     VerticalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
-                                            width: 88px;
-                                            texto: "Habilitar";
-                                            rotulo-acessivel: "Habilitar aplicativo de inicialização";
+                                            width: 68px;
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_HABILITAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_HABILITAR_INICIO_ACESSIVEL");
                                             habilitado: Dados.acao-hab-inicio-hab;
                                             clicou => { Dados.acao-cabecalho("inicio-habilitar"); }
                                         }
@@ -50,9 +50,9 @@ export component BotoesPagina inherits HorizontalLayout {
                                     VerticalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
-                                            width: 100px;
-                                            texto: "Desabilitar";
-                                            rotulo-acessivel: "Desabilitar aplicativo de inicialização";
+                                            width: 84px;
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_DESABILITAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_DESABILITAR_INICIO_ACESSIVEL");
                                             habilitado: Dados.acao-desab-inicio-hab;
                                             clicou => { Dados.acao-cabecalho("inicio-desabilitar"); }
                                         }
@@ -61,9 +61,9 @@ export component BotoesPagina inherits HorizontalLayout {
                                     VerticalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
-                                            width: 108px;
-                                            texto: "Propriedades";
-                                            rotulo-acessivel: "Propriedades do aplicativo de inicialização";
+                                            width: 98px;
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_PROPRIEDADES");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_PROPRIEDADES_INICIO_ACESSIVEL");
                                             habilitado: Dados.acao-prop-inicio-hab;
                                             clicou => { Dados.acao-cabecalho("inicio-propriedades"); }
                                         }
@@ -77,8 +77,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 108px;
-                                            texto: "Desconectar";
-                                            rotulo-acessivel: "Desconectar sessão";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_DESCONECTAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_DESCONECTAR_SESSAO_ACESSIVEL");
                                             habilitado: Dados.acao-desconectar-hab;
                                             clicou => { Dados.acao-cabecalho("desconectar"); }
                                         }
@@ -88,8 +88,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 106px;
-                                            texto: "Fazer logoff";
-                                            rotulo-acessivel: "Fazer logoff da sessão";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_LOGOFF");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_LOGOFF_SESSAO_ACESSIVEL");
                                             habilitado: Dados.acao-logoff-hab;
                                             clicou => { Dados.acao-cabecalho("logoff"); }
                                         }
@@ -103,8 +103,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 76px;
-                                            texto: "Iniciar";
-                                            rotulo-acessivel: "Iniciar serviço";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_INICIAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_INICIAR_SERVICO_ACESSIVEL");
                                             habilitado: Dados.acao-iniciar-srv-hab;
                                             clicou => { Dados.acao-cabecalho("servico-iniciar"); }
                                         }
@@ -114,8 +114,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 68px;
-                                            texto: "Parar";
-                                            rotulo-acessivel: "Parar serviço";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_PARAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_PARAR_SERVICO_ACESSIVEL");
                                             habilitado: Dados.acao-parar-srv-hab;
                                             clicou => { Dados.acao-cabecalho("servico-parar"); }
                                         }
@@ -125,8 +125,8 @@ export component BotoesPagina inherits HorizontalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 88px;
-                                            texto: "Reiniciar";
-                                            rotulo-acessivel: "Reiniciar serviço";
+                                            texto: Dados.traduzir(Dados.idioma, "ACAO_REINICIAR");
+                                            rotulo-acessivel: Dados.traduzir(Dados.idioma, "ACAO_REINICIAR_SERVICO_ACESSIVEL");
                                             habilitado: Dados.acao-reiniciar-srv-hab;
                                             clicou => { Dados.acao-cabecalho("servico-reiniciar"); }
                                         }

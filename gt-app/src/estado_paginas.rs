@@ -9,7 +9,7 @@ use std::time::Instant;
 use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
 use gt_core::desempenho::DesempenhoLeitura;
 use gt_core::grafico::AmostraFrequencia;
-use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
+use gt_core::historico_aplicativos::{ErroHistorico, HistoricoAplicativosLeitura};
 use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
 use gt_core::processo::{ProcessoLeitura, TotaisSistema};
 use gt_core::sensores::{InfoSistema, SensoresLeitura};
@@ -18,6 +18,7 @@ use gt_platform::atualizador::{self, ErroAtualizacao};
 use gt_platform::desempenho_sampler::DesempenhoSampler;
 use gt_platform::processo_detalhes::ProcessoDetalhes;
 use gt_platform::processo_sampler::ProcessoSampler;
+use gt_platform::pawnio_instalador::ErroInstalacaoPawnio;
 use gt_platform::sampler_sensores::SensorSampler;
 use gt_platform::{
     historico_sampler, info_sistema, inicializacao, pawnio_instalador, processo_detalhes, sessoes,
@@ -44,6 +45,30 @@ pub enum RespostaAtualizacao {
     Verificado(Result<(ResultadoVerificacao, bool), ErroAtualizacao>),
     /// Caminho do instalador baixado e conferido.
     Baixado(Result<PathBuf, ErroAtualizacao>),
+}
+
+/// Estado da verificacao ou instalacao de atualizacao, guardado sem texto pronto.
+#[derive(Debug, Clone, Default)]
+pub enum StatusAtualizacao {
+    /// Ainda nao verificado nesta sessao.
+    #[default]
+    Inicial,
+    /// Consultando o GitHub.
+    Verificando,
+    /// Versao nova disponivel e instalavel.
+    Disponivel { versao: String, instalado: bool },
+    /// Ja esta na versao mais recente.
+    MaisRecente { versao: String, instalado: bool },
+    /// Baixando o instalador.
+    Baixando { versao: String, porcentagem: u32 },
+    /// Download conferido; iniciando a instalacao.
+    Instalando,
+    /// O instalador nao pode ser iniciado.
+    FalhaInstalar,
+    /// Resposta sem release valida.
+    FalhaGenerica,
+    /// Falha tipada da verificacao ou do download.
+    Erro(ErroAtualizacao),
 }
 
 /// Pedido feito ao trabalhador de sensores.
@@ -148,9 +173,10 @@ pub struct EstadoPaginas {
     pub sen_ultima: Option<SensoresLeitura>,
     pub sen_proxima: Instant,
     /// Historico SRUM.
-    pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, String>>,
+    pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, ErroHistorico>>,
     pub hist_pendente: bool,
     pub hist_ultima: Option<HistoricoAplicativosLeitura>,
+    pub hist_erro: bool,
     pub hist_proxima: Instant,
     pub hist_carregado: bool,
     /// Inicializacao.
@@ -184,11 +210,12 @@ pub struct EstadoPaginas {
     pub atual_instalado: bool,
     pub atual_baixando: bool,
     pub atual_progresso: Option<Arc<AtomicU32>>,
+    pub atualizacao_status: StatusAtualizacao,
     /// Notas das releases publicadas, buscadas sob demanda.
     pub notas_worker: Trabalhador<(), Result<Vec<InfoAtualizacao>, ErroAtualizacao>>,
     pub notas_pendente: bool,
     /// Instalacao do PawnIO em segundo plano.
-    pub pawn_worker: Trabalhador<(), Result<i32, String>>,
+    pub pawn_worker: Trabalhador<(), Result<i32, ErroInstalacaoPawnio>>,
     pub pawn_pendente: bool,
     pub pawn_perguntado: bool,
     /// Dialogos, menus e colunas opcionais de processos.
@@ -228,7 +255,7 @@ impl EstadoPaginas {
         );
         let hist_worker = Trabalhador::novo(
             || (),
-            |_, _: ()| historico_sampler::ler(None).map_err(|erro| erro.to_string()),
+            |_, _: ()| historico_sampler::ler(None),
         );
         let ini_worker = Trabalhador::novo(|| (), |_, _: ()| inicializacao::ler_inicializacao());
         let srv_worker = Trabalhador::novo(|| (), |_, _: ()| servicos::ler_servicos());
@@ -287,6 +314,7 @@ impl EstadoPaginas {
             hist_worker,
             hist_pendente: false,
             hist_ultima: None,
+            hist_erro: false,
             hist_proxima: agora,
             hist_carregado: false,
             ini_worker,
@@ -315,6 +343,7 @@ impl EstadoPaginas {
             atual_instalado: false,
             atual_baixando: false,
             atual_progresso: None,
+            atualizacao_status: StatusAtualizacao::Inicial,
             notas_worker,
             notas_pendente: false,
             pawn_worker,

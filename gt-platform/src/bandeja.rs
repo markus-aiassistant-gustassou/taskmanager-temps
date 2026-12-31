@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::sync::OnceLock;
+use std::sync::Mutex;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 use crate::hawk::winapi::{para_wide, ultimo_erro};
@@ -70,6 +71,7 @@ pub(crate) struct NotifyIconDataW {
 
 struct EstadoBandeja {
     remetente: Sender<ComandoBandeja>,
+    rotulos: Mutex<(String, String, String)>,
 }
 
 /// Nome da classe da janela de mensagens, mantido vivo em UTF-16.
@@ -85,8 +87,12 @@ unsafe fn mostrar_menu(janela: *mut c_void, estado: &EstadoBandeja) {
     if menu.is_null() {
         return;
     }
-    let abrir = para_wide("Abrir");
-    let sair = para_wide("Sair");
+    let (abrir_texto, sair_texto) = {
+        let rotulos = estado.rotulos.lock().unwrap_or_else(|erro| erro.into_inner());
+        (rotulos.0.clone(), rotulos.1.clone())
+    };
+    let abrir = para_wide(&abrir_texto);
+    let sair = para_wide(&sair_texto);
     // SAFETY: o menu e as cadeias vivem ate depois das chamadas.
     unsafe {
         AppendMenuW(menu, MF_STRING, COMANDO_ABRIR as usize, abrir.as_ptr());
@@ -247,7 +253,10 @@ impl Bandeja {
             return None;
         }
         let (remetente, receptor) = channel();
-        let estado = Box::into_raw(Box::new(EstadoBandeja { remetente }));
+        let estado = Box::into_raw(Box::new(EstadoBandeja {
+            remetente,
+            rotulos: Mutex::new((String::new(), String::new(), String::new())),
+        }));
         // SAFETY: guarda o ponteiro do estado; ele e liberado no Drop.
         unsafe {
             SetWindowLongPtrW(janela, GWLP_USERDATA, estado as isize);
@@ -263,12 +272,36 @@ impl Bandeja {
         })
     }
 
+    /// Define os textos do menu e da dica no idioma atual.
+    pub fn definir_textos(&self, abrir: &str, sair: &str, dica: &str) {
+        // SAFETY: o estado aponta para um Box vivo durante toda a janela.
+        if let Some(estado) = unsafe { self.estado.as_ref() } {
+            let mut rotulos = estado.rotulos.lock().unwrap_or_else(|erro| erro.into_inner());
+            rotulos.0 = abrir.to_string();
+            rotulos.1 = sair.to_string();
+            rotulos.2 = dica.to_string();
+        }
+        if self.visivel.get() {
+            let mut dados = self.dados();
+            // SAFETY: o icone esta registrado nesta janela viva.
+            unsafe {
+                Shell_NotifyIconW(NIM_MODIFY, &mut dados);
+            }
+        }
+    }
+
     /// Estrutura com o texto e o icone usados nas mensagens da bandeja.
     fn dados(&self) -> NotifyIconDataW {
         let mut dica = [0u16; 128];
+        // SAFETY: o estado aponta para um Box vivo durante toda a janela.
+        let texto_dica = unsafe {
+            let estado = self.estado.as_ref().expect("estado da bandeja");
+            let rotulos = estado.rotulos.lock().unwrap_or_else(|erro| erro.into_inner());
+            rotulos.2.clone()
+        };
         for (destino, origem) in dica
             .iter_mut()
-            .zip("Gerenciador de Tarefas".encode_utf16())
+            .zip(texto_dica.encode_utf16())
         {
             *destino = origem;
         }
@@ -301,7 +334,6 @@ impl Bandeja {
         }
         ok
     }
-
     /// Esconde o icone da bandeja.
     pub fn ocultar(&self) -> bool {
         let mut dados = self.dados();
@@ -310,13 +342,11 @@ impl Bandeja {
         self.visivel.set(false);
         ok
     }
-
     /// Comando escolhido no menu desde a ultima consulta, se houver.
     pub fn tentar_comando(&self) -> Option<ComandoBandeja> {
         self.receptor.try_recv().ok()
     }
 }
-
 impl Drop for Bandeja {
     /// Remove o icone, destroi a janela e libera o estado.
     fn drop(&mut self) {
@@ -345,11 +375,9 @@ impl Drop for Bandeja {
         }
     }
 }
-
 #[cfg(test)]
 mod test {
     use super::*;
-
     // Os ids do menu viram as duas acoes da bandeja.
     #[test]
     fn comando_do_menu() {
@@ -357,7 +385,6 @@ mod test {
         assert_eq!(comando_do_id(COMANDO_SAIR), Some(ComandoBandeja::Sair));
         assert_eq!(comando_do_id(99), None);
     }
-
     // Criar, mostrar (quando houver barra de tarefas) e destruir nao falha.
     #[test]
     fn cria_mostra_e_destroi() {

@@ -42,7 +42,7 @@ export component ConteudoNotas inherits Rectangle {
 
         Text {
             width: parent.width;
-            text: "Histórico de versões do app. As mais novas aparecem primeiro.";
+            text: Dados.traduzir(Dados.idioma, "NOTAS_INTRO");
             wrap: word-wrap;
             font-size: 12px;
             color: Tema.texto-secundario;
@@ -75,7 +75,7 @@ export component ConteudoNotas inherits Rectangle {
 
                     if Dados.notas-carregando: Text {
                         width: parent.width;
-                        text: "Carregando notas de atualização...";
+                        text: Dados.traduzir(Dados.idioma, "NOTAS_CARREGANDO");
                         wrap: word-wrap;
                         font-size: 13px;
                         color: Tema.texto-secundario;
@@ -91,7 +91,7 @@ export component ConteudoNotas inherits Rectangle {
 
                     if !Dados.notas-carregando && Dados.notas-erro == "" && Dados.notas-atualizacao.length == 0: Text {
                         width: parent.width;
-                        text: "Nenhuma nota de atualização publicada.";
+                        text: Dados.traduzir(Dados.idioma, "NOTAS_VAZIO");
                         wrap: word-wrap;
                         font-size: 13px;
                         color: Tema.texto-secundario;
@@ -102,7 +102,7 @@ export component ConteudoNotas inherits Rectangle {
                         spacing: 6px;
 
                         Text {
-                            text: "Versão " + nota.versao;
+                            text: Dados.traduzir(Dados.idioma, "NOTAS_VERSAO") + " " + nota.versao;
                             font-size: 15px;
                             font-weight: 600;
                             color: Tema.texto-primario;
@@ -137,13 +137,13 @@ export component ConteudoNotas inherits Rectangle {
 
             if !Dados.notas-carregando && Dados.notas-erro != "": BotaoCabecalho {
                 width: 160px;
-                texto: "Tentar novamente";
-                rotulo-acessivel: "Tentar carregar as notas de atualização novamente";
+                texto: Dados.traduzir(Dados.idioma, "NOTAS_TENTAR_NOVAMENTE");
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "NOTAS_TENTAR_ACESSIVEL");
                 clicou => { Dados.abrir-notas-atualizacao(); }
             }
 
             BotaoPrimarioNotas {
-                texto: "Fechar";
+                texto: Dados.traduzir(Dados.idioma, "BASE_FECHAR");
                 clicou => { Dados.dialogo-cancelado(); }
             }
         }

@@ -135,12 +135,12 @@ pub struct InfoSistema {
     pub velocidade_base_ghz: f64,
     /// Velocidade atual em GHz.
     pub velocidade_atual_ghz: f64,
-    /// Cache L1 formatado.
-    pub cache_l1: String,
-    /// Cache L2 formatado.
-    pub cache_l2: String,
-    /// Cache L3 formatado.
-    pub cache_l3: String,
+    /// Cache L1 em KB.
+    pub cache_l1_kb: f64,
+    /// Cache L2 em KB.
+    pub cache_l2_kb: f64,
+    /// Cache L3 em KB.
+    pub cache_l3_kb: f64,
     /// Estado da virtualizacao.
     pub virtualizacao: String,
     /// Memoria fisica total em bytes.

@@ -2,8 +2,9 @@
 
 use std::time::{Duration, Instant};
 
+use gt_core::idioma;
 use gt_platform::diagnostico;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, SharedString};
 
 use crate::estado::EstadoApp;
 use crate::estado_paginas::PedidoSensores;
@@ -20,6 +21,7 @@ pub(crate) fn texto(valor: impl Into<String>) -> SharedString {
 /// Copia os valores da configuração para o modelo da página Configurações.
 pub(crate) fn aplicar_config_dados(dados: &Dados, config: &gt_core::configuracao::Configuracao) {
     dados.set_config_tema(texto(config.tema.clone()));
+    dados.set_config_idioma(texto(idioma::normalizar_preferencia(&config.idioma)));
     dados.set_config_pagina_inicial(texto(config.pagina_inicial.clone()));
     dados.set_config_velocidade(texto(config.velocidade_atualizacao.clone()));
     dados.set_config_sempre_visivel(config.sempre_visivel);
@@ -34,10 +36,7 @@ pub(crate) fn aplicar_config_dados(dados: &Dados, config: &gt_core::configuracao
 /// Preenche os textos iniciais da pagina de configuracoes.
 pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
     let dados = ui.global::<Dados>();
-    dados.set_versao_instalada(texto(format!(
-        "Versão instalada: {}",
-        env!("CARGO_PKG_VERSION")
-    )));
+    crate::idioma_app::aplicar_textos_gerais(ui, est);
     aplicar_config_dados(&dados, &est.config);
 }
 
@@ -162,6 +161,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && (!est.paginas.hist_carregado || agora >= est.paginas.hist_proxima)
                 {
                     est.paginas.hist_pendente = true;
+                    est.paginas.hist_erro = false;
                     est.paginas.hist_proxima = agora + Duration::from_secs(60);
                     est.paginas.hist_worker.pedir(());
                 }
@@ -259,17 +259,17 @@ fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
                     .map(|leitura| leitura.pawnio_instalado)
                     .unwrap_or(false);
                 if codigo != 0 && !instalado {
-                    crate::dialogos::abrir_aviso(
-                        ui,
-                        est,
-                        "PawnIO",
-                        "A instalação do PawnIO não terminou como esperado. Tente de novo pelo botão Instalar ou Reinstalar PawnIO, ou pelo winget install namazso.PawnIO.",
+                    let mensagem = idioma::texto(
+                        est.idioma,
+                        gt_core::idioma::erros::ERRO_PAWNIO_INSTALACAO_INESPERADA,
                     );
+                    crate::dialogos::abrir_aviso(ui, est, "PawnIO", mensagem);
                 }
             }
             Err(erro) => {
-                diagnostico::registrar("PawnIO.Instalar", &erro);
-                crate::dialogos::abrir_aviso(ui, est, "PawnIO", &erro);
+                diagnostico::registrar("PawnIO.Instalar", &erro.to_string());
+                let mensagem = erro.mensagem(est.idioma);
+                crate::dialogos::abrir_aviso(ui, est, "PawnIO", &mensagem);
             }
         }
         est.paginas.sen_proxima = Instant::now();
@@ -286,16 +286,14 @@ fn receber_historico(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.hist_pendente = false;
         est.paginas.hist_carregado = true;
         match resultado {
-            Ok(leitura) => est.paginas.hist_ultima = Some(leitura),
+            Ok(leitura) => {
+                est.paginas.hist_erro = false;
+                est.paginas.hist_ultima = Some(leitura);
+            }
             Err(erro) => {
+                est.paginas.hist_erro = true;
                 est.paginas.hist_ultima = None;
-                diagnostico::registrar("Historico", &erro);
-                if est.pagina == 3 {
-                    ui.global::<Dados>().set_historico_estado(texto(erro));
-                    ui.global::<Dados>()
-                        .set_historico(ModelRc::new(VecModel::from(Vec::new())));
-                }
-                continue;
+                diagnostico::registrar("Historico", &erro.to_string());
             }
         }
         if est.pagina == 3 {

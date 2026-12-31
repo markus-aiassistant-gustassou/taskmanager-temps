@@ -4,15 +4,17 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
+use gt_core::idioma::{self, config, erros};
 use gt_platform::atualizador;
 use gt_platform::diagnostico;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, RespostaAtualizacao};
+use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, RespostaAtualizacao, StatusAtualizacao};
+use crate::idioma_app;
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
-use crate::paginas::{aplicar_config_dados, texto};
+use crate::paginas::aplicar_config_dados;
 use crate::{Dados, MainWindow};
 /// Grava a configuração atual e registra a falha no diagnóstico.
 pub(crate) fn salvar_config(est: &mut EstadoApp) {
@@ -39,32 +41,36 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
                         };
                         let status = if verificacao.tem_atualizacao {
                             match &info {
-                                Some(info) => format!(
-                                    "Versão {} disponível.{}",
-                                    info.versao,
-                                    if instalado {
-                                        ""
-                                    } else {
-                                        " Esta cópia é portátil: use o instalador para poder atualizar pelo próprio programa."
-                                    }
-                                ),
-                                None => "Não foi possível verificar atualizações agora. Tente novamente em alguns instantes.".to_string(),
+                                Some(info) => StatusAtualizacao::Disponivel {
+                                    versao: info.versao.clone(),
+                                    instalado,
+                                },
+                                None => StatusAtualizacao::FalhaGenerica,
                             }
                         } else {
-                            format!(
-                                "Você já está na versão mais recente ({}).{}",
-                                verificacao.versao_atual,
-                                if instalado { "" } else { " Esta é uma cópia portátil." }
-                            )
+                            StatusAtualizacao::MaisRecente {
+                                versao: verificacao.versao_atual.clone(),
+                                instalado,
+                            }
                         };
-                        dados.set_atualizacao_status(texto(status));
+                        est.paginas.atualizacao_status = status;
+                        idioma_app::aplicar_status(
+                            &dados,
+                            est.idioma,
+                            &est.paginas.atualizacao_status,
+                        );
                         dados.set_atualizacao_disponivel(
                             verificacao.tem_atualizacao && instalado && info.is_some(),
                         );
                     }
                     Err(erro) => {
-                        diagnostico::registrar("Atualizacao.Verificar", erro.mensagem());
-                        dados.set_atualizacao_status(texto(erro.mensagem().to_string()));
+                        diagnostico::registrar("Atualizacao.Verificar", &erro.to_string());
+                        est.paginas.atualizacao_status = StatusAtualizacao::Erro(erro);
+                        idioma_app::aplicar_status(
+                            &dados,
+                            est.idioma,
+                            &est.paginas.atualizacao_status,
+                        );
                         dados.set_atualizacao_disponivel(false);
                     }
                 }
@@ -75,21 +81,32 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
                 est.paginas.atual_progresso = None;
                 match resultado {
                     Ok(caminho) => {
-                        dados.set_atualizacao_status(texto(
-                            "Download conferido. Instalando a atualização: o programa vai fechar e reabrir.",
-                        ));
+                        est.paginas.atualizacao_status = StatusAtualizacao::Instalando;
+                        idioma_app::aplicar_status(
+                            &dados,
+                            est.idioma,
+                            &est.paginas.atualizacao_status,
+                        );
                         if atualizador::iniciar_instalador(&caminho.to_string_lossy()) {
                             let _ = ui.hide();
                             let _ = slint::quit_event_loop();
                         } else {
-                            dados.set_atualizacao_status(texto(
-                                "Não foi possível iniciar o instalador. Tente de novo em alguns instantes.",
-                            ));
+                            est.paginas.atualizacao_status = StatusAtualizacao::FalhaInstalar;
+                            idioma_app::aplicar_status(
+                                &dados,
+                                est.idioma,
+                                &est.paginas.atualizacao_status,
+                            );
                         }
                     }
                     Err(erro) => {
-                        diagnostico::registrar("Atualizacao.Instalar", erro.mensagem());
-                        dados.set_atualizacao_status(texto(erro.mensagem().to_string()));
+                        diagnostico::registrar("Atualizacao.Instalar", &erro.to_string());
+                        est.paginas.atualizacao_status = StatusAtualizacao::Erro(erro);
+                        idioma_app::aplicar_status(
+                            &dados,
+                            est.idioma,
+                            &est.paginas.atualizacao_status,
+                        );
                         dados.set_atualizacao_disponivel(
                             est.paginas.atual_info.is_some() && est.paginas.atual_instalado,
                         );
@@ -99,15 +116,18 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
         }
     }
     if est.paginas.atual_baixando {
-        if let (Some(progresso), Some(info)) = (
-            est.paginas.atual_progresso.as_ref(),
-            est.paginas.atual_info.as_ref(),
-        ) {
-            let porcentagem = progresso.load(Ordering::Relaxed);
-            dados.set_atualizacao_status(texto(format!(
-                "Baixando a versão {}... {}%",
-                info.versao, porcentagem
-            )));
+        let versao = est.paginas.atual_info.as_ref().map(|info| info.versao.clone());
+        let porcentagem = est
+            .paginas
+            .atual_progresso
+            .as_ref()
+            .map(|progresso| progresso.load(Ordering::Relaxed));
+        if let (Some(versao), Some(porcentagem)) = (versao, porcentagem) {
+            est.paginas.atualizacao_status = StatusAtualizacao::Baixando {
+                versao,
+                porcentagem,
+            };
+            idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
         }
     }
 }
@@ -311,6 +331,16 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
 
     let ui_fraca = ui.as_weak();
     let estado_cb = Rc::clone(estado);
+    dados.on_config_idioma_mudou(move |valor| {
+        let Some(ui) = ui_fraca.upgrade() else {
+            return;
+        };
+        let mut est = estado_cb.borrow_mut();
+        crate::idioma_app::definir_idioma(&ui, &mut est, valor.as_str());
+    });
+
+    let ui_fraca = ui.as_weak();
+    let estado_cb = Rc::clone(estado);
     dados.on_verificar_atualizacao(move || {
         let Some(ui) = ui_fraca.upgrade() else {
             return;
@@ -320,8 +350,9 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         }
         est.paginas.atual_pendente = true;
+        est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
         let dados_ui = ui.global::<Dados>();
-        dados_ui.set_atualizacao_status(texto("Verificando atualizações no GitHub..."));
+        idioma_app::aplicar_status(&dados_ui, est.idioma, &est.paginas.atualizacao_status);
         dados_ui.set_atualizacao_disponivel(false);
         est.paginas
             .atual_worker
@@ -341,15 +372,20 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         let Some(info) = est.paginas.atual_info.clone() else {
             return;
         };
+        let idioma = est.idioma;
+        let titulo = idioma::texto(idioma, erros::ATUALIZACAO_CONFIRMAR_TITULO);
+        let mensagem = idioma::formatar(
+            idioma,
+            erros::ATUALIZACAO_CONFIRMAR_MSG,
+            &[info.versao.as_str()],
+        );
+        let botao = idioma::texto(idioma, config::CONFIG_BAIXAR_INSTALAR);
         crate::dialogos::abrir_confirmar(
             &ui,
             &mut est,
-            "Atualização",
-            &format!(
-                "Baixar e instalar a versão {}? O programa vai fechar e reabrir para terminar a instalação.",
-                info.versao
-            ),
-            "Baixar e instalar",
+            titulo,
+            &mensagem,
+            botao,
             AcaoPendente::BaixarAtualizacao,
         );
     });

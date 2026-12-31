@@ -31,7 +31,7 @@ export component PaginaTemperaturas inherits Rectangle {
                 y: 1px;
                 width: 148px;
                 texto: Dados.temperatura-texto-instalar;
-                rotulo-acessivel: "Instalar ou reinstalar o driver PawnIO";
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "TEMP_INSTALAR_ACESSIVEL");
                 clicou => { Dados.instalar-pawnio(); }
             }
         }

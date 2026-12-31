@@ -63,17 +63,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `Configuracao.default` | 62-77 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 82-88 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.caminho_padrao` | 91-97 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 104-106 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 113-120 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 127-129 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 136-143 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
-| `test.padroes_da_versao_anterior` | 152-159 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `test.velocidade_rapida_e_lenta` | 163-171 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `test.ida_e_volta_em_temporario` | 175-191 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
-| `test.aceita_bom_utf8` | 195-204 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
+| `Configuracao.default` | 65-81 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 86-92 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.caminho_padrao` | 95-101 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 108-110 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 117-124 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 131-133 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 140-147 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
+| `test.padroes_da_versao_anterior` | 156-164 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `test.velocidade_rapida_e_lenta` | 168-176 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `test.ida_e_volta_em_temporario` | 180-199 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
+| `test.aceita_bom_utf8` | 203-213 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
+| `test.sem_idioma_usa_sistema` | 217-225 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
 
 ### `desempenho.rs`
 
@@ -114,30 +115,36 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `inteiro_com_milhar` | 4-16 | `valor: i64` | Insere ponto como separador de milhar em pt-BR. |
-| `um_decimal` | 19-30 | `valor: f64` | Formata com uma casa decimal e virgula em pt-BR. |
-| `arredondar_meio_par` | 33-45 | `valor: f64` | Arredonda para inteiro com meio para par, como o Math.Round padrao do C#. |
-| `percentual_total` | 48-50 | `valor: f64` | Formata um percentual inteiro, como os totais do cabecalho. |
-| `percentual_processo` | 53-59 | `valor: f64` | Formata o percentual de um processo com uma casa decimal. |
-| `memoria_mb` | 62-68 | `bytes: i64` | Formata bytes como MB com uma casa decimal. |
-| `memoria_detalhes` | 71-77 | `bytes: i64` | Formata bytes como K, no padrao da pagina Detalhes. |
-| `velocidade_mb_s` | 80-87 | `bytes_por_segundo: f64` | Formata uma taxa em MB/s. |
-| `velocidade_mbps` | 90-97 | `bytes_por_segundo: f64` | Formata uma taxa em Mbps. |
-| `inteiro` | 100-102 | `valor: i64` | Formata um inteiro com separador de milhar. |
-| `tempo_cpu` | 105-114 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
-| `uso_mb` | 117-123 | `bytes: u64` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
-| `cache_kb` | 126-132 | `kb: f64` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
-| `temperatura_c` | 135-137 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
-| `test.percentual_um_decimal` | 145-149 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 153-158 | none | Percentual total arredonda para inteiro com meio para par. |
-| `test.memoria_em_mb_e_k` | 162-167 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
-| `test.velocidades` | 171-175 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
-| `test.inteiro_com_milhar_pt` | 179-182 | none | Inteiro ganha ponto de milhar em pt-BR. |
-| `test.abaixo_de_um_mantem_zero` | 186-191 | none | Valores abaixo de um mantem o zero antes da virgula. |
-| `test.tempo_cpu_formata` | 195-200 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
-| `test.uso_mb_formata` | 204-208 | none | Uso em MB sem sinal segue o padrao do historico. |
-| `test.cache_formata` | 212-216 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
-| `test.temperatura_formata` | 220-224 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
+| `separador_milhar` | 6-11 | `idioma: Idioma` | Separador de milhar de cada idioma. |
+| `separador_decimal` | 14-19 | `idioma: Idioma` | Separador decimal de cada idioma. |
+| `inteiro_com_milhar` | 22-34 | `valor: i64, separador: char` | Insere o separador de milhar escolhido. |
+| `um_decimal` | 37-48 | `valor: f64, idioma: Idioma` | Formata com uma casa decimal e o separador do idioma. |
+| `arredondar_meio_par` | 51-63 | `valor: f64` | Arredonda para inteiro com meio para par, como o Math.Round padrao do C#. |
+| `percentual_total` | 66-68 | `valor: f64` | Formata um percentual inteiro, como os totais do cabecalho. |
+| `percentual_processo` | 71-77 | `valor: f64, idioma: Idioma` | Formata o percentual de um processo com uma casa decimal. |
+| `memoria_mb` | 80-86 | `bytes: i64, idioma: Idioma` | Formata bytes como MB com uma casa decimal. |
+| `memoria_detalhes` | 89-95 | `bytes: i64, idioma: Idioma` | Formata bytes como K, no padrao da pagina Detalhes. |
+| `velocidade_mb_s` | 98-105 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em MB/s. |
+| `velocidade_mbps` | 108-115 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em Mbps. |
+| `inteiro` | 118-120 | `valor: i64, idioma: Idioma` | Formata um inteiro com separador de milhar. |
+| `decimal` | 123-131 | `valor: f64, casas: usize, idioma: Idioma` | Formata um numero com a quantidade pedida de casas decimais. |
+| `tempo_cpu` | 134-143 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
+| `uso_mb` | 146-152 | `bytes: u64, idioma: Idioma` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
+| `cache_kb` | 155-161 | `kb: f64, idioma: Idioma` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
+| `temperatura_c` | 164-166 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
+| `data` | 169-175 | `dia: u8, mes: u8, ano: u16, idioma: Idioma` | Formata uma data numerica na ordem do idioma. |
+| `test.percentual_um_decimal` | 188-194 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 198-203 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 207-215 | none | Memoria em MB e em K segue os separadores do idioma. |
+| `test.velocidades` | 219-224 | none | Velocidades em Mbps e MB por segundo seguem o idioma. |
+| `test.inteiro_com_milhar_por_idioma` | 228-233 | none | Inteiro ganha o separador de milhar do idioma. |
+| `test.abaixo_de_um_mantem_zero` | 237-243 | none | Valores abaixo de um mantem o zero antes do separador. |
+| `test.decimal_por_idioma` | 247-252 | none | Decimal com casas fixas respeita o separador. |
+| `test.tempo_cpu_formata` | 256-261 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 265-270 | none | Uso em MB sem sinal segue o idioma. |
+| `test.cache_formata` | 274-279 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
+| `test.temperatura_formata` | 283-287 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
+| `test.data_por_idioma` | 291-296 | none | A data segue a ordem do idioma. |
 
 ### `grafico.rs`
 
@@ -214,6 +221,31 @@
 | `test.circular_descarta_mais_antigo` | 87-95 | none | Historico circular descarta o valor mais antigo ao encher. |
 | `test.vazio_retorna_zero` | 99-104 | none | Historico vazio devolve zero em ultimo, media e maximo. |
 
+### `idioma.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `Idioma.codigo` | 36-43 | `self` | Codigo salvo e usado pela interface Slint. |
+| `Idioma.nome_nativo` | 46-53 | `self` | Nome do idioma escrito no proprio idioma. |
+| `Idioma.fonte` | 56-61 | `self` | Nome da familia de fonte para o idioma. |
+| `idioma_por_tag` | 68-84 | `tag: &str` | Converte uma etiqueta de idioma, como `pt-BR` ou `zh-Hans-CN`, no idioma suportado. |
+| `resolver_sistema` | 87-89 | `tag_sistema: &str` | Idioma para uma etiqueta do Windows, com ingles como reserva. |
+| `resolver` | 92-98 | `preferencia: &str, tag_sistema: &str` | Resolve a preferencia salva usando a etiqueta do idioma do Windows. |
+| `normalizar_preferencia` | 101-119 | `preferencia: &str` | Normaliza a preferencia salva para um dos valores canonicos. |
+| `texto` | 122-131 | `idioma: Idioma, chave: &str` | Texto do catalogo para a chave. |
+| `chave_existe` | 134-136 | `chave: &str` | Verdadeiro quando a chave existe em algum grupo do catalogo. |
+| `grupos` | 139-149 | none | Lista as funcoes de consulta de cada grupo do catalogo. |
+| `texto_plural` | 152-163 | `idioma: Idioma, quantidade: usize, singular: &'a str, plural: &'a str` | Escolhe o texto singular ou plural conforme a quantidade. |
+| `preencher` | 166-196 | `template: &str, argumentos: &[&str]` | Troca os marcadores `{0}`, `{1}` e assim por diante pelos argumentos. |
+| `formatar` | 199-201 | `idioma: Idioma, chave: &str, argumentos: &[&str]` | Monta uma frase do catalogo substituindo os marcadores pelos argumentos. |
+| `test.marcadores` | 210-227 | `texto: &str` | Extrai os marcadores de posicao presentes no texto. |
+| `test.resolve_preferencia_e_sistema` | 231-243 | none | O idioma explicito vence; Sistema usa o Windows; desconhecido cai em ingles. |
+| `test.normaliza_preferencia` | 247-255 | none | Preferencia salva e normalizada para os codigos canonicos. |
+| `test.catalogo_completo` | 259-289 | none | Todos os grupos tem as quatro traducoes, sem vazios nem marcadores diferentes. |
+| `test.preenche_marcadores` | 293-299 | none | A substituicao de marcadores aceita ordem trocada e ignora texto solto. |
+| `test.chave_desconhecida` | 303-307 | none | Chave existente e conhecida; chave inventada fica visivel para detectar erro. |
+| `test.plural_seleciona_forma` | 311-336 | none | Plural usa singular apenas para uma unidade. |
+
 ### `paginas.rs`
 
 | Function | Lines | Parameters | Description |
@@ -242,18 +274,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProcessoLeitura.cpu_texto` | 66-68 | `&self` | Percentual de CPU formatado para exibição. |
-| `ProcessoLeitura.memoria_texto` | 71-73 | `&self` | Memória formatada para a página Processos. |
-| `ProcessoLeitura.memoria_privada_texto` | 76-78 | `&self` | Memória privada formatada para a página Detalhes. |
-| `ProcessoLeitura.disco_texto` | 81-83 | `&self` | Disco formatado para exibição. |
-| `ProcessoLeitura.rede_texto` | 86-88 | `&self` | Rede formatada para exibição. |
-| `ProcessoLeitura.gpu_memoria_texto` | 91-93 | `&self` | Memória de GPU formatada para exibição. |
-| `ProcessoLeitura.gpu_motor_texto` | 96-98 | `&self` | Motor de GPU formatado para exibição. |
-| `ProcessoLeitura.copiar_de` | 101-103 | `&mut self, outro: &Self` | Copia todos os campos de outra leitura, preservando a identidade da linha. |
-| `ProcessoLeitura.corresponde_busca` | 106-121 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
-| `test.busca_por_pid_e_nome` | 165-176 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
-| `test.busca_por_caminho_usuario_e_grupo` | 180-192 | none | Busca tambem encontra por caminho, usuario e grupo. |
-| `test.textos_e_copia` | 196-208 | none | Textos formatados e copia entre amostras seguem os campos medidos. |
+| `ProcessoLeitura.cpu_texto` | 68-70 | `&self, idioma: Idioma` | Percentual de CPU formatado para exibição. |
+| `ProcessoLeitura.memoria_texto` | 73-75 | `&self, idioma: Idioma` | Memória formatada para a página Processos. |
+| `ProcessoLeitura.memoria_privada_texto` | 78-80 | `&self, idioma: Idioma` | Memória privada formatada para a página Detalhes. |
+| `ProcessoLeitura.disco_texto` | 83-85 | `&self, idioma: Idioma` | Disco formatado para exibição. |
+| `ProcessoLeitura.rede_texto` | 88-90 | `&self, idioma: Idioma` | Rede formatada para exibição. |
+| `ProcessoLeitura.gpu_memoria_texto` | 93-95 | `&self, idioma: Idioma` | Memória de GPU formatada para exibição. |
+| `ProcessoLeitura.gpu_motor_texto` | 98-100 | `&self, idioma: Idioma` | Motor de GPU formatado para exibição. |
+| `ProcessoLeitura.copiar_de` | 103-105 | `&mut self, outro: &Self` | Copia todos os campos de outra leitura, preservando a identidade da linha. |
+| `ProcessoLeitura.corresponde_busca` | 108-123 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
+| `test.busca_por_pid_e_nome` | 167-178 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
+| `test.busca_por_caminho_usuario_e_grupo` | 182-194 | none | Busca tambem encontra por caminho, usuario e grupo. |
+| `test.textos_e_copia` | 198-212 | none | Textos formatados e copia entre amostras seguem os campos medidos. |
 
 ### `sensores.rs`
 
@@ -275,3 +307,9 @@
 | `test.conversoes_conhecidas` | 109-129 | none | Epoch zero e quinta-feira; o exemplo do C# volta igual. |
 | `test.datas_invalidas` | 133-146 | none | Datas impossiveis sao recusadas e a bissexta aceita 29 de fevereiro. |
 <!-- agents-index:end -->
+
+<!-- folder-indexes:begin -->
+## Folder indexes
+
+- [gt-core/src/idioma/AGENTS.md](idioma/AGENTS.md)
+<!-- folder-indexes:end -->

@@ -251,3 +251,17 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
 - O ícone do botão Executar nova tarefa, no cabeçalho, passa a ficar
   centralizado na mesma linha do texto, como o ícone de Pausar.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.11.0 (idiomas no aplicativo e no instalador)
+
+- O aplicativo passa a oferecer português (Brasil), inglês, espanhol e chinês
+  simplificado, com troca imediata na seção Idioma de Configurações, sem
+  reiniciar. Por padrão segue o idioma de exibição do Windows e usa inglês
+  quando o idioma do sistema não é atendido.
+- O assistente de instalação também oferece os quatro idiomas, com mensagens,
+  nomes de atalhos e nome em Aplicativos instalados localizados. O AppId e a
+  pasta padrão de instalação continuam os mesmos.
+- Números, datas e plurais seguem o idioma ativo; valores internos da
+  configuração continuam iguais. Textos fornecidos pelo Windows e o conteúdo
+  das notas publicadas no GitHub não são traduzidos pelo aplicativo.
+- Nenhuma mudança na política de coleta de sensores.

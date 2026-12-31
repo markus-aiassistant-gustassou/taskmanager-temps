@@ -22,6 +22,9 @@ pub struct Configuracao {
     /// Tema: Sistema, Claro ou Escuro.
     #[serde(rename = "Tema")]
     pub tema: String,
+    /// Idioma: Sistema, pt-BR, en, es ou zh-CN.
+    #[serde(rename = "Idioma")]
+    pub idioma: String,
     /// Página inicial em texto, como Processos.
     #[serde(rename = "PaginaInicial")]
     pub pagina_inicial: String,
@@ -62,6 +65,7 @@ impl Default for Configuracao {
     fn default() -> Self {
         Self {
             tema: "Sistema".to_string(),
+            idioma: "Sistema".to_string(),
             pagina_inicial: "Processos".to_string(),
             velocidade_atualizacao: "Normal".to_string(),
             sempre_visivel: false,
@@ -152,6 +156,7 @@ mod test {
     fn padroes_da_versao_anterior() {
         let cfg = Configuracao::default();
         assert_eq!(cfg.tema, "Sistema");
+        assert_eq!(cfg.idioma, "Sistema");
         assert_eq!(cfg.pagina_inicial, "Processos");
         assert_eq!(cfg.intervalo_ms(), 1_000);
         assert_eq!(cfg.modo_lista, "Agrupado");
@@ -177,6 +182,7 @@ mod test {
         caminho.push(format!("gt-config-teste-{}.json", std::process::id()));
         let cfg = Configuracao {
             tema: "Escuro".to_string(),
+            idioma: "en".to_string(),
             ultimas_tarefas: vec!["notepad.exe".to_string()],
             ..Default::default()
         };
@@ -184,9 +190,11 @@ mod test {
         let lida = Configuracao::carregar_de(&caminho).expect("carregar");
         let _ = std::fs::remove_file(caminho);
         assert_eq!(lida.tema, "Escuro");
+        assert_eq!(lida.idioma, "en");
         assert_eq!(lida.ultimas_tarefas, vec!["notepad.exe"]);
         let texto = serde_json::to_string(&lida).expect("serializar");
         assert!(texto.contains("\"Tema\""));
+        assert!(texto.contains("\"Idioma\""));
         assert!(texto.contains("\"UltimasTarefas\""));
     }
 
@@ -201,5 +209,18 @@ mod test {
         let _ = std::fs::remove_file(caminho);
         assert_eq!(lida.tema, "Claro");
         assert_eq!(lida.pagina_inicial, "Temperaturas");
+        assert_eq!(lida.idioma, "Sistema");
+    }
+
+    // Configuracao antiga sem Idioma carrega usando o padrao Sistema.
+    #[test]
+    fn sem_idioma_usa_sistema() {
+        let mut caminho = std::env::temp_dir();
+        caminho.push(format!("gt-config-idioma-{}.json", std::process::id()));
+        std::fs::write(&caminho, "{\"Tema\":\"Escuro\"}").expect("gravar");
+        let lida = Configuracao::carregar_de(&caminho).expect("carregar");
+        let _ = std::fs::remove_file(caminho);
+        assert_eq!(lida.idioma, "Sistema");
+        assert_eq!(lida.tema, "Escuro");
     }
 }

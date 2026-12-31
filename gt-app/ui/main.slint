@@ -14,18 +14,17 @@ import { PaginaConfiguracoes } from "pagina_configuracoes.slint";
 import { DialogoSobreposicao } from "dialogos.slint";
 import { MenuContexto } from "menu_contexto.slint";
 import { BotoesPagina } from "cabecalho.slint";
-
 export { Tema } from "tema.slint";
 export { Dados } from "dados.slint";
 
 export component MainWindow inherits Window {
     no-frame: true;
     resize-border-width: 6px;
-    title: "Gerenciador de Tarefas";
+    title: Dados.traduzir(Dados.idioma, "BASE_APP_NOME");
     preferred-width: 940px;
     preferred-height: 640px;
     background: Tema.janela;
-    default-font-family: "Segoe UI Variable Text";
+    default-font-family: Dados.fonte-interface;
     default-font-size: 13px;
     forward-focus: teclas;
     always-on-top: root.sempre-visivel;
@@ -48,15 +47,15 @@ export component MainWindow inherits Window {
     callback fechar();
 
     function titulo-pagina(indice: int) -> string {
-        if indice == 0 { return "Processos"; }
-        if indice == 1 { return "Desempenho"; }
-        if indice == 2 { return "Temperaturas"; }
-        if indice == 3 { return "Histórico de aplicativos"; }
-        if indice == 4 { return "Aplicativos de inicialização"; }
-        if indice == 5 { return "Usuários"; }
-        if indice == 6 { return "Detalhes"; }
-        if indice == 7 { return "Serviços"; }
-        return "Configurações";
+        if indice == 0 { return Dados.traduzir(Dados.idioma, "PAGINA_PROCESSOS"); }
+        if indice == 1 { return Dados.traduzir(Dados.idioma, "PAGINA_DESEMPENHO"); }
+        if indice == 2 { return Dados.traduzir(Dados.idioma, "PAGINA_TEMPERATURAS"); }
+        if indice == 3 { return Dados.traduzir(Dados.idioma, "PAGINA_HISTORICO"); }
+        if indice == 4 { return Dados.traduzir(Dados.idioma, "PAGINA_INICIALIZACAO_CURTA"); }
+        if indice == 5 { return Dados.traduzir(Dados.idioma, "PAGINA_USUARIOS"); }
+        if indice == 6 { return Dados.traduzir(Dados.idioma, "PAGINA_DETALHES"); }
+        if indice == 7 { return Dados.traduzir(Dados.idioma, "PAGINA_SERVICOS"); }
+        return Dados.traduzir(Dados.idioma, "PAGINA_CONFIGURACOES");
     }
 
     function alternar-pausa() {
@@ -153,7 +152,7 @@ export component MainWindow inherits Window {
                 Text {
                     x: 38px;
                     y: (parent.height - self.height) / 2;
-                    text: "Gerenciador de Tarefas";
+                    text: Dados.traduzir(Dados.idioma, "BASE_APP_MARCA");
                     font-size: 12px;
                     color: Tema.texto-primario;
                 }
@@ -192,14 +191,14 @@ export component MainWindow inherits Window {
                                 font-size: 14px;
                                 color: Tema.texto-primario;
                                 vertical-alignment: center;
-                                accessible-label: "Pesquisar";
+                                accessible-label: Dados.traduzir(Dados.idioma, "BASE_PESQUISAR");
                                 edited => { root.busca-mudou(root.busca); }
                             }
 
                             if root.busca == "": Text {
                                 x: 0;
                                 y: (parent.height - self.height) / 2;
-                                text: "Digite um nome, editor ou PID para pesquisar";
+                                text: Dados.traduzir(Dados.idioma, "BASE_BUSCA_DICA");
                                 font-size: 14px;
                                 color: Tema.texto-secundario;
                             }
@@ -211,7 +210,7 @@ export component MainWindow inherits Window {
                     x: parent.width - 138px;
                     y: 0;
                     glyph: "\u{E921}";
-                    rotulo-acessivel: "Minimizar";
+                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_MINIMIZAR");
                     clicou => { root.minimizar(); }
                 }
 
@@ -219,7 +218,7 @@ export component MainWindow inherits Window {
                     x: parent.width - 92px;
                     y: 0;
                     glyph: root.maximized ? "\u{E923}" : "\u{E922}";
-                    rotulo-acessivel: root.maximized ? "Restaurar" : "Maximizar";
+                    rotulo-acessivel: root.maximized ? Dados.traduzir(Dados.idioma, "BASE_RESTAURAR") : Dados.traduzir(Dados.idioma, "BASE_MAXIMIZAR");
                     clicou => { root.maximizar(); }
                 }
 
@@ -227,7 +226,7 @@ export component MainWindow inherits Window {
                     x: parent.width - 46px;
                     y: 0;
                     glyph: "\u{E8BB}";
-                    rotulo-acessivel: "Fechar";
+                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_FECHAR");
                     fechar: true;
                     clicou => { root.fechar(); }
                 }
@@ -308,7 +307,7 @@ export component MainWindow inherits Window {
                                                 padding-right: 8px;
 
                                                 Text {
-                                                    text: "Atualização pausada";
+                                                    text: Dados.traduzir(Dados.idioma, "BASE_ATUALIZACAO_PAUSADA");
                                                     font-size: 11px;
                                                     color: Tema.destaque-texto;
                                                     vertical-alignment: center;
@@ -326,10 +325,10 @@ export component MainWindow inherits Window {
                                 VerticalLayout {
                                     alignment: center;
                                     BotaoCabecalho {
-                                        width: root.pausado ? 90px : 78px;
-                                        texto: root.pausado ? "Retomar" : "Pausar";
+                                        width: root.pausado ? 100px : 78px;
+                                        texto: root.pausado ? Dados.traduzir(Dados.idioma, "BASE_RETOMAR") : Dados.traduzir(Dados.idioma, "BASE_PAUSAR");
                                         icone: root.pausado ? "\u{E768}" : "\u{E769}";
-                                        rotulo-acessivel: "Pausar ou retomar a atualização";
+                                        rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_PAUSAR_ACESSIVEL");
                                         clicou => { root.alternar-pausa(); }
                                     }
                                 }
@@ -338,8 +337,9 @@ export component MainWindow inherits Window {
                                     alignment: center;
                                     BotaoCabecalho {
                                         width: 160px;
-                                        texto: "Executar nova tarefa";
+                                        texto: Dados.traduzir(Dados.idioma, "BASE_EXECUTAR_NOVA_TAREFA");
                                         caminho: "M2.5,2.5 L13.5,2.5 L13.5,13.5 L2.5,13.5 Z M8,5.5 L8,10.5 M5.5,8 L10.5,8";
+                                        rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_EXECUTAR_NOVA_TAREFA");
                                         clicou => { root.nova-tarefa-clicado(); }
                                     }
                                 }
@@ -352,7 +352,7 @@ export component MainWindow inherits Window {
                                         width: 36px;
                                         texto: "";
                                         icone: "\u{E712}";
-                                        rotulo-acessivel: "Mais opções";
+                                        rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_MAIS_OPCOES");
                                         clicou => { root.mais-opcoes-clicado(); }
                                     }
                                 }

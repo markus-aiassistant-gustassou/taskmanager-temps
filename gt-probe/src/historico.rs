@@ -2,6 +2,7 @@
 
 use gt_core::formatacao;
 use gt_core::historico_aplicativos::TipoAplicativoHistorico;
+use gt_core::idioma::Idioma;
 use gt_core::tempo;
 use gt_platform::historico_sampler;
 use gt_platform::srum;
@@ -39,8 +40,8 @@ pub fn sondar() {
                     item.nome_exibicao,
                     formatacao::tempo_cpu(item.cpu_segundos),
                     item.cpu_segundos,
-                    formatacao::uso_mb(item.bytes_rede()),
-                    formatacao::uso_mb(item.bytes_notificacoes),
+                    formatacao::uso_mb(item.bytes_rede(), Idioma::Portugues),
+                    formatacao::uso_mb(item.bytes_notificacoes, Idioma::Portugues),
                     tipo,
                     item.caminho_imagem
                 );

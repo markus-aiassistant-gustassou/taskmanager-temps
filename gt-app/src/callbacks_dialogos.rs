@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use gt_core::idioma::{self, dialogo};
 use gt_platform::acoes_shell;
 use slint::ComponentHandle;
 
@@ -99,8 +100,16 @@ pub fn registrar_callbacks_dialogos(ui: &MainWindow, estado: &Rc<RefCell<EstadoA
     });
 
     let ui_fraca = ui.as_weak();
+    let estado_cb = Rc::clone(estado);
     dados.on_procurar_arquivo(move || {
-        let Some(caminho) = acoes_shell::procurar_arquivo("Procurar") else {
+        let idioma = estado_cb.borrow().idioma;
+        let titulo = idioma::texto(idioma, dialogo::DIALOGO_PROCURAR_TITULO);
+        let filtro = format!(
+            "{}\0{}\0*.exe\0",
+            idioma::texto(idioma, dialogo::ARQUIVO_FILTRO_TODOS),
+            idioma::texto(idioma, dialogo::ARQUIVO_FILTRO_PROGRAMAS)
+        );
+        let Some(caminho) = acoes_shell::procurar_arquivo(titulo, &filtro) else {
             return;
         };
         let Some(ui) = ui_fraca.upgrade() else {

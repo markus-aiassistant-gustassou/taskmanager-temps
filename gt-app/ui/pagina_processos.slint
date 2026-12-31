@@ -31,14 +31,14 @@ export component PaginaProcessos inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 100px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-cpu; y: 4px; width: 70px; horizontal-alignment: right; text: "CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória"; font-size: 13px; color: Tema.cabecalho-texto; }
-            if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória da GPU"; font-size: 13px; color: Tema.cabecalho-texto; }
-            if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; horizontal-alignment: right; text: "Motor da GPU"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: "Disco"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); font-size: 13px; color: Tema.cabecalho-texto; }
+            if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA_GPU"); font-size: 13px; color: Tema.cabecalho-texto; }
+            if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_MOTOR_GPU"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 

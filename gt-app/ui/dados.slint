@@ -108,6 +108,9 @@ export struct LinhaCaixa {
 }
 
 export global Dados {
+    in-out property <string> idioma: "";
+    in-out property <string> fonte-interface: "Segoe UI Variable Text";
+
     in-out property <[LinhaProcesso]> processos: [];
     in-out property <string> processos-cpu-total: "—";
     in-out property <string> processos-memoria-total: "—";
@@ -119,22 +122,22 @@ export global Dados {
     in-out property <bool> mostrar-gpu-motor: false;
 
     in-out property <[CartaoDesempenho]> cartoes: [];
-    in-out property <string> desempenho-titulo: "Desempenho";
+    in-out property <string> desempenho-titulo: "";
     in-out property <[LinhaInfo]> desempenho-info: [];
     in-out property <[GraficoDesempenho]> desempenho-frequencias: [];
     in-out property <string> desempenho-estado: "";
 
     in-out property <[LinhaTemperatura]> temperaturas: [];
     in-out property <length> temperaturas-altura: 0px;
-    in-out property <string> temperatura-resumo: "Temperaturas do hardware";
-    in-out property <string> temperatura-detalhe: "Lendo sensores...";
+    in-out property <string> temperatura-resumo: "";
+    in-out property <string> temperatura-detalhe: "";
     in-out property <string> temperatura-aviso: "";
     in-out property <bool> temperatura-mostrar-instalar: false;
-    in-out property <string> temperatura-texto-instalar: "Instalar PawnIO";
+    in-out property <string> temperatura-texto-instalar: "";
 
     in-out property <[LinhaHistorico]> historico: [];
     in-out property <string> historico-resumo: "";
-    in-out property <string> historico-estado: "Lendo o histórico de aplicativos...";
+    in-out property <string> historico-estado: "";
 
     in-out property <[LinhaInicializacao]> inicializacao: [];
     in-out property <string> inicializacao-estado: "";
@@ -146,7 +149,7 @@ export global Dados {
     in-out property <int> usuarios-selecionado: -1;
 
     in-out property <[LinhaDetalhe]> detalhes: [];
-    in-out property <string> detalhe-titulo: "Detalhes do processo";
+    in-out property <string> detalhe-titulo: "";
     in-out property <[LinhaInfo]> detalhe-info: [];
     in-out property <int> detalhe-selecionado: 0;
     in-out property <string> detalhes-estado: "";
@@ -184,6 +187,7 @@ export global Dados {
     in-out property <length> menu-altura: 8px;
 
     in-out property <string> config-tema: "Sistema";
+    in-out property <string> config-idioma: "Sistema";
     in-out property <string> config-pagina-inicial: "Processos";
     in-out property <string> config-velocidade: "Normal";
     in-out property <bool> config-sempre-visivel: false;
@@ -194,7 +198,7 @@ export global Dados {
     in-out property <bool> config-perguntar-eficiencia: true;
     in-out property <bool> config-seguir-selecionado: false;
     in-out property <string> versao-instalada: "";
-    in-out property <string> atualizacao-status: "Toque em Verificar atualizações para procurar uma versão nova no GitHub.";
+    in-out property <string> atualizacao-status: "";
     in-out property <bool> atualizacao-disponivel: false;
     in-out property <bool> atualizacao-baixando: false;
     in-out property <[NotaAtualizacao]> notas-atualizacao: [];
@@ -212,6 +216,7 @@ export global Dados {
     callback usuario-clicado(int);
     callback servico-clicado(int);
     callback config-tema-mudou(string);
+    callback config-idioma-mudou(string);
     callback config-pagina-mudou(string);
     callback config-velocidade-mudou(string);
     callback config-opcao-mudou(string, bool);
@@ -227,4 +232,5 @@ export global Dados {
     callback caixa-clicada(int);
     callback instalar-pawnio();
     callback procurar-arquivo();
+    pure callback traduzir(string, string) -> string;
 }

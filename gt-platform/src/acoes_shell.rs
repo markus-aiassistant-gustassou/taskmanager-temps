@@ -1,8 +1,9 @@
 //! Aberturas pelo Shell do Windows: propriedades, pesquisa e nova tarefa.
 
 use std::ffi::c_void;
+use std::fmt;
 use std::path::{Path, PathBuf};
-
+use gt_core::idioma::{self, erros, Idioma};
 use gt_core::processo::ProcessoLeitura;
 
 use crate::hawk::winapi::{para_wide, ultimo_erro};
@@ -212,8 +213,7 @@ struct EstruturaAbrirArquivo {
 }
 
 /// Abre o seletor de arquivos do Windows e devolve o caminho escolhido.
-pub fn procurar_arquivo(titulo: &str) -> Option<String> {
-    let filtro_texto = "Todos os arquivos\0Programas (*.exe)\0*.exe\0";
+pub fn procurar_arquivo(titulo: &str, filtro_texto: &str) -> Option<String> {
     let mut filtro: Vec<u16> = filtro_texto.encode_utf16().collect();
     filtro.push(0);
     let titulo_wide = para_wide(titulo);
@@ -291,15 +291,55 @@ pub(crate) fn quotar_se_precisar(texto: &str) -> String {
     }
 }
 
+/// Falha ao executar uma nova tarefa pelo Shell.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ErroNovaTarefa {
+    /// Nome vazio.
+    Vazia,
+    /// Comando sem partes executaveis.
+    ComandoVazio,
+    /// O usuario cancelou a elevacao.
+    ElevacaoCancelada,
+    /// O Shell nao abriu o arquivo informado.
+    Abrir(String),
+}
+
+impl ErroNovaTarefa {
+    /// Texto para a interface no idioma pedido.
+    pub fn mensagem(&self, idioma: Idioma) -> String {
+        match self {
+            Self::Vazia => idioma::texto(idioma, erros::ERRO_NOVA_TAREFA_VAZIA).to_string(),
+            Self::ComandoVazio => {
+                idioma::texto(idioma, erros::ERRO_NOVA_TAREFA_COMANDO_VAZIO).to_string()
+            }
+            Self::ElevacaoCancelada => {
+                idioma::texto(idioma, erros::ERRO_NOVA_TAREFA_CANCELADA).to_string()
+            }
+            Self::Abrir(arquivo) => {
+                idioma::formatar(idioma, erros::ERRO_NOVA_TAREFA_ABRIR, &[arquivo])
+            }
+        }
+    }
+}
+
+impl fmt::Display for ErroNovaTarefa {
+    /// Escreve a mensagem em portugues para diagnosticos.
+    fn fmt(&self, saida: &mut fmt::Formatter<'_>) -> fmt::Result {
+        saida.write_str(&self.mensagem(Idioma::Portugues))
+    }
+}
+
+impl std::error::Error for ErroNovaTarefa {}
+
 /// Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido.
-pub fn executar_nova_tarefa(comando: &str, como_administrador: bool) -> Result<(), String> {
+pub fn executar_nova_tarefa(comando: &str, como_administrador: bool) -> Result<(), ErroNovaTarefa> {
     let comando = comando.trim();
     if comando.is_empty() {
-        return Err("Digite o nome de um programa, pasta ou documento.".to_string());
+        return Err(ErroNovaTarefa::Vazia);
     }
     let partes = processo_externo::dividir_comando(comando);
     if partes.is_empty() {
-        return Err("Comando vazio.".to_string());
+        return Err(ErroNovaTarefa::ComandoVazio);
     }
     let arquivo = partes[0].clone();
     let argumentos = partes[1..]
@@ -322,11 +362,9 @@ pub fn executar_nova_tarefa(comando: &str, como_administrador: bool) -> Result<(
     if executar_shell(verbo, &arquivo, parametros, Some(&pasta_texto)) {
         Ok(())
     } else if ultimo_erro() == 1223 {
-        Err("A elevação foi cancelada.".to_string())
+        Err(ErroNovaTarefa::ElevacaoCancelada)
     } else {
-        Err(format!(
-            "Não foi possível abrir '{arquivo}'. Verifique o nome e tente de novo."
-        ))
+        Err(ErroNovaTarefa::Abrir(arquivo))
     }
 }
 
@@ -342,21 +380,17 @@ mod test {
         assert_eq!(quotar_se_precisar("com espaco"), "\"com espaco\"");
         assert_eq!(quotar_se_precisar(""), "\"\"");
     }
-
     // Comando vazio e recusado sem tocar no Shell.
     #[test]
     fn nova_tarefa_vazia_recusa() {
         assert!(executar_nova_tarefa("   ", false).is_err());
     }
-
     use super::{abrir_programa_sistema, depurar};
-
     // Depurar o PID zero e recusado sem abrir programa algum.
     #[test]
     fn depurar_pid_zero_recusa() {
         assert!(!depurar(0));
     }
-
     // Programa do sistema vazio e recusado sem tocar no Shell.
     #[test]
     fn programa_sistema_vazio_recusa() {

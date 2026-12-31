@@ -13,6 +13,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Usuários**: todas as sessões interativas do Windows com uso por usuário, desconectar e fazer logoff com confirmação.
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
 - **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções.
+- **Idiomas**: interface em português (Brasil), inglês, espanhol e chinês simplificado, com troca imediata em Configurações, seção Idioma. Por padrão o app segue o idioma de exibição do Windows e usa inglês quando o idioma do sistema não é um dos quatro. O instalador também oferece os quatro idiomas.
 - **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
 - **Notas de atualização**: botão ao lado de Verificar atualizações que mostra o histórico de versões com as notas de cada release, das mais novas para as mais antigas.
 
@@ -23,6 +24,8 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar, e o arquivo `taskmanager-temps-licencas.zip` com os avisos e as licenças dos drivers de terceiros usados pelo executável.
 
 Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
+
+Nomes, descrições e outras informações fornecidas pelo Windows (processos, serviços, arquivos e hardware) aparecem no idioma do sistema operacional. O texto das notas de atualização continua vindo do GitHub no idioma em que foi publicado, normalmente português; os botões e títulos da janela de notas são traduzidos.
 
 ## Requisitos
 
@@ -65,7 +68,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.10.1 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.11.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

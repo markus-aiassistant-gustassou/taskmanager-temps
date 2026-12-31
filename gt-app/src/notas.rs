@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gt_core::atualizacao::{formatar_notas, InfoAtualizacao};
+use gt_core::idioma::{self, config, dialogo, erros};
 use gt_platform::diagnostico;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -35,7 +36,7 @@ fn falhar(dados: &Dados, mensagem: &str) {
 fn abrir(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     est.paginas.dialogo_pendente = None;
-    dados.set_dialogo_titulo(texto("Notas de atualização"));
+    dados.set_dialogo_titulo(texto(idioma::texto(est.idioma, config::CONFIG_NOTAS)));
     dados.set_dialogo_largura(640.0);
     dados.set_dialogo_tipo(texto("notas"));
     if est.paginas.notas_pendente {
@@ -50,19 +51,19 @@ fn abrir(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.notas_pendente = false;
         falhar(
             &dados,
-            "Não foi possível carregar as notas de atualização agora. Tente novamente em alguns instantes.",
+            idioma::texto(est.idioma, erros::ERRO_NOTAS_FALHA),
         );
     }
 }
 
 /// Converte as releases recebidas no modelo exibido pela janela.
-fn modelo_das_notas(releases: &[InfoAtualizacao]) -> ModelRc<NotaAtualizacao> {
+fn modelo_das_notas(releases: &[InfoAtualizacao], idioma: gt_core::idioma::Idioma) -> ModelRc<NotaAtualizacao> {
     let notas: Vec<NotaAtualizacao> = releases
         .iter()
         .map(|info| {
             let formatadas = formatar_notas(&info.notas);
             let conteudo = if formatadas.is_empty() {
-                "Sem notas de atualização.".to_string()
+                idioma::texto(idioma, dialogo::NOTAS_SEM_NOTAS).to_string()
             } else {
                 formatadas
             };
@@ -84,11 +85,12 @@ pub fn receber(ui: &MainWindow, est: &mut EstadoApp) {
             Ok(releases) => {
                 dados.set_notas_carregando(false);
                 dados.set_notas_erro(texto(""));
-                dados.set_notas_atualizacao(modelo_das_notas(&releases));
+                dados.set_notas_atualizacao(modelo_das_notas(&releases, est.idioma));
             }
             Err(erro) => {
-                diagnostico::registrar("Atualizacao.Notas", erro.mensagem());
-                falhar(&dados, erro.mensagem());
+                diagnostico::registrar("Atualizacao.Notas", &erro.to_string());
+                let mensagem = erro.mensagem(est.idioma);
+                falhar(&dados, &mensagem);
             }
         }
     }

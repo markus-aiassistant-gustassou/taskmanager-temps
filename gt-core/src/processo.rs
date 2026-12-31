@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::idioma::Idioma;
+
 /// Uma linha de processo com todos os valores medidos em um instante.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProcessoLeitura {
@@ -63,38 +65,38 @@ pub struct ProcessoLeitura {
 
 impl ProcessoLeitura {
     /// Percentual de CPU formatado para exibição.
-    pub fn cpu_texto(&self) -> String {
-        crate::formatacao::percentual_processo(self.cpu_percentual)
+    pub fn cpu_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::percentual_processo(self.cpu_percentual, idioma)
     }
 
     /// Memória formatada para a página Processos.
-    pub fn memoria_texto(&self) -> String {
-        crate::formatacao::memoria_mb(self.memoria_bytes)
+    pub fn memoria_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::memoria_mb(self.memoria_bytes, idioma)
     }
 
     /// Memória privada formatada para a página Detalhes.
-    pub fn memoria_privada_texto(&self) -> String {
-        crate::formatacao::memoria_detalhes(self.memoria_privada_bytes)
+    pub fn memoria_privada_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::memoria_detalhes(self.memoria_privada_bytes, idioma)
     }
 
     /// Disco formatado para exibição.
-    pub fn disco_texto(&self) -> String {
-        crate::formatacao::velocidade_mb_s(self.disco_bytes_por_segundo)
+    pub fn disco_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::velocidade_mb_s(self.disco_bytes_por_segundo, idioma)
     }
 
     /// Rede formatada para exibição.
-    pub fn rede_texto(&self) -> String {
-        crate::formatacao::velocidade_mbps(self.rede_bytes_por_segundo)
+    pub fn rede_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::velocidade_mbps(self.rede_bytes_por_segundo, idioma)
     }
 
     /// Memória de GPU formatada para exibição.
-    pub fn gpu_memoria_texto(&self) -> String {
-        crate::formatacao::memoria_mb(self.gpu_memoria_bytes)
+    pub fn gpu_memoria_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::memoria_mb(self.gpu_memoria_bytes, idioma)
     }
 
     /// Motor de GPU formatado para exibição.
-    pub fn gpu_motor_texto(&self) -> String {
-        crate::formatacao::percentual_processo(self.gpu_motor_percentual)
+    pub fn gpu_motor_texto(&self, idioma: Idioma) -> String {
+        crate::formatacao::percentual_processo(self.gpu_motor_percentual, idioma)
     }
 
     /// Copia todos os campos de outra leitura, preservando a identidade da linha.
@@ -203,7 +205,9 @@ mod test {
         let mut destino = ProcessoLeitura::default();
         destino.copiar_de(&origem);
         assert_eq!(destino.pid, 7);
-        assert_eq!(destino.cpu_texto(), "3,8%");
-        assert_eq!(destino.memoria_texto(), "153,4 MB");
+        assert_eq!(destino.cpu_texto(Idioma::Portugues), "3,8%");
+        assert_eq!(destino.memoria_texto(Idioma::Portugues), "153,4 MB");
+        assert_eq!(destino.cpu_texto(Idioma::Ingles), "3.8%");
+        assert_eq!(destino.memoria_texto(Idioma::Ingles), "153.4 MB");
     }
 }

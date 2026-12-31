@@ -19,14 +19,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `dec` | 7-9 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
-| `sondar` | 12-111 | none | Roda a sonda de desempenho e imprime as leituras. |
+| `dec` | 9-11 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
+| `sondar` | 14-113 | none | Roda a sonda de desempenho e imprime as leituras. |
 
 ### `historico.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `sondar` | 10-55 | none | Roda a sonda do historico e imprime os dez maiores por CPU. |
+| `sondar` | 11-56 | none | Roda a sonda do historico e imprime os dez maiores por CPU. |
 
 ### `main.rs`
 

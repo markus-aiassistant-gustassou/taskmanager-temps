@@ -2,6 +2,7 @@
 
 use std::time::Instant;
 
+use gt_core::idioma::{self, acoes, base};
 use gt_platform::{inicializacao, servicos, sessoes};
 
 use crate::dialogos;
@@ -18,13 +19,25 @@ pub(crate) fn servico_controlar(
     acao: String,
 ) {
     if acao == "parar" || acao == "reiniciar" {
-        let verbo = if acao == "parar" { "Parar" } else { "Reiniciar" };
+        let idioma = est.idioma;
+        let (chave, botao) = if acao == "parar" {
+            (
+                acoes::ACAO_CONFIRMAR_PARAR_SERVICO,
+                base::ACAO_PARAR,
+            )
+        } else {
+            (
+                acoes::ACAO_CONFIRMAR_REINICIAR_SERVICO,
+                base::ACAO_REINICIAR,
+            )
+        };
+        let mensagem = idioma::formatar(idioma, chave, &[&exibicao, &nome]);
         dialogos::abrir_confirmar(
             ui,
             est,
-            "Serviços",
-            &format!("{verbo} o serviço {exibicao} ({nome})?"),
-            verbo,
+            idioma::texto(idioma, base::PAGINA_SERVICOS),
+            &mensagem,
+            idioma::texto(idioma, botao),
             AcaoPendente::ServicoControlarConfirmado(nome, acao),
         );
         return;
@@ -33,13 +46,19 @@ pub(crate) fn servico_controlar(
 }
 
 /// Controla o servico sem perguntar e pede a lista de novo.
-pub(crate) fn servico_controlar_agora(ui: &MainWindow, est: &mut EstadoApp, nome: String, acao: String) {
+pub(crate) fn servico_controlar_agora(
+    ui: &MainWindow,
+    est: &mut EstadoApp,
+    nome: String,
+    acao: String,
+) {
     if !servicos::controlar_servico(&nome, &acao) {
+        let idioma = est.idioma;
         dialogos::abrir_aviso(
             ui,
             est,
-            "Serviços",
-            "Não foi possível controlar este serviço. Alguns serviços protegidos do Windows só aceitam a ação pelos Serviços.",
+            idioma::texto(idioma, base::PAGINA_SERVICOS),
+            idioma::texto(idioma, acoes::ACAO_SERVICO_ERRO_CONTROLAR),
         );
         return;
     }
@@ -47,39 +66,43 @@ pub(crate) fn servico_controlar_agora(ui: &MainWindow, est: &mut EstadoApp, nome
 }
 
 /// Desconecta ou faz logoff da sessao, confirmando antes como no C#.
-pub(crate) fn usuario_acao(ui: &MainWindow, est: &mut EstadoApp, indice: i32, desconectar: bool) {
+pub(crate) fn usuario_acao(
+    ui: &MainWindow,
+    est: &mut EstadoApp,
+    indice: i32,
+    desconectar: bool,
+) {
     let Some(sessao) = crate::modelos_selecao::usuario_at(est, indice) else {
         return;
     };
-    let titulo = "Usuários";
+    let idioma = est.idioma;
+    let titulo = idioma::texto(idioma, base::PAGINA_USUARIOS);
     let (mensagem, botao) = if desconectar {
         (
-            format!(
-                "Desconectar {}? Os programas abertos nessa sessão continuarão abertos em segundo plano.",
-                sessao.usuario
+            idioma::formatar(
+                idioma,
+                acoes::ACAO_CONFIRMAR_DESCONECTAR,
+                &[sessao.usuario.as_str()],
             ),
-            "Desconectar",
+            base::ACAO_DESCONECTAR,
         )
     } else {
-        let aviso_atual = if sessao.atual {
-            " Esta é a sua sessão atual: todos os programas abertos serão fechados e o próprio taskmanager-temps também será encerrado."
-        } else {
-            ""
-        };
-        (
-            format!(
-                "Fazer logoff de {}? Todos os programas abertos nessa sessão serão fechados sem salvar.{aviso_atual}",
-                sessao.usuario
-            ),
-            "Fazer logoff",
-        )
+        let mut mensagem = idioma::formatar(
+            idioma,
+            acoes::ACAO_CONFIRMAR_LOGOFF,
+            &[sessao.usuario.as_str()],
+        );
+        if sessao.atual {
+            mensagem.push_str(idioma::texto(idioma, acoes::ACAO_SESSAO_ATUAL_AVISO));
+        }
+        (mensagem, base::ACAO_LOGOFF)
     };
     dialogos::abrir_confirmar(
         ui,
         est,
         titulo,
         &mensagem,
-        botao,
+        idioma::texto(idioma, botao),
         AcaoPendente::UsuarioConfirmado(
             sessao.sessao_id.max(0) as u32,
             sessao.usuario.clone(),
@@ -89,19 +112,32 @@ pub(crate) fn usuario_acao(ui: &MainWindow, est: &mut EstadoApp, indice: i32, de
 }
 
 /// Desconecta ou faz logoff depois da confirmacao, com aviso de falha.
-pub(crate) fn usuario_confirmado(ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool) {
+pub(crate) fn usuario_confirmado(
+    ui: &MainWindow,
+    est: &mut EstadoApp,
+    sessao_id: u32,
+    usuario: String,
+    desconectar: bool,
+) {
     let ok = if desconectar {
         sessoes::desconectar(sessao_id, &usuario)
     } else {
         sessoes::fazer_logoff(sessao_id, &usuario)
     };
     if !ok {
-        let mensagem = if desconectar {
-            "Não foi possível desconectar essa sessão. Ela pode ter mudado de usuário ou o Windows negou o acesso."
+        let idioma = est.idioma;
+        let chave = if desconectar {
+            acoes::ACAO_DESCONECTAR_ERRO
         } else {
-            "Não foi possível fazer logoff dessa sessão. Ela pode ter mudado de usuário ou o Windows negou o acesso."
+            acoes::ACAO_LOGOFF_ERRO
         };
-        dialogos::abrir_aviso(ui, est, "Usuários", mensagem);
+        let mensagem = idioma::texto(idioma, chave);
+        dialogos::abrir_aviso(
+            ui,
+            est,
+            idioma::texto(idioma, base::PAGINA_USUARIOS),
+            mensagem,
+        );
         return;
     }
     est.paginas.ses_proxima = Instant::now();
@@ -113,11 +149,12 @@ pub(crate) fn inicializacao_alternar(ui: &MainWindow, est: &mut EstadoApp, indic
         return;
     };
     if !inicializacao::alternar_inicializacao(&item) {
+        let idioma = est.idioma;
         dialogos::abrir_aviso(
             ui,
             est,
-            "Aplicativos de inicialização",
-            "Não foi possível alterar a inicialização deste item.",
+            idioma::texto(idioma, base::PAGINA_INICIALIZACAO),
+            idioma::texto(idioma, acoes::ACAO_INICIALIZACAO_ERRO),
         );
         return;
     }

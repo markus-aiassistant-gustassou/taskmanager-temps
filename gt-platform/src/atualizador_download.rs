@@ -12,16 +12,12 @@ use crate::http::{self, ErroHttp};
 
 /// Erro de download quando a conexao ou a escrita falham.
 fn erro_download_conexao() -> ErroAtualizacao {
-    ErroAtualizacao::nova(
-        "Não foi possível baixar a atualização. Verifique sua conexão e tente novamente.",
-    )
+    ErroAtualizacao::BaixarConexao
 }
 
 /// Erro de download quando o GitHub responde fora de 2xx.
 fn erro_download_http(codigo: u16) -> ErroAtualizacao {
-    ErroAtualizacao::nova(format!(
-        "Não foi possível baixar a atualização (HTTP {codigo}). Tente novamente em alguns instantes."
-    ))
+    ErroAtualizacao::BaixarHttp(codigo)
 }
 
 /// Apaga o arquivo baixado quando a atualizacao falha.
@@ -87,9 +83,7 @@ pub fn baixar_instalador(
     progresso: Option<&dyn Fn(u32)>,
 ) -> Result<PathBuf, ErroAtualizacao> {
     let Some(instalador) = info.instalador.as_ref() else {
-        return Err(ErroAtualizacao::nova(
-            "A versão nova não trouxe o instalador esperado.",
-        ));
+        return Err(ErroAtualizacao::BaixarSemInstalador);
     };
     let destino = destino.map(Path::to_path_buf).unwrap_or_else(|| {
         std::env::temp_dir().join(format!("taskmanager-temps-setup-{}.exe", info.versao))
@@ -122,9 +116,7 @@ pub fn baixar_instalador(
             .unwrap_or(-1);
         if baixado != instalador.tamanho_bytes {
             apagar_se_existir(&destino);
-            return Err(ErroAtualizacao::nova(
-                "O arquivo baixado está incompleto. Nada foi instalado; tente baixar de novo.",
-            ));
+            return Err(ErroAtualizacao::BaixarIncompleto);
         }
     }
     let hash = sha256_arquivo(&destino).map_err(|_| {
@@ -133,9 +125,7 @@ pub fn baixar_instalador(
     })?;
     if !hash.eq_ignore_ascii_case(&instalador.sha256) {
         apagar_se_existir(&destino);
-        return Err(ErroAtualizacao::nova(
-            "O arquivo baixado não confere com o publicado no GitHub. Nada foi instalado.",
-        ));
+        return Err(ErroAtualizacao::BaixarHash);
     }
     Ok(destino)
 }

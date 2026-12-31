@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use gt_core::idioma::{self, base, erros, Idioma};
+
 use crate::acoes_shell;
 use crate::hawk::winapi::{Handle, para_wide};
 
@@ -66,18 +68,24 @@ pub enum ErroElevacao {
 }
 
 impl fmt::Display for ErroElevacao {
-    /// Escreve a explicacao para o usuario.
+    /// Escreve a explicacao em portugues para diagnosticos.
     fn fmt(&self, saida: &mut fmt::Formatter<'_>) -> fmt::Result {
+        saida.write_str(&self.mensagem(Idioma::Portugues))
+    }
+}
+
+impl ErroElevacao {
+    /// Texto para a interface no idioma pedido.
+    pub fn mensagem(&self, idioma: Idioma) -> String {
         match self {
             Self::Caminho(erro) => {
-                write!(saida, "Não foi possível descobrir o caminho do aplicativo: {erro}")
+                idioma::formatar(idioma, erros::ERRO_ELEVACAO_CAMINHO, &[erro])
             }
-            Self::Cancelada => {
-                write!(saida, "A elevação foi cancelada ou não foi permitida.")
-            }
-            Self::Recusada(codigo) => write!(
-                saida,
-                "O Windows não permitiu reabrir o aplicativo como administrador (erro {codigo})."
+            Self::Cancelada => idioma::texto(idioma, erros::ERRO_ELEVACAO_CANCELADA).to_string(),
+            Self::Recusada(codigo) => idioma::formatar(
+                idioma,
+                erros::ERRO_ELEVACAO_RECUSADA,
+                &[&codigo.to_string()],
             ),
         }
     }
@@ -166,11 +174,13 @@ pub fn reabrir_elevado() -> Result<(), ErroElevacao> {
 }
 
 /// Mostra uma caixa de mensagem nativa quando nao e possivel reabrir elevado.
-pub fn avisar_erro(erro: &ErroElevacao) {
-    let texto = format!(
-        "{erro}\n\nO Gerenciador de Tarefas precisa ser executado como administrador para ler os sensores."
+pub fn avisar_erro(erro: &ErroElevacao, idioma: Idioma) {
+    let texto = idioma::formatar(
+        idioma,
+        erros::ERRO_ELEVACAO_ADMIN,
+        &[&erro.mensagem(idioma)],
     );
-    let titulo = para_wide("Gerenciador de Tarefas");
+    let titulo = para_wide(idioma::texto(idioma, base::BASE_APP_MARCA));
     let mensagem = para_wide(&texto);
     // SAFETY: as duas cadeias vivem durante a chamada e sao terminadas em zero.
     unsafe {
@@ -186,11 +196,18 @@ pub fn avisar_erro(erro: &ErroElevacao) {
 #[cfg(test)]
 mod test {
     use super::ErroElevacao;
+    use gt_core::idioma::Idioma;
 
     // Erro de cancelamento explica que a elevacao nao foi concluida.
     #[test]
     fn cancelamento_tem_mensagem() {
         assert!(ErroElevacao::Cancelada.to_string().contains("cancelada"));
         assert!(ErroElevacao::Recusada(5).to_string().contains("erro 5"));
+        assert!(
+            ErroElevacao::Cancelada
+                .mensagem(Idioma::Ingles)
+                .contains("canceled")
+        );
+        assert!(ErroElevacao::Recusada(5).mensagem(Idioma::Chines).contains('5'));
     }
 }

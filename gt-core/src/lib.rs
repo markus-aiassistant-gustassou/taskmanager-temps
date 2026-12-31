@@ -1,8 +1,8 @@
 //! Tipos puros e calculos do Gerenciador de Tarefas com Temperaturas.
 //!
 //! Este crate nao conversa com o Windows. Ele guarda os dados que a
-//! plataforma produz e oferece formatacao em portugues, calculos de
-//! uso, historico circular e leitura das configuracoes do usuario.
+//! plataforma produz e oferece textos e formatacao nos idiomas suportados,
+//! calculos de uso, historico circular e leitura das configuracoes do usuario.
 
 pub mod arvore;
 pub mod atualizacao;
@@ -16,6 +16,7 @@ pub mod grafico;
 pub mod historico;
 pub mod historico_agregador;
 pub mod historico_aplicativos;
+pub mod idioma;
 pub mod paginas;
 pub mod politica;
 pub mod processo;

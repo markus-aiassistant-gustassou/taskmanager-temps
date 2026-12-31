@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gt_core::configuracao::Configuracao;
+use gt_core::idioma::Idioma;
 use gt_platform::bandeja::Bandeja;
 
 use crate::estado_paginas::EstadoPaginas;
@@ -12,6 +13,8 @@ use crate::estado_paginas::EstadoPaginas;
 pub struct EstadoApp {
     /// Configuracao carregada no inicio.
     pub config: Configuracao,
+    /// Idioma efetivo do aplicativo.
+    pub idioma: Idioma,
     /// Indice da pagina visivel.
     pub pagina: usize,
     /// Verdadeiro quando a janela esta oculta na bandeja.
@@ -52,10 +55,11 @@ pub fn indice_pagina(nome: &str) -> usize {
 }
 
 /// Cria o estado com a pagina inicial e a bandeja ja preparada.
-pub fn novo(config: Configuracao, bandeja: Option<Bandeja>) -> Estado {
+pub fn novo(config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma) -> Estado {
     let pagina = indice_pagina(&config.pagina_inicial);
     Rc::new(RefCell::new(EstadoApp {
         config,
+        idioma,
         pagina,
         oculto_bandeja: false,
         ativa: true,

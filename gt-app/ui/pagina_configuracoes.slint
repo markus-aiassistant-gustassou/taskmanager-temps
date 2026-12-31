@@ -77,45 +77,82 @@ export component PaginaConfiguracoes inherits Rectangle {
         width: parent.width - 40px;
         height: parent.height;
         content-width: self.width;
-        content-height: 872px + (Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px ? 42px : 0px);
+        content-height: 1056px + (Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px ? 42px : 0px);
 
         conteudo := Rectangle {
             width: rolagem.width;
             height: rolagem.content-height;
             background: transparent;
 
-            Text { x: 8px; y: 8px; text: "Aparência"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 8px; text: Dados.traduzir(Dados.idioma, "CONFIG_APARENCIA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             Rectangle {
                 x: 0;
                 y: 34px;
                 width: parent.width;
-                height: 76px;
+                height: 92px;
                 border-radius: 6px;
                 border-width: 1px;
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
-                Text { x: 16px; y: 10px; text: "Tema do aplicativo"; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 30px; text: "Selecionar o tema do aplicativo a ser exibido"; font-size: 12px; color: Tema.texto-secundario; }
+                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_APP"); font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
                 HorizontalLayout {
-                    x: 240px;
-                    y: 22px;
-                    width: parent.width - 256px;
-                    height: 32px;
+                    x: 16px;
+                    y: 50px;
+                    width: parent.width - 32px;
+                    height: 30px;
                     spacing: 8px;
-                    alignment: end;
-                    Chip { texto: "Usar a configuração do sistema"; selecionado: Dados.config-tema == "Sistema"; clicou => { Dados.config-tema-mudou("Sistema"); } }
-                    Chip { texto: "Claro"; selecionado: Dados.config-tema == "Claro"; clicou => { Dados.config-tema-mudou("Claro"); } }
-                    Chip { texto: "Escuro"; selecionado: Dados.config-tema == "Escuro"; clicou => { Dados.config-tema-mudou("Escuro"); } }
+                    alignment: start;
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_SISTEMA"); selecionado: Dados.config-tema == "Sistema"; clicou => { Dados.config-tema-mudou("Sistema"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_CLARO"); selecionado: Dados.config-tema == "Claro"; clicou => { Dados.config-tema-mudou("Claro"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_ESCURO"); selecionado: Dados.config-tema == "Escuro"; clicou => { Dados.config-tema-mudou("Escuro"); } }
                 }
             }
 
-            Text { x: 8px; y: 126px; text: "Geral"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 142px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             Rectangle {
                 x: 0;
-                y: 152px;
+                y: 168px;
+                width: parent.width;
+                height: 128px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_APP"); font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
+                HorizontalLayout {
+                    x: 16px;
+                    y: 50px;
+                    width: parent.width - 32px;
+                    height: 30px;
+                    spacing: 8px;
+                    alignment: start;
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_WINDOWS"); selecionado: Dados.config-idioma == "Sistema"; clicou => { Dados.config-idioma-mudou("Sistema"); } }
+                }
+                HorizontalLayout {
+                    x: 16px;
+                    y: 86px;
+                    width: parent.width - 32px;
+                    height: 30px;
+                    spacing: 8px;
+                    alignment: start;
+                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_PORTUGUES"); selecionado: Dados.config-idioma == "pt-BR"; clicou => { Dados.config-idioma-mudou("pt-BR"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_INGLES"); selecionado: Dados.config-idioma == "en"; clicou => { Dados.config-idioma-mudou("en"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_ESPANHOL"); selecionado: Dados.config-idioma == "es"; clicou => { Dados.config-idioma-mudou("es"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_CHINES"); selecionado: Dados.config-idioma == "zh-CN"; clicou => { Dados.config-idioma-mudou("zh-CN"); } }
+                }
+            }
+
+            Text { x: 8px; y: 312px; text: Dados.traduzir(Dados.idioma, "CONFIG_GERAL"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+
+            Rectangle {
+                x: 0;
+                y: 338px;
                 width: parent.width;
                 height: 92px;
                 border-radius: 6px;
@@ -123,8 +160,8 @@ export component PaginaConfiguracoes inherits Rectangle {
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
-                Text { x: 16px; y: 10px; text: "Página inicial padrão"; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: "Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas"; font-size: 12px; color: Tema.texto-secundario; }
+                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_INICIAL"); font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
                 HorizontalLayout {
                     x: 16px;
                     y: 52px;
@@ -132,16 +169,16 @@ export component PaginaConfiguracoes inherits Rectangle {
                     height: 32px;
                     spacing: 8px;
                     alignment: start;
-                    Chip { texto: "Processos"; selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
-                    Chip { texto: "Desempenho"; selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
-                    Chip { texto: "Temperaturas"; selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
-                    Chip { texto: "Detalhes"; selecionado: Dados.config-pagina-inicial == "Detalhes"; clicou => { Dados.config-pagina-mudou("Detalhes"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_PROCESSOS"); selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DESEMPENHO"); selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_TEMPERATURAS"); selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DETALHES"); selecionado: Dados.config-pagina-inicial == "Detalhes"; clicou => { Dados.config-pagina-mudou("Detalhes"); } }
                 }
             }
 
             Rectangle {
                 x: 0;
-                y: 252px;
+                y: 438px;
                 width: parent.width;
                 height: 92px;
                 border-radius: 6px;
@@ -149,8 +186,8 @@ export component PaginaConfiguracoes inherits Rectangle {
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
-                Text { x: 16px; y: 10px; text: "Velocidade de atualização em tempo real"; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: "Escolha com que frequência atualizar o relatório de uso de recursos do sistema"; font-size: 12px; color: Tema.texto-secundario; }
+                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE"); font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE_DESC"); font-size: 12px; color: Tema.texto-secundario; }
                 HorizontalLayout {
                     x: 16px;
                     y: 52px;
@@ -158,15 +195,15 @@ export component PaginaConfiguracoes inherits Rectangle {
                     height: 32px;
                     spacing: 8px;
                     alignment: start;
-                    Chip { texto: "Normal"; selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
-                    Chip { texto: "Rápida"; selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
-                    Chip { texto: "Lenta"; selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_NORMAL"); selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_RAPIDA"); selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
+                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_LENTA"); selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
                 }
             }
 
             Rectangle {
                 x: 0;
-                y: 352px;
+                y: 538px;
                 width: parent.width;
                 height: 138px;
                 border-radius: 6px;
@@ -174,17 +211,17 @@ export component PaginaConfiguracoes inherits Rectangle {
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
-                Text { x: 16px; y: 12px; text: "Gerenciamento de janelas"; font-size: 13px; color: Tema.texto-primario; }
-                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: "Sempre visível"; marcado: Dados.config-sempre-visivel; clicou => { Dados.config-opcao-mudou("SempreVisivel", !Dados.config-sempre-visivel); } }
-                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: "Minimizar em uso"; marcado: Dados.config-minimizar-em-uso; clicou => { Dados.config-opcao-mudou("MinimizarEmUso", !Dados.config-minimizar-em-uso); } }
-                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Ocultar ao minimizar"; marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
+                Text { x: 16px; y: 12px; text: Dados.traduzir(Dados.idioma, "CONFIG_JANELAS"); font-size: 13px; color: Tema.texto-primario; }
+                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_SEMPRE_VISIVEL"); marcado: Dados.config-sempre-visivel; clicou => { Dados.config-opcao-mudou("SempreVisivel", !Dados.config-sempre-visivel); } }
+                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_MINIMIZAR_EM_USO"); marcado: Dados.config-minimizar-em-uso; clicou => { Dados.config-opcao-mudou("MinimizarEmUso", !Dados.config-minimizar-em-uso); } }
+                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_OCULTAR_AO_MINIMIZAR"); marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
             }
 
-            Text { x: 8px; y: 506px; text: "Outras opções"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 692px; text: Dados.traduzir(Dados.idioma, "CONFIG_OUTRAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             Rectangle {
                 x: 0;
-                y: 532px;
+                y: 718px;
                 width: parent.width;
                 height: 152px;
                 border-radius: 6px;
@@ -192,18 +229,18 @@ export component PaginaConfiguracoes inherits Rectangle {
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
-                Caixa { x: 16px; y: 14px; width: parent.width - 32px; texto: "Mostrar nome completo da conta"; marcado: Dados.config-nome-completo; clicou => { Dados.config-opcao-mudou("MostrarNomeCompletoDaConta", !Dados.config-nome-completo); } }
-                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: "Mostrar histórico de todos os processos"; marcado: Dados.config-historico-todos; clicou => { Dados.config-opcao-mudou("MostrarHistoricoDeTodosOsProcessos", !Dados.config-historico-todos); } }
-                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: "Pergunte-me antes de aplicar o Modo de eficiência"; marcado: Dados.config-perguntar-eficiencia; clicou => { Dados.config-opcao-mudou("PerguntarAntesDoModoDeEficiencia", !Dados.config-perguntar-eficiencia); } }
-                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Seguir o processo selecionado quando a lista se reorganizar"; marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
+                Caixa { x: 16px; y: 14px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_NOME_COMPLETO"); marcado: Dados.config-nome-completo; clicou => { Dados.config-opcao-mudou("MostrarNomeCompletoDaConta", !Dados.config-nome-completo); } }
+                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_HISTORICO_TODOS"); marcado: Dados.config-historico-todos; clicou => { Dados.config-opcao-mudou("MostrarHistoricoDeTodosOsProcessos", !Dados.config-historico-todos); } }
+                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_PERGUNTAR_EFICIENCIA"); marcado: Dados.config-perguntar-eficiencia; clicou => { Dados.config-opcao-mudou("PerguntarAntesDoModoDeEficiencia", !Dados.config-perguntar-eficiencia); } }
+                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_SELECIONADO"); marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
             }
 
-            Text { x: 8px; y: 702px; text: "Atualizações"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 886px; text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACOES"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             cartao-atualizacoes := Rectangle {
                 property <bool> empilhar-baixar: Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px;
                 x: 0;
-                y: 728px;
+                y: 912px;
                 width: parent.width;
                 height: 132px + (self.empilhar-baixar ? 42px : 0px);
                 border-radius: 6px;
@@ -217,7 +254,7 @@ export component PaginaConfiguracoes inherits Rectangle {
                     x: 16px;
                     y: 88px;
                     width: 170px;
-                    texto: "Verificar atualizações";
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_VERIFICAR");
                     habilitado: !Dados.atualizacao-baixando;
                     clicou => { Dados.verificar-atualizacao(); }
                 }
@@ -225,8 +262,8 @@ export component PaginaConfiguracoes inherits Rectangle {
                     x: 196px;
                     y: 88px;
                     width: 180px;
-                    texto: "Notas de atualização";
-                    rotulo-acessivel: "Notas de atualização";
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_NOTAS");
+                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "CONFIG_NOTAS");
                     clicou => { Dados.abrir-notas-atualizacao(); }
                 }
                 if Dados.atualizacao-disponivel && !Dados.atualizacao-baixando: Rectangle {
@@ -237,8 +274,8 @@ export component PaginaConfiguracoes inherits Rectangle {
                     border-radius: 4px;
                     background: Tema.destaque;
                     accessible-role: button;
-                    accessible-label: "Baixar e instalar atualização";
-                    Text { text: "Baixar e instalar"; font-size: 13px; color: Tema.destaque-texto; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
+                    accessible-label: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR_ACESSIVEL");
+                    Text { text: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR"); font-size: 13px; color: Tema.destaque-texto; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
                     toque := TouchArea { clicked => { Dados.instalar-atualizacao(); } }
                 }
             }

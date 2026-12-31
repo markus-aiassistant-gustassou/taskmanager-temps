@@ -9,10 +9,13 @@ use gt_core::grafico::{
     caminho_serie, limite_escala_frequencia, maior_valor, serie_tem_linha, valor_atual,
     AmostraFrequencia, JANELA_GRAFICO_SEGUNDOS,
 };
+use gt_core::idioma::{self, base, telas};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
-use crate::modelos_desempenho::{arredondar, caminho_grafico, decimal, informacoes_cartao, texto};
+use crate::modelos_comum::texto;
+use crate::modelos_desempenho::{arredondar, caminho_grafico};
+use crate::modelos_desempenho_info::informacoes_cartao;
 use crate::{CartaoDesempenho, Dados, GraficoDesempenho, LinhaInfo, MainWindow};
 
 /// Texto e nivel de cor da temperatura de um cartao.
@@ -28,6 +31,7 @@ fn temperatura_do_cartao(valor: Option<f64>) -> (String, i32) {
 
 /// Grafico de frequencia da CPU em GHz.
 fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
+    let idioma = est.idioma;
     let serie = &est.paginas.hist_frequencia_cpu;
     let dados: Vec<AmostraFrequencia> = serie.iter().copied().collect();
     let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
@@ -42,9 +46,15 @@ fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
         1.0,
     );
     Some(GraficoDesempenho {
-        titulo: texto("Frequência da CPU"),
-        valor: texto(format!("{} GHz", decimal(atual, 2))),
-        maximo: texto(format!("{} GHz", decimal(maximo, 1))),
+        titulo: texto(idioma::texto(idioma, telas::DESEMPENHO_FREQ_CPU)),
+        valor: texto(format!(
+            "{} GHz",
+            formatacao::decimal(atual, 2, idioma)
+        )),
+        maximo: texto(format!(
+            "{} GHz",
+            formatacao::decimal(maximo, 1, idioma)
+        )),
         minimo: texto("0"),
         caminho: texto(caminho_serie(
             &dados,
@@ -58,6 +68,7 @@ fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
 
 /// Grafico de clock da GPU em MHz.
 fn grafico_gpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
+    let idioma = est.idioma;
     let serie = &est.paginas.hist_clock_gpu;
     let dados: Vec<AmostraFrequencia> = serie.iter().copied().collect();
     let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
@@ -72,7 +83,7 @@ fn grafico_gpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
         500.0,
     );
     Some(GraficoDesempenho {
-        titulo: texto("Clock da GPU"),
+        titulo: texto(idioma::texto(idioma, telas::DESEMPENHO_CLOCK_GPU)),
         valor: texto(format!("{} MHz", arredondar(atual))),
         maximo: texto(format!("{} MHz", arredondar(maximo))),
         minimo: texto("0"),
@@ -98,13 +109,17 @@ fn montar_graficos(est: &EstadoApp, id: usize) -> Vec<GraficoDesempenho> {
 /// Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido.
 pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
+    let idioma = est.idioma;
     let Some(d) = est.paginas.des_ultima.clone() else {
         dados.set_cartoes(ModelRc::new(VecModel::from(Vec::<CartaoDesempenho>::new())));
         dados.set_desempenho_info(ModelRc::new(VecModel::from(Vec::<LinhaInfo>::new())));
         dados.set_desempenho_frequencias(ModelRc::new(VecModel::from(
             Vec::<GraficoDesempenho>::new(),
         )));
-        dados.set_desempenho_estado(texto("Lendo o desempenho do computador..."));
+        dados.set_desempenho_estado(texto(idioma::texto(
+            idioma,
+            telas::ESTADO_DESEMPENHO_LENDO,
+        )));
         return;
     };
     let rede_maxima = est
@@ -129,12 +144,43 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         discos_leitura += disco.leitura_bytes_por_segundo;
         discos_escrita += disco.escrita_bytes_por_segundo;
     }
+    let cpu_vel = formatacao::decimal(d.cpu_velocidade_ghz, 2, idioma);
+    let cpu_qtd = d.processos.to_string();
+    let cpu_chave = if d.processos == 1 {
+        telas::DESEMPENHO_CARTAO_CPU_UM
+    } else {
+        telas::DESEMPENHO_CARTAO_CPU_VARIOS
+    };
+    let cpu_detalhe = idioma::formatar(idioma, cpu_chave, &[&cpu_vel, &cpu_qtd]);
+    let memoria_em_uso = formatacao::memoria_mb(d.memoria_em_uso_bytes, idioma);
+    let memoria_total = formatacao::memoria_mb(d.memoria_total_bytes, idioma);
+    let memoria_detalhe =
+        idioma::formatar(idioma, telas::DESEMPENHO_DE, &[&memoria_em_uso, &memoria_total]);
+    let disco_taxa = formatacao::decimal(
+        (discos_leitura + discos_escrita) / 1_048_576.0,
+        1,
+        idioma,
+    );
+    let disco_qtd = d.discos.len().to_string();
+    let disco_chave = if d.discos.len() == 1 {
+        telas::DESEMPENHO_CARTAO_DISCO_UM
+    } else {
+        telas::DESEMPENHO_CARTAO_DISCO_VARIOS
+    };
+    let disco_detalhe = idioma::formatar(idioma, disco_chave, &[&disco_taxa, &disco_qtd]);
+    let rede_qtd = d.redes.len().to_string();
+    let rede_chave = if d.redes.len() == 1 {
+        telas::DESEMPENHO_CARTAO_REDE_UM
+    } else {
+        telas::DESEMPENHO_CARTAO_REDE_VARIOS
+    };
+    let rede_detalhe = idioma::formatar(idioma, rede_chave, &[&rede_qtd]);
     let cartoes = vec![
         CartaoDesempenho {
             id: 0,
             titulo: texto("CPU"),
             valor: texto(formatacao::percentual_total(d.cpu_percentual)),
-            detalhe: texto(format!("{} GHz · {} processos", decimal(d.cpu_velocidade_ghz, 2), d.processos)),
+            detalhe: texto(cpu_detalhe),
             temperatura: texto(temp_cpu),
             temperatura_nivel: nivel_cpu,
             grafico: texto(caminho_grafico(&est.paginas.hist_cpu, 100.0)),
@@ -142,13 +188,9 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         },
         CartaoDesempenho {
             id: 1,
-            titulo: texto("Memória"),
+            titulo: texto(idioma::texto(idioma, base::COLUNA_MEMORIA)),
             valor: texto(formatacao::percentual_total(d.memoria_percentual)),
-            detalhe: texto(format!(
-                "{} de {}",
-                formatacao::memoria_mb(d.memoria_em_uso_bytes),
-                formatacao::memoria_mb(d.memoria_total_bytes)
-            )),
+            detalhe: texto(memoria_detalhe),
             temperatura: texto(""),
             temperatura_nivel: 0,
             grafico: texto(caminho_grafico(&est.paginas.hist_memoria, 100.0)),
@@ -156,13 +198,9 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         },
         CartaoDesempenho {
             id: 2,
-            titulo: texto("Disco"),
+            titulo: texto(idioma::texto(idioma, base::COLUNA_DISCO)),
             valor: texto(formatacao::percentual_total(d.disco_total_percentual)),
-            detalhe: texto(format!(
-                "{} MB/s · {} disco(s)",
-                decimal((discos_leitura + discos_escrita) / 1_048_576.0, 1),
-                d.discos.len()
-            )),
+            detalhe: texto(disco_detalhe),
             temperatura: texto(temp_disco),
             temperatura_nivel: nivel_disco,
             grafico: texto(caminho_grafico(&est.paginas.hist_disco, 100.0)),
@@ -170,9 +208,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         },
         CartaoDesempenho {
             id: 3,
-            titulo: texto("Rede"),
-            valor: texto(formatacao::velocidade_mbps(d.rede_total_bytes_por_segundo)),
-            detalhe: texto(format!("{} adaptador(es)", d.redes.len())),
+            titulo: texto(idioma::texto(idioma, base::COLUNA_REDE)),
+            valor: texto(formatacao::velocidade_mbps(
+                d.rede_total_bytes_por_segundo,
+                idioma,
+            )),
+            detalhe: texto(rede_detalhe),
             temperatura: texto(""),
             temperatura_nivel: 0,
             grafico: texto(caminho_grafico(&est.paginas.hist_rede, rede_maxima)),
@@ -182,16 +223,26 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             id: 4,
             titulo: texto("GPU"),
             valor: texto(formatacao::percentual_total(d.gpu_percentual)),
-            detalhe: texto(if d.gpu_nome.is_empty() { "—".to_string() } else { d.gpu_nome.clone() }),
+            detalhe: texto(if d.gpu_nome.is_empty() {
+                "—".to_string()
+            } else {
+                d.gpu_nome.clone()
+            }),
             temperatura: texto(temp_gpu),
             temperatura_nivel: nivel_gpu,
             grafico: texto(caminho_grafico(&est.paginas.hist_gpu, 100.0)),
             selecionado: escolhido == 4,
         },
     ];
-    let titulos = ["CPU", "Memória", "Disco", "Rede", "GPU"];
+    let titulo = match escolhido {
+        0 => "CPU".to_string(),
+        1 => idioma::texto(idioma, base::COLUNA_MEMORIA).to_string(),
+        2 => idioma::texto(idioma, base::COLUNA_DISCO).to_string(),
+        3 => idioma::texto(idioma, base::COLUNA_REDE).to_string(),
+        _ => "GPU".to_string(),
+    };
     dados.set_cartoes(ModelRc::new(VecModel::from(cartoes)));
-    dados.set_desempenho_titulo(texto(titulos[escolhido]));
+    dados.set_desempenho_titulo(texto(titulo));
     dados.set_desempenho_info(ModelRc::new(VecModel::from(informacoes_cartao(est, escolhido))));
     dados.set_desempenho_frequencias(ModelRc::new(VecModel::from(montar_graficos(est, escolhido))));
     dados.set_desempenho_estado(texto(""));
