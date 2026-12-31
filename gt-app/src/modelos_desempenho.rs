@@ -3,22 +3,25 @@
 use std::collections::VecDeque;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use gt_core::desempenho::{temperatura_cpu_exibida, temperatura_gpu_exibida};
 use gt_core::formatacao;
+use gt_core::grafico::{
+    AmostraFrequencia, clock_gpu_para_grafico, frequencia_cpu_para_grafico,
+    JANELA_GRAFICO_SEGUNDOS,
+};
 use gt_core::sensores::{InfoSistema, SensoresLeitura};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::SharedString;
 
 use crate::estado::EstadoApp;
-use crate::{
-    CartaoDesempenho, Dados, LinhaInfo, MainWindow,
-};
+use crate::LinhaInfo;
 
 /// Converte um texto comum em texto compartilhado da interface.
-fn texto(valor: impl Into<String>) -> SharedString {
+pub(crate) fn texto(valor: impl Into<String>) -> SharedString {
     SharedString::from(valor.into())
 }
 
 /// Formata um número com casas decimais e vírgula em pt-BR.
-fn decimal(valor: f64, casas: usize) -> String {
+pub(crate) fn decimal(valor: f64, casas: usize) -> String {
     format!("{:.*}", casas, valor).replace('.', ",")
 }
 
@@ -31,7 +34,7 @@ fn linha(rotulo: &str, valor: impl Into<String>) -> LinhaInfo {
 }
 
 /// Formata um número sem casas decimais, arredondando para inteiro.
-fn arredondar(valor: f64) -> String {
+pub(crate) fn arredondar(valor: f64) -> String {
     format!("{}", valor.round() as i64)
 }
 
@@ -47,6 +50,12 @@ pub fn registrar_amostra(est: &mut EstadoApp) {
         ),
         None => return,
     };
+    let frequencia_cpu = frequencia_cpu_para_grafico(
+        est.paginas.sen_ultima.as_ref(),
+        est.paginas.des_ultima.as_ref(),
+    );
+    let clock_gpu = clock_gpu_para_grafico(est.paginas.sen_ultima.as_ref());
+    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
     for (serie, valor) in [
         (&mut est.paginas.hist_cpu, cpu),
         (&mut est.paginas.hist_memoria, memoria),
@@ -59,10 +68,26 @@ pub fn registrar_amostra(est: &mut EstadoApp) {
             serie.pop_front();
         }
     }
+    for (serie, valor) in [
+        (&mut est.paginas.hist_frequencia_cpu, frequencia_cpu),
+        (&mut est.paginas.hist_clock_gpu, clock_gpu),
+    ] {
+        serie.push_back(AmostraFrequencia {
+            instante: agora,
+            valor,
+        });
+        let inicio = agora - JANELA_GRAFICO_SEGUNDOS;
+        while serie
+            .front()
+            .is_some_and(|amostra| amostra.instante < inicio)
+        {
+            serie.pop_front();
+        }
+    }
 }
 
 /// Monta comandos de um grafico de linha de 60 pontos.
-fn caminho_grafico(serie: &VecDeque<f64>, maximo: f64) -> String {
+pub(crate) fn caminho_grafico(serie: &VecDeque<f64>, maximo: f64) -> String {
     if serie.is_empty() {
         return String::new();
     }
@@ -108,7 +133,7 @@ fn tempo_atividade(inicio_unix: i64) -> String {
 }
 
 /// Monta as linhas do painel lateral do cartão escolhido.
-fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
+pub(crate) fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
     let Some(d) = est.paginas.des_ultima.as_ref() else {
         return Vec::new();
     };
@@ -125,12 +150,8 @@ fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
             if let Some(info) = info {
                 linhas.push(linha("Tempo de atividade", tempo_atividade(info.inicio_sistema_unix)));
             }
-            let temperatura = sensores
-                .filter(|s| s.cpu_tem_temperatura)
-                .map(|s| s.temperatura_cpu)
-                .or(if d.cpu_tem_temperatura { Some(d.cpu_temperatura) } else { None });
-            match temperatura {
-                Some(valor) => linhas.push(linha("Temperatura", format!("{} °C", arredondar(valor)))),
+            match temperatura_cpu_exibida(sensores, Some(d)) {
+                Some(valor) => linhas.push(linha("Temperatura", formatacao::temperatura_c(valor))),
                 None => linhas.push(linha("Temperatura", "—")),
             }
             if let Some(s) = sensores {
@@ -198,7 +219,7 @@ fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
                 linhas.push(linha("Escrita", formatacao::velocidade_mb_s(disco.escrita_bytes_por_segundo)));
                 linhas.push(linha("Tempo de resposta", format!("{} ms", decimal(disco.tempo_resposta_ms, 2))));
                 if disco.tem_temperatura {
-                    linhas.push(linha("Temperatura", format!("{} °C", arredondar(disco.temperatura_c))));
+                    linhas.push(linha("Temperatura", formatacao::temperatura_c(disco.temperatura_c)));
                 }
             }
         }
@@ -235,12 +256,8 @@ fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
                 linhas.push(linha("Memória dedicada", dedicada));
             }
             linhas.push(linha("Memória compartilhada", formatacao::memoria_mb(d.gpu_compartilhada_bytes)));
-            let temperatura = sensores
-                .filter(|s| s.gpu_tem_temperatura)
-                .map(|s| s.temperatura_gpu)
-                .or(if d.gpu_tem_temperatura { Some(d.gpu_temperatura) } else { None });
-            match temperatura {
-                Some(valor) => linhas.push(linha("Temperatura", format!("{} °C", arredondar(valor)))),
+            match temperatura_gpu_exibida(sensores, Some(d)) {
+                Some(valor) => linhas.push(linha("Temperatura", formatacao::temperatura_c(valor))),
                 None => linhas.push(linha("Temperatura", "—")),
             }
             if let Some(s) = sensores {
@@ -262,85 +279,3 @@ fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
     }
     linhas
 }
-
-/// Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido.
-pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
-    let dados = ui.global::<Dados>();
-    let Some(d) = est.paginas.des_ultima.clone() else {
-        dados.set_cartoes(ModelRc::new(VecModel::from(Vec::<CartaoDesempenho>::new())));
-        dados.set_desempenho_info(ModelRc::new(VecModel::from(Vec::<LinhaInfo>::new())));
-        dados.set_desempenho_estado(texto("Lendo o desempenho do computador..."));
-        return;
-    };
-    let rede_maxima = est
-        .paginas
-        .hist_rede
-        .iter()
-        .cloned()
-        .fold(0.0f64, f64::max)
-        .max(1.0)
-        * 1.1;
-    let escolhido = if est.paginas.cartao > 4 { 0 } else { est.paginas.cartao };
-    let mut discos_leitura = 0.0;
-    let mut discos_escrita = 0.0;
-    for disco in &d.discos {
-        discos_leitura += disco.leitura_bytes_por_segundo;
-        discos_escrita += disco.escrita_bytes_por_segundo;
-    }
-    let cartoes = vec![
-        CartaoDesempenho {
-            id: 0,
-            titulo: texto("CPU"),
-            valor: texto(formatacao::percentual_total(d.cpu_percentual)),
-            detalhe: texto(format!("{} GHz · {} processos", decimal(d.cpu_velocidade_ghz, 2), d.processos)),
-            grafico: texto(caminho_grafico(&est.paginas.hist_cpu, 100.0)),
-            selecionado: escolhido == 0,
-        },
-        CartaoDesempenho {
-            id: 1,
-            titulo: texto("Memória"),
-            valor: texto(formatacao::percentual_total(d.memoria_percentual)),
-            detalhe: texto(format!(
-                "{} de {}",
-                formatacao::memoria_mb(d.memoria_em_uso_bytes),
-                formatacao::memoria_mb(d.memoria_total_bytes)
-            )),
-            grafico: texto(caminho_grafico(&est.paginas.hist_memoria, 100.0)),
-            selecionado: escolhido == 1,
-        },
-        CartaoDesempenho {
-            id: 2,
-            titulo: texto("Disco"),
-            valor: texto(formatacao::percentual_total(d.disco_total_percentual)),
-            detalhe: texto(format!(
-                "{} MB/s · {} disco(s)",
-                decimal((discos_leitura + discos_escrita) / 1_048_576.0, 1),
-                d.discos.len()
-            )),
-            grafico: texto(caminho_grafico(&est.paginas.hist_disco, 100.0)),
-            selecionado: escolhido == 2,
-        },
-        CartaoDesempenho {
-            id: 3,
-            titulo: texto("Rede"),
-            valor: texto(formatacao::velocidade_mbps(d.rede_total_bytes_por_segundo)),
-            detalhe: texto(format!("{} adaptador(es)", d.redes.len())),
-            grafico: texto(caminho_grafico(&est.paginas.hist_rede, rede_maxima)),
-            selecionado: escolhido == 3,
-        },
-        CartaoDesempenho {
-            id: 4,
-            titulo: texto("GPU"),
-            valor: texto(formatacao::percentual_total(d.gpu_percentual)),
-            detalhe: texto(if d.gpu_nome.is_empty() { "—".to_string() } else { d.gpu_nome.clone() }),
-            grafico: texto(caminho_grafico(&est.paginas.hist_gpu, 100.0)),
-            selecionado: escolhido == 4,
-        },
-    ];
-    let titulos = ["CPU", "Memória", "Disco", "Rede", "GPU"];
-    dados.set_cartoes(ModelRc::new(VecModel::from(cartoes)));
-    dados.set_desempenho_titulo(texto(titulos[escolhido]));
-    dados.set_desempenho_info(ModelRc::new(VecModel::from(informacoes_cartao(est, escolhido))));
-    dados.set_desempenho_estado(texto(""));
-}
-

@@ -175,3 +175,18 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   63,9 MB registrados na base antiga minimizada.
 - A política de coleta continua sem trabalho novo por segundo com a
   janela oculta ou minimizada.
+
+## Versão 0.9.1 (temperaturas e frequência)
+
+- A página Desempenho voltou a mostrar a temperatura da CPU e da GPU nos
+  cartões laterais e usa a mesma regra no painel do cartão escolhido.
+- A temperatura dos discos entra no cache de discos do amostrador de
+  desempenho, reconstruído a cada 60 segundos ou quando a lista de discos
+  muda. Não há leitura nova por segundo.
+- O painel do cartão escolhido mostra gráficos de 60 segundos reais da
+  frequência da CPU, em GHz, e do clock da GPU, em MHz, com escala e
+  valor atual. As amostras entram pela direita conforme o horário de
+  cada leitura; pausas e lacunas maiores que o intervalo quebram o
+  traço e não viram zero.
+- Nenhuma mudança na política de coleta: na página Desempenho o
+  amostrador de sensores continua lendo apenas CPU e GPU.

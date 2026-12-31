@@ -20,7 +20,7 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `dec` | 7-9 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
-| `sondar` | 12-109 | none | Roda a sonda de desempenho e imprime as leituras. |
+| `sondar` | 12-111 | none | Roda a sonda de desempenho e imprime as leituras. |
 
 ### `historico.rs`
 

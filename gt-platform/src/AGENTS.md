@@ -187,22 +187,27 @@
 | `dividir_multi_string` | 355-369 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
 | `test.tenta_pid_da_instancia` | 377-385 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
 
+### `desempenho_discos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `DesempenhoSampler.ler_discos` | 23-126 | `&mut self` | Discos fisicos com taxas, atividade, letras, tipo e temperatura. |
+| `indice_da_instancia` | 130-137 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
+
 ### `desempenho_sampler.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `DesempenhoSampler.new` | 41-53 | none | Amostrador novo, sem contadores registrados. |
-| `DesempenhoSampler.amostrar` | 56-90 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
-| `DesempenhoSampler.ler_cpu_total` | 93-101 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
-| `DesempenhoSampler.ler_memoria` | 104-126 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
-| `DesempenhoSampler.ler_velocidade_cpu` | 129-137 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
-| `DesempenhoSampler.ler_gpu` | 140-225 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
-| `DesempenhoSampler.ler_discos` | 228-323 | `&mut self` | Discos fisicos com taxas, atividade, letras e tipo real. |
-| `DesempenhoSampler.ler_redes` | 326-345 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
-| `DesempenhoSampler.default` | 350-352 | none | Amostrador novo, como `new`. |
-| `indice_da_instancia` | 356-363 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
-| `caminho_nvidia_smi` | 366-382 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
-| `executar_nvidia_smi` | 385-388 | `argumentos: &str` | Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida. |
+| `DesempenhoSampler.new` | 29-41 | none | Amostrador novo, sem contadores registrados. |
+| `DesempenhoSampler.amostrar` | 44-78 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
+| `DesempenhoSampler.ler_cpu_total` | 81-89 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
+| `DesempenhoSampler.ler_memoria` | 92-114 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
+| `DesempenhoSampler.ler_velocidade_cpu` | 117-125 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
+| `DesempenhoSampler.ler_gpu` | 128-213 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
+| `DesempenhoSampler.ler_redes` | 216-235 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
+| `DesempenhoSampler.default` | 240-242 | none | Amostrador novo, como `new`. |
+| `caminho_nvidia_smi` | 246-262 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
+| `executar_nvidia_smi` | 265-268 | `argumentos: &str` | Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida. |
 
 ### `diagnostico.rs`
 

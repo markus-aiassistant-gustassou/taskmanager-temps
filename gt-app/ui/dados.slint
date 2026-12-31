@@ -76,8 +76,18 @@ export struct CartaoDesempenho {
     titulo: string,
     valor: string,
     detalhe: string,
+    temperatura: string,
+    temperatura-nivel: int,
     grafico: string,
     selecionado: bool,
+}
+
+export struct GraficoDesempenho {
+    titulo: string,
+    valor: string,
+    maximo: string,
+    minimo: string,
+    caminho: string,
 }
 
 export struct LinhaMenu {
@@ -106,6 +116,7 @@ export global Dados {
     in-out property <[CartaoDesempenho]> cartoes: [];
     in-out property <string> desempenho-titulo: "Desempenho";
     in-out property <[LinhaInfo]> desempenho-info: [];
+    in-out property <[GraficoDesempenho]> desempenho-frequencias: [];
     in-out property <string> desempenho-estado: "";
 
     in-out property <[LinhaTemperatura]> temperaturas: [];

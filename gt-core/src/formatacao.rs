@@ -131,6 +131,11 @@ pub fn cache_kb(kb: f64) -> String {
     }
 }
 
+/// Formata uma temperatura em Celsius arredondada para inteiro.
+pub fn temperatura_c(valor: f64) -> String {
+    format!("{} °C", arredondar_meio_par(valor))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -208,5 +213,13 @@ mod test {
         assert_eq!(cache_kb(384.0), "384 KB");
         assert_eq!(cache_kb(1536.0), "1,5 MB");
         assert_eq!(cache_kb(12288.0), "12,0 MB");
+    }
+
+    // Temperatura em Celsius sai arredondada para inteiro com meio para par.
+    #[test]
+    fn temperatura_formata() {
+        assert_eq!(temperatura_c(56.4), "56 °C");
+        assert_eq!(temperatura_c(56.5), "56 °C");
+        assert_eq!(temperatura_c(57.5), "58 °C");
     }
 }

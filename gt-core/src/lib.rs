@@ -12,6 +12,7 @@ pub mod diff;
 pub mod desempenho;
 pub mod filtros;
 pub mod formatacao;
+pub mod grafico;
 pub mod historico;
 pub mod historico_agregador;
 pub mod historico_aplicativos;

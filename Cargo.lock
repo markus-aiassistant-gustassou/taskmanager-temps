@@ -1620,10 +1620,11 @@ dependencies = [
 
 [[package]]
 name = "gt-app"
-version = "2.0.0"
+version = "0.9.1"
 dependencies = [
  "gt-core",
  "gt-platform",
+ "raw-window-handle",
  "slint",
  "slint-build",
 ]
@@ -4148,6 +4149,7 @@ dependencies = [
  "i-slint-renderer-software",
  "once_cell",
  "pin-weak",
+ "raw-window-handle",
  "slint-macros",
  "vtable",
 ]

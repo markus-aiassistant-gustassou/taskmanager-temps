@@ -32,14 +32,25 @@ export component PaginaDesempenho inherits Rectangle {
 
                     Text { x: 12px; y: 8px; text: cartao.titulo; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: 12px; y: 28px; text: cartao.valor; font-size: 22px; color: Tema.texto-primario; }
-                    Text { x: 12px; y: 58px; width: parent.width - 24px; height: 30px; text: cartao.detalhe; overflow: elide; font-size: 11px; color: Tema.texto-secundario; }
+                    Text { x: 12px; y: 58px; width: parent.width - 24px; height: 17px; text: cartao.detalhe; overflow: elide; font-size: 11px; color: Tema.texto-secundario; }
+                    Text {
+                        x: 12px;
+                        y: 75px;
+                        width: parent.width - 24px;
+                        height: 17px;
+                        text: cartao.temperatura;
+                        overflow: elide;
+                        font-size: 12px;
+                        color: cartao.temperatura-nivel >= 2 ? Tema.temperatura-alta : (cartao.temperatura-nivel == 1 ? Tema.temperatura-media : Tema.temperatura-baixa);
+                    }
                     Path {
                         x: parent.width - 82px;
-                        y: 34px;
+                        y: 28px;
                         width: 70px;
-                        height: 36px;
+                        height: 28px;
                         viewbox-width: 60;
                         viewbox-height: 100;
+                        fit: ImageFit.fill;
                         commands: cartao.grafico;
                         stroke: Tema.destaque;
                         stroke-width: 2px;
@@ -66,18 +77,65 @@ export component PaginaDesempenho inherits Rectangle {
 
         Text { x: 16px; y: 12px; text: Dados.desempenho-titulo; font-size: 24px; font-weight: 300; color: Tema.texto-primario; }
 
+        if Dados.desempenho-frequencias.length > 0: Rectangle {
+            x: 16px;
+            y: 48px;
+            width: parent.width - 32px;
+            height: Dados.desempenho-frequencias.length * 116px;
+            background: transparent;
+
+            for grafico[index] in Dados.desempenho-frequencias : Rectangle {
+                y: index * 116px;
+                width: parent.width;
+                height: 108px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Tema.linha-grade;
+                background: Tema.grafico-fundo;
+
+                Text { x: 10px; y: 6px; text: grafico.titulo; font-size: 11px; color: Tema.texto-secundario; }
+                Text { x: parent.width - 148px; y: 4px; width: 138px; height: 18px; horizontal-alignment: right; text: grafico.valor; font-size: 14px; color: Tema.texto-primario; }
+
+                Rectangle {
+                    x: 10px;
+                    y: 28px;
+                    width: parent.width - 20px;
+                    height: 64px;
+                    background: transparent;
+
+                    Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: Tema.linha-grade; }
+                    Rectangle { x: 0; y: parent.height / 2; width: parent.width; height: 1px; background: Tema.linha-grade; }
+                    Rectangle { x: 0; y: parent.height - 1px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+                    Path {
+                        width: parent.width;
+                        height: parent.height;
+                        viewbox-width: 60;
+                        viewbox-height: 100;
+                        fit: ImageFit.fill;
+                        commands: grafico.caminho;
+                        stroke: Tema.destaque;
+                        stroke-width: 2px;
+                        fill: transparent;
+                    }
+                }
+
+                Text { x: 10px; y: 93px; text: grafico.maximo; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: parent.width - 60px; y: 93px; width: 50px; horizontal-alignment: right; text: grafico.minimo; font-size: 10px; color: Tema.texto-secundario; }
+            }
+        }
+
         if Dados.desempenho-info.length == 0: Text {
             x: 16px;
-            y: 52px;
+            y: 52px + Dados.desempenho-frequencias.length * 116px;
             text: Dados.desempenho-estado;
             font-size: 13px;
             color: Tema.texto-secundario;
         }
 
         rolagemInfo := Flickable {
-            y: 52px;
+            y: 52px + Dados.desempenho-frequencias.length * 116px;
             width: parent.width;
-            height: parent.height - 52px;
+            height: parent.height - self.y;
             content-width: self.width;
             content-height: Dados.desempenho-info.length * 24px;
 

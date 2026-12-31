@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
 use gt_core::desempenho::DesempenhoLeitura;
+use gt_core::grafico::AmostraFrequencia;
 use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
 use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
 use gt_core::processo::{ProcessoLeitura, TotaisSistema};
@@ -137,6 +138,9 @@ pub struct EstadoPaginas {
     pub hist_disco: VecDeque<f64>,
     pub hist_rede: VecDeque<f64>,
     pub hist_gpu: VecDeque<f64>,
+    pub hist_frequencia_cpu: VecDeque<AmostraFrequencia>,
+    pub hist_clock_gpu: VecDeque<AmostraFrequencia>,
+    pub origem_graficos: Instant,
     pub cartao: usize,
     /// Sensores unificados.
     pub sen_worker: Trabalhador<PedidoSensores, SensoresLeitura>,
@@ -268,6 +272,9 @@ impl EstadoPaginas {
             hist_disco: VecDeque::new(),
             hist_rede: VecDeque::new(),
             hist_gpu: VecDeque::new(),
+            hist_frequencia_cpu: VecDeque::new(),
+            hist_clock_gpu: VecDeque::new(),
+            origem_graficos: agora,
             cartao: 0,
             sen_worker,
             sen_pendente: false,

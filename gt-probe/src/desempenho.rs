@@ -75,7 +75,7 @@ pub fn sondar() {
         );
         for disco in &d.discos {
             println!(
-                "  DISCO {} | {} | {} | cap={} GB | ativ={}% | L={} KB/s E={} KB/s | resp={} ms | sistema={}",
+                "  DISCO {} | {} | {} | cap={} GB | ativ={}% | L={} KB/s E={} KB/s | resp={} ms | temp={} ({}) | sistema={}",
                 disco.modelo,
                 disco.letra,
                 disco.tipo,
@@ -84,6 +84,8 @@ pub fn sondar() {
                 format!("{:.0}", disco.leitura_bytes_por_segundo / 1024.0).replace('.', ","),
                 format!("{:.0}", disco.escrita_bytes_por_segundo / 1024.0).replace('.', ","),
                 format!("{:.2}", disco.tempo_resposta_ms).replace('.', ","),
+                format!("{:.0}", disco.temperatura_c).replace('.', ","),
+                disco.tem_temperatura,
                 disco.disco_do_sistema
             );
         }

@@ -10,7 +10,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
 use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, RespostaAtualizacao};
-use crate::modelos_desempenho;
+use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::paginas::{aplicar_config_dados, texto};
 use crate::{Dados, MainWindow};
@@ -204,7 +204,7 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         };
         let mut est = estado_cb.borrow_mut();
         est.paginas.cartao = id.clamp(0, 4) as usize;
-        modelos_desempenho::definir_desempenho(&ui, &mut est);
+        modelos_desempenho_cartoes::definir_desempenho(&ui, &mut est);
     });
 
     let ui_fraca = ui.as_weak();

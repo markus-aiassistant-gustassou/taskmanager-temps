@@ -11,6 +11,7 @@ mod estado;
 mod estado_paginas;
 mod menus;
 mod modelos_desempenho;
+mod modelos_desempenho_cartoes;
 mod modelos_listas;
 mod modelos_selecao;
 mod modelos_temperaturas;

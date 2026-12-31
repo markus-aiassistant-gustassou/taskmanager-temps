@@ -23,6 +23,9 @@ struct Paleta {
     grafico_fundo: u32,
     linha_grade: u32,
     calor_alto: u32,
+    temperatura_baixa: u32,
+    temperatura_media: u32,
+    temperatura_alta: u32,
     desabilitado: u32,
     cartao_borda: u32,
     controle_fundo: u32,
@@ -53,6 +56,9 @@ const CLARO: Paleta = Paleta {
     grafico_fundo: 0xFFFFFF,
     linha_grade: 0xEDEDED,
     calor_alto: 0x5FB3EE,
+    temperatura_baixa: 0x1F4E79,
+    temperatura_media: 0x8A4B00,
+    temperatura_alta: 0xB3261E,
     desabilitado: 0x9A9A9A,
     cartao_borda: 0xDEDEDE,
     controle_fundo: 0xFFFFFF,
@@ -83,6 +89,9 @@ const ESCURO: Paleta = Paleta {
     grafico_fundo: 0x111111,
     linha_grade: 0x2A2A2A,
     calor_alto: 0x0B5CAD,
+    temperatura_baixa: 0xC8E1FF,
+    temperatura_media: 0xF0AA3C,
+    temperatura_alta: 0xE8645A,
     desabilitado: 0x6E6E6E,
     cartao_borda: 0x3A3A3A,
     controle_fundo: 0x2B2B2B,
@@ -116,6 +125,9 @@ fn alto_contraste() -> Paleta {
         grafico_fundo: sistema.janela,
         linha_grade: sistema.moldura,
         calor_alto: sistema.destaque,
+        temperatura_baixa: sistema.texto,
+        temperatura_media: sistema.texto,
+        temperatura_alta: sistema.texto,
         desabilitado: sistema.texto_cinza,
         cartao_borda: sistema.moldura,
         controle_fundo: sistema.janela,
@@ -165,6 +177,9 @@ pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
     tema.set_grafico_fundo(cor(paleta.grafico_fundo));
     tema.set_linha_grade(cor(paleta.linha_grade));
     tema.set_calor_alto(cor(paleta.calor_alto));
+    tema.set_temperatura_baixa(cor(paleta.temperatura_baixa));
+    tema.set_temperatura_media(cor(paleta.temperatura_media));
+    tema.set_temperatura_alta(cor(paleta.temperatura_alta));
     tema.set_desabilitado(cor(paleta.desabilitado));
     tema.set_cartao_borda(cor(paleta.cartao_borda));
     tema.set_controle_fundo(cor(paleta.controle_fundo));
@@ -186,5 +201,48 @@ pub fn escuro_pela_configuracao(tema: &str) -> bool {
         "Escuro" => true,
         "Claro" => false,
         _ => gt_platform::janela::tema_do_sistema_escuro(),
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    /// Luminancia relativa de uma cor RGB.
+    fn luminancia(rgb: u32) -> f64 {
+        let canal = |deslocamento: u32| {
+            let valor = ((rgb >> deslocamento) & 0xFF) as f64 / 255.0;
+            if valor <= 0.039_28 {
+                valor / 12.92
+            } else {
+                ((valor + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * canal(16) + 0.7152 * canal(8) + 0.0722 * canal(0)
+    }
+
+    /// Razao de contraste entre duas cores.
+    fn contraste(a: u32, b: u32) -> f64 {
+        let maior = luminancia(a).max(luminancia(b));
+        let menor = luminancia(a).min(luminancia(b));
+        (maior + 0.05) / (menor + 0.05)
+    }
+
+    // Temperaturas mantem contraste de leitura nos temas claro e escuro.
+    #[test]
+    fn temperaturas_tem_contraste_no_claro_e_no_escuro() {
+        for paleta in [CLARO, ESCURO] {
+            for cor_temperatura in [
+                paleta.temperatura_baixa,
+                paleta.temperatura_media,
+                paleta.temperatura_alta,
+            ] {
+                let razao = contraste(cor_temperatura, paleta.cartao);
+                assert!(
+                    razao >= 4.5,
+                    "contraste {razao:.2} abaixo de 4.5 para {cor_temperatura:#08x}"
+                );
+            }
+        }
     }
 }

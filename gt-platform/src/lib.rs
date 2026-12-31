@@ -13,6 +13,7 @@ pub mod certificado;
 pub mod certificado_nome;
 pub mod contadores_pdh;
 pub mod diagnostico;
+mod desempenho_discos;
 pub mod desempenho_sampler;
 pub mod discos;
 pub mod energia_cpu;

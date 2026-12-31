@@ -20,4 +20,11 @@ fn amostra_real_completa() {
         assert!(!disco.modelo.is_empty(), "disco sem modelo");
         assert!(disco.atividade_percentual >= 0.0 && disco.atividade_percentual <= 100.0);
     }
+    assert!(
+        leitura
+            .discos
+            .iter()
+            .any(|disco| disco.tem_temperatura && disco.temperatura_c > 0.0),
+        "sem temperatura em nenhum disco"
+    );
 }

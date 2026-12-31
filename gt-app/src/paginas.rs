@@ -8,6 +8,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::estado::EstadoApp;
 use crate::estado_paginas::PedidoSensores;
 use crate::modelos_desempenho;
+use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::modelos_temperaturas;
 use crate::{Dados, MainWindow};
@@ -60,7 +61,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
         reiniciar = true;
         match pagina {
             0 => modelos_listas::definir_processos(ui, est),
-            1 => modelos_desempenho::definir_desempenho(ui, est),
+            1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             3 => {
                 est.paginas.hist_carregado = false;
@@ -215,7 +216,7 @@ fn receber_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         recebeu = true;
     }
     if recebeu && est.pagina == 1 {
-        modelos_desempenho::definir_desempenho(ui, est);
+        modelos_desempenho_cartoes::definir_desempenho(ui, est);
     }
 }
 
@@ -230,7 +231,7 @@ fn receber_sensores(ui: &MainWindow, est: &mut EstadoApp) {
     if recebeu {
         match est.pagina {
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
-            1 => modelos_desempenho::definir_desempenho(ui, est),
+            1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
             _ => {}
         }
         if est.pagina == 2

@@ -72,9 +72,19 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `tipo_disco_de` | 117-131 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
-| `test.tipo_disco` | 139-145 | none | Classificacao de disco segue as regras do C#. |
-| `test.leitura_padrao` | 149-154 | none | Leitura padrao comeca zerada e sem listas. |
+| `temperatura_valida` | 119-121 | `valor: f64` | Diz se uma temperatura pode ser exibida. |
+| `temperatura_cpu_exibida` | 124-138 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da CPU para exibir, com o sensor tendo prioridade. |
+| `temperatura_gpu_exibida` | 141-155 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da GPU para exibir, com o sensor tendo prioridade. |
+| `nivel_temperatura` | 158-166 | `celsius: f64` | Nivel de cor da temperatura: 0 normal, 1 media, 2 alta. |
+| `maior_temperatura_dos_discos` | 169-177 | `discos: &[DiscoLeitura]` | Maior temperatura valida entre os discos lidos. |
+| `tipo_disco_de` | 180-194 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
+| `test.tipo_disco` | 203-209 | none | Classificacao de disco segue as regras do C#. |
+| `test.leitura_padrao` | 213-218 | none | Leitura padrao comeca zerada e sem listas. |
+| `test.temperatura_cpu_usa_sensor_e_depois_reserva` | 222-242 | none | Temperatura da CPU usa o sensor e cai na leitura de desempenho. |
+| `test.temperatura_gpu_usa_sensor_e_depois_reserva` | 246-264 | none | Temperatura da GPU usa o sensor e cai na leitura de desempenho. |
+| `test.temperatura_ignora_valor_invalido` | 268-290 | none | Valor zero, negativo ou nao finito e tratado como leitura ausente. |
+| `test.nivel_temperatura_por_faixa` | 294-299 | none | Niveis de cor seguem os limiares da versao C#. |
+| `test.maior_temperatura_dos_discos_considera_so_validos` | 303-329 | none | Maior temperatura de disco ignora discos sem leitura valida. |
 
 ### `diff.rs`
 
@@ -110,15 +120,43 @@
 | `tempo_cpu` | 105-114 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
 | `uso_mb` | 117-123 | `bytes: u64` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
 | `cache_kb` | 126-132 | `kb: f64` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
-| `test.percentual_um_decimal` | 140-144 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 148-153 | none | Percentual total arredonda para inteiro com meio para par. |
-| `test.memoria_em_mb_e_k` | 157-162 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
-| `test.velocidades` | 166-170 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
-| `test.inteiro_com_milhar_pt` | 174-177 | none | Inteiro ganha ponto de milhar em pt-BR. |
-| `test.abaixo_de_um_mantem_zero` | 181-186 | none | Valores abaixo de um mantem o zero antes da virgula. |
-| `test.tempo_cpu_formata` | 190-195 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
-| `test.uso_mb_formata` | 199-203 | none | Uso em MB sem sinal segue o padrao do historico. |
-| `test.cache_formata` | 207-211 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
+| `temperatura_c` | 135-137 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
+| `test.percentual_um_decimal` | 145-149 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 153-158 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 162-167 | none | Memoria em MB e em K segue os padroes das paginas correspondentes. |
+| `test.velocidades` | 171-175 | none | Velocidades em Mbps e MB por segundo seguem a pagina de desempenho. |
+| `test.inteiro_com_milhar_pt` | 179-182 | none | Inteiro ganha ponto de milhar em pt-BR. |
+| `test.abaixo_de_um_mantem_zero` | 186-191 | none | Valores abaixo de um mantem o zero antes da virgula. |
+| `test.tempo_cpu_formata` | 195-200 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 204-208 | none | Uso em MB sem sinal segue o padrao do historico. |
+| `test.cache_formata` | 212-216 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
+| `test.temperatura_formata` | 220-224 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
+
+### `grafico.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `valor_positivo` | 19-21 | `valor: f64` | Diz se um valor de frequencia pode ser desenhado. |
+| `janela_valida` | 24-30 | `janela: f64` | Usa a janela padrao quando o valor recebido nao serve. |
+| `limiar_lacuna` | 33-39 | `intervalo: f64` | Intervalo maximo entre duas amostras para ligar o traco. |
+| `amostras_visiveis` | 42-58 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Amostras dentro da janela de tempo, em ordem de coleta. |
+| `valor_atual` | 61-70 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Ultimo valor valido dentro da janela de tempo. |
+| `maior_valor` | 73-79 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Maior valor valido dentro da janela de tempo. |
+| `frequencia_cpu_para_grafico` | 82-94 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Frequencia da CPU para o grafico, com o sensor tendo prioridade. |
+| `clock_gpu_para_grafico` | 97-101 | `sensores: Option<&SensoresLeitura>` | Clock da GPU para o grafico, quando o sensor informa valor valido. |
+| `limite_escala_frequencia` | 104-114 | `maximo_observado: f64, passo: f64, minimo: f64` | Limite superior da escala, com folga e arredondado pelo passo. |
+| `serie_tem_linha` | 117-141 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64` | Diz se ha um par seguido de amostras validas dentro da janela. |
+| `caminho_serie` | 144-178 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho SVG do grafico na janela de tempo, quebrando lacunas. |
+| `test.frequencia_cpu_prefere_sensor_e_cai_na_velocidade` | 186-209 | none | Frequencia da CPU prefere o sensor e cai na velocidade do Windows. |
+| `test.clock_gpu_ausente_quando_sem_leitura` | 213-221 | none | Clock da GPU so aparece quando o sensor informa valor valido. |
+| `test.limite_escala_arredonda_para_cima_com_folga` | 225-231 | none | Escala arredonda para cima com folga e respeita o minimo. |
+| `test.amostra` | 234-236 | `instante: f64, valor: Option<f64>` | Cria uma amostra de frequencia para os testes. |
+| `test.caminho_serie_usa_janela_de_sessenta_segundos` | 240-246 | none | O caminho usa a janela de 60 segundos reais, nao 60 amostras. |
+| `test.lacuna_maior_que_intervalo_quebra_linha` | 250-257 | none | Lacuna maior que o intervalo esperado quebra o traco sem virar zero. |
+| `test.amostra_none_quebra_linha` | 261-272 | none | Amostra sem leitura quebra o seguimento e nao vira zero. |
+| `test.intervalo_rapido_define_o_limite_da_lacuna` | 276-281 | none | Intervalo rapido liga pontos proximos e separa pontos distantes. |
+| `test.amostras_fora_da_janela_sao_ignoradas` | 285-298 | none | Amostras fora da janela nao aparecem nem contam para atual e maximo. |
+| `test.serie_tem_linha_exige_par_seguido` | 302-308 | none | Duas amostras validas seguidas formam linha; isoladas nao. |
 
 ### `historico_agregador.rs`
 

@@ -75,8 +75,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 200-318 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 321-328 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.novo` | 204-325 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 328-335 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
 
 ### `estado.rs`
 
@@ -90,12 +90,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 41-47 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `alca_da_janela` | 50-58 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
-| `ocultar_para_bandeja` | 61-73 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
-| `restaurar_da_bandeja` | 76-90 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 93-96 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 104-311 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 42-48 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `alca_da_janela` | 51-59 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
+| `ocultar_para_bandeja` | 62-74 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
+| `restaurar_da_bandeja` | 77-91 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
+| `fechar` | 94-97 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+| `executar` | 105-312 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `menus.rs`
 
@@ -112,19 +112,28 @@
 | `abrir_menu_contexto` | 240-367 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
 | `nome_do_pid` | 370-374 | `est: &EstadoApp, pid: u32` | Nome do processo escolhido, para textos de confirmacao. |
 
+### `modelos_desempenho_cartoes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `temperatura_do_cartao` | 19-27 | `valor: Option<f64>` | Texto e nivel de cor da temperatura de um cartao. |
+| `grafico_cpu` | 30-57 | `est: &EstadoApp` | Grafico de frequencia da CPU em GHz. |
+| `grafico_gpu` | 60-87 | `est: &EstadoApp` | Grafico de clock da GPU em MHz. |
+| `montar_graficos` | 90-96 | `est: &EstadoApp, id: usize` | Graficos de frequencia do cartao escolhido. |
+| `definir_desempenho` | 99-198 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido. |
+
 ### `modelos_desempenho.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `texto` | 16-18 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
-| `decimal` | 21-23 | `valor: f64, casas: usize` | Formata um número com casas decimais e vírgula em pt-BR. |
-| `linha` | 26-31 | `rotulo: &str, valor: impl Into<String>` | Cria uma linha de rótulo e valor do painel de informações. |
-| `arredondar` | 34-36 | `valor: f64` | Formata um número sem casas decimais, arredondando para inteiro. |
-| `registrar_amostra` | 39-62 | `est: &mut EstadoApp` | Registra uma amostra nas series de 60 segundos dos graficos. |
-| `caminho_grafico` | 65-87 | `serie: &VecDeque<f64>, maximo: f64` | Monta comandos de um grafico de linha de 60 pontos. |
-| `tempo_atividade` | 90-108 | `inicio_unix: i64` | Formata o tempo desde o inicio do sistema, como a pagina Desempenho do C#. |
-| `informacoes_cartao` | 111-264 | `est: &EstadoApp, id: usize` | Monta as linhas do painel lateral do cartão escolhido. |
-| `definir_desempenho` | 267-345 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido. |
+| `texto` | 19-21 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
+| `decimal` | 24-26 | `valor: f64, casas: usize` | Formata um número com casas decimais e vírgula em pt-BR. |
+| `linha` | 29-34 | `rotulo: &str, valor: impl Into<String>` | Cria uma linha de rótulo e valor do painel de informações. |
+| `arredondar` | 37-39 | `valor: f64` | Formata um número sem casas decimais, arredondando para inteiro. |
+| `registrar_amostra` | 42-87 | `est: &mut EstadoApp` | Registra uma amostra nas series de 60 segundos dos graficos. |
+| `caminho_grafico` | 90-112 | `serie: &VecDeque<f64>, maximo: f64` | Monta comandos de um grafico de linha de 60 pontos. |
+| `tempo_atividade` | 115-133 | `inicio_unix: i64` | Formata o tempo desde o inicio do sistema, como a pagina Desempenho do C#. |
+| `informacoes_cartao` | 136-281 | `est: &EstadoApp, id: usize` | Monta as linhas do painel lateral do cartão escolhido. |
 
 ### `modelos_listas.rs`
 
@@ -167,29 +176,32 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `texto` | 15-17 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
-| `aplicar_config_dados` | 20-31 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `iniciar` | 34-41 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 44-185 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `receber_processos` | 188-205 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 208-220 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 223-245 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 248-279 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `receber_historico` | 282-303 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 306-315 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 318-328 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 331-341 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 344-358 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 361-371 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `texto` | 16-18 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
+| `aplicar_config_dados` | 21-32 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
+| `iniciar` | 35-42 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 45-186 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `receber_processos` | 189-206 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
+| `receber_desempenho` | 209-221 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 224-246 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 249-280 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `receber_historico` | 283-304 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 307-316 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 319-329 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 332-342 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 345-359 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 362-372 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
 
 ### `tema.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `alto_contraste` | 100-131 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
-| `cor` | 134-140 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
-| `aplicar` | 143-181 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
-| `escuro_pela_configuracao` | 184-190 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
+| `alto_contraste` | 109-143 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
+| `cor` | 146-152 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
+| `aplicar` | 155-196 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
+| `escuro_pela_configuracao` | 199-205 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
+| `test.luminancia` | 212-222 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
+| `test.contraste` | 225-229 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
+| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 233-247 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
 
 ### `trabalhadores.rs`
 

@@ -1,5 +1,7 @@
 //! Modelos da pagina Desempenho e classificacao de tipo de disco.
 
+use crate::sensores::SensoresLeitura;
+
 /// Leitura de um disco fisico na pagina Desempenho.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DiscoLeitura {
@@ -113,6 +115,67 @@ pub struct DesempenhoLeitura {
     pub disco_total_percentual: f64,
 }
 
+/// Diz se uma temperatura pode ser exibida.
+fn temperatura_valida(valor: f64) -> bool {
+    valor.is_finite() && valor > 0.0
+}
+
+/// Temperatura da CPU para exibir, com o sensor tendo prioridade.
+pub fn temperatura_cpu_exibida(
+    sensores: Option<&SensoresLeitura>,
+    desempenho: Option<&DesempenhoLeitura>,
+) -> Option<f64> {
+    let do_sensor = sensores
+        .filter(|leitura| leitura.cpu_tem_temperatura)
+        .map(|leitura| leitura.temperatura_cpu)
+        .filter(|valor| temperatura_valida(*valor));
+    do_sensor.or_else(|| {
+        desempenho
+            .filter(|leitura| leitura.cpu_tem_temperatura)
+            .map(|leitura| leitura.cpu_temperatura)
+            .filter(|valor| temperatura_valida(*valor))
+    })
+}
+
+/// Temperatura da GPU para exibir, com o sensor tendo prioridade.
+pub fn temperatura_gpu_exibida(
+    sensores: Option<&SensoresLeitura>,
+    desempenho: Option<&DesempenhoLeitura>,
+) -> Option<f64> {
+    let do_sensor = sensores
+        .filter(|leitura| leitura.gpu_tem_temperatura)
+        .map(|leitura| leitura.temperatura_gpu)
+        .filter(|valor| temperatura_valida(*valor));
+    do_sensor.or_else(|| {
+        desempenho
+            .filter(|leitura| leitura.gpu_tem_temperatura)
+            .map(|leitura| leitura.gpu_temperatura)
+            .filter(|valor| temperatura_valida(*valor))
+    })
+}
+
+/// Nivel de cor da temperatura: 0 normal, 1 media, 2 alta.
+pub fn nivel_temperatura(celsius: f64) -> i32 {
+    if celsius >= 85.0 {
+        2
+    } else if celsius >= 70.0 {
+        1
+    } else {
+        0
+    }
+}
+
+/// Maior temperatura valida entre os discos lidos.
+pub fn maior_temperatura_dos_discos(discos: &[DiscoLeitura]) -> Option<f64> {
+    discos
+        .iter()
+        .filter(|disco| disco.tem_temperatura && temperatura_valida(disco.temperatura_c))
+        .map(|disco| disco.temperatura_c)
+        .fold(None, |maior: Option<f64>, valor| {
+            Some(maior.map_or(valor, |atual| atual.max(valor)))
+        })
+}
+
 /// Tipo do disco a partir da midia, do barramento e do modelo.
 pub fn tipo_disco_de(media_type: &str, bus_type: &str, modelo: &str) -> String {
     let media = media_type.trim();
@@ -132,7 +195,8 @@ pub fn tipo_disco_de(media_type: &str, bus_type: &str, modelo: &str) -> String {
 
 #[cfg(test)]
 mod test {
-    use super::tipo_disco_de;
+    use super::*;
+    use crate::sensores::SensoresLeitura;
 
     // Classificacao de disco segue as regras do C#.
     #[test]
@@ -151,5 +215,116 @@ mod test {
         assert!(leitura.discos.is_empty());
         assert!(leitura.redes.is_empty());
         assert!(!leitura.gpu_tem_temperatura);
+    }
+
+    // Temperatura da CPU usa o sensor e cai na leitura de desempenho.
+    #[test]
+    fn temperatura_cpu_usa_sensor_e_depois_reserva() {
+        let mut sensores = SensoresLeitura::default();
+        let mut desempenho = DesempenhoLeitura::default();
+        assert_eq!(temperatura_cpu_exibida(None, None), None);
+        assert_eq!(temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)), None);
+        sensores.cpu_tem_temperatura = true;
+        sensores.temperatura_cpu = 56.0;
+        desempenho.cpu_tem_temperatura = true;
+        desempenho.cpu_temperatura = 50.0;
+        assert_eq!(
+            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
+            Some(56.0)
+        );
+        sensores.cpu_tem_temperatura = false;
+        assert_eq!(
+            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
+            Some(50.0)
+        );
+        desempenho.cpu_tem_temperatura = false;
+        assert_eq!(temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)), None);
+    }
+
+    // Temperatura da GPU usa o sensor e cai na leitura de desempenho.
+    #[test]
+    fn temperatura_gpu_usa_sensor_e_depois_reserva() {
+        let mut sensores = SensoresLeitura::default();
+        let mut desempenho = DesempenhoLeitura::default();
+        sensores.gpu_tem_temperatura = true;
+        sensores.temperatura_gpu = 42.0;
+        desempenho.gpu_tem_temperatura = true;
+        desempenho.gpu_temperatura = 45.0;
+        assert_eq!(
+            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
+            Some(42.0)
+        );
+        sensores.gpu_tem_temperatura = false;
+        assert_eq!(
+            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
+            Some(45.0)
+        );
+        desempenho.gpu_tem_temperatura = false;
+        assert_eq!(temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)), None);
+    }
+
+    // Valor zero, negativo ou nao finito e tratado como leitura ausente.
+    #[test]
+    fn temperatura_ignora_valor_invalido() {
+        let mut sensores = SensoresLeitura::default();
+        let mut desempenho = DesempenhoLeitura::default();
+        sensores.cpu_tem_temperatura = true;
+        sensores.temperatura_cpu = f64::NAN;
+        desempenho.cpu_tem_temperatura = true;
+        desempenho.cpu_temperatura = 0.0;
+        assert_eq!(
+            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
+            None
+        );
+        desempenho.cpu_temperatura = -5.0;
+        assert_eq!(
+            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
+            None
+        );
+        sensores.gpu_tem_temperatura = true;
+        sensores.temperatura_gpu = 42.0;
+        assert_eq!(
+            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
+            Some(42.0)
+        );
+    }
+
+    // Niveis de cor seguem os limiares da versao C#.
+    #[test]
+    fn nivel_temperatura_por_faixa() {
+        assert_eq!(nivel_temperatura(69.9), 0);
+        assert_eq!(nivel_temperatura(70.0), 1);
+        assert_eq!(nivel_temperatura(84.9), 1);
+        assert_eq!(nivel_temperatura(85.0), 2);
+    }
+
+    // Maior temperatura de disco ignora discos sem leitura valida.
+    #[test]
+    fn maior_temperatura_dos_discos_considera_so_validos() {
+        let discos = vec![
+            DiscoLeitura {
+                temperatura_c: 36.0,
+                tem_temperatura: true,
+                ..Default::default()
+            },
+            DiscoLeitura {
+                temperatura_c: 99.0,
+                tem_temperatura: false,
+                ..Default::default()
+            },
+            DiscoLeitura {
+                temperatura_c: 41.0,
+                tem_temperatura: true,
+                ..Default::default()
+            },
+        ];
+        assert_eq!(maior_temperatura_dos_discos(&discos), Some(41.0));
+        assert_eq!(maior_temperatura_dos_discos(&[]), None);
+        let invalido = vec![DiscoLeitura {
+            temperatura_c: f64::NAN,
+            tem_temperatura: true,
+            ..Default::default()
+        }];
+        assert_eq!(maior_temperatura_dos_discos(&invalido), None);
     }
 }
