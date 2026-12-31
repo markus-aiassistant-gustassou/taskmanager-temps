@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
 
 export component PaginaTemperaturas inherits Rectangle {
     background: transparent;
@@ -23,7 +24,16 @@ export component PaginaTemperaturas inherits Rectangle {
             border-color: #7A5A1F;
             background: #332B1A;
 
-            Text { x: 12px; y: 8px; width: parent.width - 24px; height: 18px; text: Dados.temperatura-aviso; overflow: elide; font-size: 12px; color: #F0D49A; }
+            Text { x: 12px; y: 8px; width: parent.width - (Dados.temperatura-mostrar-instalar ? 164px : 24px); height: 18px; text: Dados.temperatura-aviso; overflow: elide; font-size: 12px; color: #F0D49A; }
+
+            if Dados.temperatura-mostrar-instalar: BotaoCabecalho {
+                x: parent.width - 140px;
+                y: 1px;
+                width: 128px;
+                texto: "Instalar PawnIO";
+                rotulo-acessivel: "Instalar o driver PawnIO";
+                clicou => { Dados.instalar-pawnio(); }
+            }
         }
 
         rolagem := Flickable {

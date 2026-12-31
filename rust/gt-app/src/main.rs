@@ -2,15 +2,26 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod acoes_paginas;
+mod acoes_sistema;
 mod callbacks;
+mod callbacks_dialogos;
+mod dialogos;
 mod estado;
 mod estado_paginas;
+mod menus;
 mod modelos_desempenho;
 mod modelos_listas;
+mod modelos_selecao;
 mod modelos_temperaturas;
 mod paginas;
 mod tema;
 mod trabalhadores;
+
+/// Bytes do instalador do PawnIO embutido, gerados pelo script de compilacao.
+mod pawnio_embutido {
+    include!(concat!(env!("OUT_DIR"), "/pawnio_setup.rs"));
+}
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -106,6 +117,7 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     let estado = estado::novo(config, bandeja);
     paginas::iniciar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
+    callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
     let (tema_config, sempre_visivel, pagina_inicial) = {
         let est = estado.borrow();
         (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)
@@ -140,6 +152,16 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     let estado_forcar = Rc::clone(&estado);
     ui.on_atualizar_uma_vez(move || {
         estado_forcar.borrow_mut().forcar = true;
+    });
+
+    let ui_nova_tarefa = ui.as_weak();
+    let estado_nova_tarefa = Rc::clone(&estado);
+    ui.on_nova_tarefa_clicado(move || {
+        let Some(ui) = ui_nova_tarefa.upgrade() else {
+            return;
+        };
+        let mut est = estado_nova_tarefa.borrow_mut();
+        dialogos::abrir_nova_tarefa(&ui, &mut est);
     });
 
     let ui_minimizar = ui.as_weak();

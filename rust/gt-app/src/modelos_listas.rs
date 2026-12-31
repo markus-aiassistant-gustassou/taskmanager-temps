@@ -18,7 +18,7 @@ fn texto(valor: impl Into<String>) -> SharedString {
 }
 
 /// Verdadeiro quando o valor contém a busca, ignorando maiúsculas e minúsculas.
-fn contem(valor: &str, busca: &str) -> bool {
+pub(crate) fn contem(valor: &str, busca: &str) -> bool {
     busca.trim().is_empty() || valor.to_lowercase().contains(&busca.trim().to_lowercase())
 }
 
@@ -59,6 +59,8 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
             memoria: texto(item.memoria_texto()),
             disco: texto(item.disco_texto()),
             rede: texto(item.rede_texto()),
+            gpu_memoria: texto(item.gpu_memoria_texto()),
+            gpu_motor: texto(item.gpu_motor_texto()),
         })
         .collect();
     dados.set_processos(ModelRc::new(VecModel::from(linhas)));

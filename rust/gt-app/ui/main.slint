@@ -11,6 +11,9 @@ import { PaginaUsuarios } from "pagina_usuarios.slint";
 import { PaginaDetalhes } from "pagina_detalhes.slint";
 import { PaginaServicos } from "pagina_servicos.slint";
 import { PaginaConfiguracoes } from "pagina_configuracoes.slint";
+import { DialogoSobreposicao } from "dialogos.slint";
+import { MenuContexto } from "menu_contexto.slint";
+import { BotoesPagina } from "cabecalho.slint";
 
 export { Tema } from "tema.slint";
 export { Dados } from "dados.slint";
@@ -341,6 +344,8 @@ export component MainWindow inherits Window {
                                     }
                                 }
 
+                                BotoesPagina { pagina-atual: root.pagina-atual; }
+
                                 VerticalLayout {
                                     alignment: center;
                                     BotaoCabecalho {
@@ -371,6 +376,25 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+
+            if Dados.menu-visivel: TouchArea {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                        Dados.menu-fechado();
+                    }
+                }
+            }
+
+            if Dados.menu-visivel: MenuContexto {
+                x: Dados.menu-x;
+                y: Dados.menu-y;
+            }
+
+            if Dados.dialogo-tipo != "": DialogoSobreposicao { width: parent.width; height: parent.height; }
         }
     }
 }

@@ -60,6 +60,11 @@ export component PaginaUsuarios inherits Rectangle {
 
                     toque := TouchArea {
                         clicked => { Dados.usuario-clicado(index); }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                Dados.menu-contexto("usuario", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
+                            }
+                        }
                     }
                 }
             }

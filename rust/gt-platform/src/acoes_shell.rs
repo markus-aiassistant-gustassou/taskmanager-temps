@@ -168,6 +168,105 @@ pub fn alternar_para(janela: usize) -> bool {
     ok != 0
 }
 
+/// Abre o Visual Studio para depurar o processo, como o menu Depurar do C#.
+pub fn depurar(pid: u32) -> bool {
+    if pid == 0 {
+        return false;
+    }
+    std::process::Command::new("devenv.exe")
+        .arg(format!("/p {pid}"))
+        .spawn()
+        .is_ok()
+}
+
+#[link(name = "comdlg32")]
+unsafe extern "system" {
+    fn GetOpenFileNameW(estrutura: *mut EstruturaAbrirArquivo) -> i32;
+}
+
+#[repr(C)]
+struct EstruturaAbrirArquivo {
+    tamanho: u32,
+    janela_dona: *mut c_void,
+    instancia: *const c_void,
+    filtro: *const u16,
+    filtro_personalizado: *mut u16,
+    maximo_filtro_personalizado: u32,
+    indice_filtro: u32,
+    arquivo: *mut u16,
+    maximo_arquivo: u32,
+    titulo_arquivo: *mut u16,
+    maximo_titulo_arquivo: u32,
+    pasta_inicial: *const u16,
+    titulo: *const u16,
+    flags: u32,
+    deslocamento_arquivo: u16,
+    extensao_arquivo: u16,
+    extensao_padrao: *const u16,
+    dados_personalizados: isize,
+    gancho: Option<unsafe extern "system" fn(*mut c_void, u32, usize, isize) -> isize>,
+    nome_modelo: *const u16,
+    reservado: *mut c_void,
+    reservado_dw: u32,
+    flags_extra: u32,
+}
+
+/// Abre o seletor de arquivos do Windows e devolve o caminho escolhido.
+pub fn procurar_arquivo(titulo: &str) -> Option<String> {
+    let filtro_texto = "Todos os arquivos\0Programas (*.exe)\0*.exe\0";
+    let mut filtro: Vec<u16> = filtro_texto.encode_utf16().collect();
+    filtro.push(0);
+    let titulo_wide = para_wide(titulo);
+    let mut buffer = vec![0u16; 32768];
+    let mut estrutura = EstruturaAbrirArquivo {
+        tamanho: std::mem::size_of::<EstruturaAbrirArquivo>() as u32,
+        janela_dona: std::ptr::null_mut(),
+        instancia: std::ptr::null(),
+        filtro: filtro.as_ptr(),
+        filtro_personalizado: std::ptr::null_mut(),
+        maximo_filtro_personalizado: 0,
+        indice_filtro: 1,
+        arquivo: buffer.as_mut_ptr(),
+        maximo_arquivo: buffer.len() as u32,
+        titulo_arquivo: std::ptr::null_mut(),
+        maximo_titulo_arquivo: 0,
+        pasta_inicial: std::ptr::null(),
+        titulo: titulo_wide.as_ptr(),
+        // OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST
+        flags: 0x4 | 0x8 | 0x800 | 0x1000,
+        deslocamento_arquivo: 0,
+        extensao_arquivo: 0,
+        extensao_padrao: std::ptr::null(),
+        dados_personalizados: 0,
+        gancho: None,
+        nome_modelo: std::ptr::null(),
+        reservado: std::ptr::null_mut(),
+        reservado_dw: 0,
+        flags_extra: 0,
+    };
+    // SAFETY: buffer e filtro vivem ate o fim da chamada e os tamanhos batem
+    // com as estruturas declaradas.
+    let ok = unsafe { GetOpenFileNameW(&mut estrutura) };
+    if ok == 0 {
+        return None;
+    }
+    let fim = buffer.iter().position(|c| *c == 0).unwrap_or(buffer.len());
+    let caminho = String::from_utf16_lossy(&buffer[..fim]);
+    if caminho.trim().is_empty() {
+        None
+    } else {
+        Some(caminho)
+    }
+}
+
+/// Abre um programa do sistema pelo Shell, como services.msc ou netplwiz.
+pub fn abrir_programa_sistema(nome: &str) -> bool {
+    if nome.trim().is_empty() {
+        return false;
+    }
+    executar_shell(Some("open"), nome, None, None)
+}
+
 /// Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho.
 fn pasta_de_trabalho(arquivo: &str) -> PathBuf {
     if let Ok(absoluto) = std::path::absolute(arquivo) {
@@ -248,5 +347,20 @@ mod test {
     #[test]
     fn nova_tarefa_vazia_recusa() {
         assert!(executar_nova_tarefa("   ", false).is_err());
+    }
+
+    use super::{abrir_programa_sistema, depurar};
+
+    // Depurar o PID zero e recusado sem abrir programa algum.
+    #[test]
+    fn depurar_pid_zero_recusa() {
+        assert!(!depurar(0));
+    }
+
+    // Programa do sistema vazio e recusado sem tocar no Shell.
+    #[test]
+    fn programa_sistema_vazio_recusa() {
+        assert!(!abrir_programa_sistema(""));
+        assert!(!abrir_programa_sistema("   "));
     }
 }

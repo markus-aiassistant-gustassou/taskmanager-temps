@@ -1,0 +1,135 @@
+// Botoes de acao do cabecalho, conforme a pagina visivel.
+
+import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
+
+export component BotoesPagina inherits HorizontalLayout {
+    in property <int> pagina-atual: 0;
+    spacing: 4px;
+
+                                if root.pagina-atual == 0 || root.pagina-atual == 6: HorizontalLayout {
+                                    spacing: 4px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 118px;
+                                            texto: "Finalizar tarefa";
+                                            rotulo-acessivel: "Finalizar tarefa";
+                                            habilitado: Dados.acao-finalizar-hab;
+                                            clicou => { Dados.acao-cabecalho("finalizar"); }
+                                        }
+                                    }
+
+                                    if root.pagina-atual == 0: VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 142px;
+                                            texto: "Modo de eficiência";
+                                            rotulo-acessivel: "Modo de eficiência";
+                                            habilitado: Dados.acao-eficiencia-hab;
+                                            clicou => { Dados.acao-cabecalho("eficiencia"); }
+                                        }
+                                    }
+                                }
+
+                                if root.pagina-atual == 4: HorizontalLayout {
+                                    spacing: 4px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 88px;
+                                            texto: "Habilitar";
+                                            rotulo-acessivel: "Habilitar aplicativo de inicialização";
+                                            habilitado: Dados.acao-hab-inicio-hab;
+                                            clicou => { Dados.acao-cabecalho("inicio-habilitar"); }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 100px;
+                                            texto: "Desabilitar";
+                                            rotulo-acessivel: "Desabilitar aplicativo de inicialização";
+                                            habilitado: Dados.acao-desab-inicio-hab;
+                                            clicou => { Dados.acao-cabecalho("inicio-desabilitar"); }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 108px;
+                                            texto: "Propriedades";
+                                            rotulo-acessivel: "Propriedades do aplicativo de inicialização";
+                                            habilitado: Dados.acao-prop-inicio-hab;
+                                            clicou => { Dados.acao-cabecalho("inicio-propriedades"); }
+                                        }
+                                    }
+                                }
+
+                                if root.pagina-atual == 5: HorizontalLayout {
+                                    spacing: 4px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 108px;
+                                            texto: "Desconectar";
+                                            rotulo-acessivel: "Desconectar sessão";
+                                            habilitado: Dados.acao-desconectar-hab;
+                                            clicou => { Dados.acao-cabecalho("desconectar"); }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 106px;
+                                            texto: "Fazer logoff";
+                                            rotulo-acessivel: "Fazer logoff da sessão";
+                                            habilitado: Dados.acao-logoff-hab;
+                                            clicou => { Dados.acao-cabecalho("logoff"); }
+                                        }
+                                    }
+                                }
+
+                                if root.pagina-atual == 7: HorizontalLayout {
+                                    spacing: 4px;
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 76px;
+                                            texto: "Iniciar";
+                                            rotulo-acessivel: "Iniciar serviço";
+                                            habilitado: Dados.acao-iniciar-srv-hab;
+                                            clicou => { Dados.acao-cabecalho("servico-iniciar"); }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 68px;
+                                            texto: "Parar";
+                                            rotulo-acessivel: "Parar serviço";
+                                            habilitado: Dados.acao-parar-srv-hab;
+                                            clicou => { Dados.acao-cabecalho("servico-parar"); }
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+                                        BotaoCabecalho {
+                                            width: 88px;
+                                            texto: "Reiniciar";
+                                            rotulo-acessivel: "Reiniciar serviço";
+                                            habilitado: Dados.acao-reiniciar-srv-hab;
+                                            clicou => { Dados.acao-cabecalho("servico-reiniciar"); }
+                                        }
+                                    }
+                                }
+}

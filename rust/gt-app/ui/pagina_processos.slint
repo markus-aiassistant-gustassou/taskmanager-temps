@@ -13,10 +13,12 @@ export component PaginaProcessos inherits Rectangle {
 
         property <length> x-rede: self.width - 96px;
         property <length> x-disco: self.width - 180px;
-        property <length> x-memoria: self.width - 280px;
-        property <length> x-cpu: self.width - 350px;
-        property <length> x-status: self.width - 460px;
-        property <length> largura-nome: self.width - 472px;
+        property <length> x-gpu-motor: self.width - 260px;
+        property <length> x-gpu-memoria: Dados.mostrar-gpu-motor ? conteudo.x-gpu-motor - 108px : conteudo.x-disco - 108px;
+        property <length> x-memoria: Dados.mostrar-gpu-memoria ? conteudo.x-gpu-memoria - 108px : (Dados.mostrar-gpu-motor ? conteudo.x-gpu-motor - 100px : self.width - 280px);
+        property <length> x-cpu: conteudo.x-memoria - 70px;
+        property <length> x-status: conteudo.x-cpu - 110px;
+        property <length> largura-nome: conteudo.x-status - 12px;
 
         Text { x: conteudo.x-cpu; y: 0; width: 70px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-cpu-total; font-size: 12px; color: Tema.texto-primario; }
         Text { x: conteudo.x-memoria; y: 0; width: 100px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-memoria-total; font-size: 12px; color: Tema.texto-primario; }
@@ -33,6 +35,8 @@ export component PaginaProcessos inherits Rectangle {
             Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-cpu; y: 4px; width: 70px; horizontal-alignment: right; text: "CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória"; font-size: 13px; color: Tema.cabecalho-texto; }
+            if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória da GPU"; font-size: 13px; color: Tema.cabecalho-texto; }
+            if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; horizontal-alignment: right; text: "Motor da GPU"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: "Disco"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
@@ -60,12 +64,19 @@ export component PaginaProcessos inherits Rectangle {
                     Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Tema.texto-primario; }
+                    if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.gpu-memoria; font-size: 13px; color: Tema.texto-primario; }
+                    if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; height: 20px; horizontal-alignment: right; text: linha.gpu-motor; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
 
                     toque := TouchArea {
                         clicked => { Dados.processo-clicado(linha.pid); }
                         double-clicked => { Dados.processo-duplo-clique(linha.pid); }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                Dados.menu-contexto("processo", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
+                            }
+                        }
                     }
                 }
             }

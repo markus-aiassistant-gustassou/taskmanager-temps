@@ -1,0 +1,357 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
+
+component BotaoPrimario inherits Rectangle {
+    in property <string> texto;
+    in property <bool> habilitado: true;
+    callback clicou();
+
+    height: 32px;
+    width: max(88px, rotulo.width + 28px);
+    border-radius: 4px;
+    background: root.habilitado ? Tema.destaque : Tema.desabilitado;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    rotulo := Text {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.destaque-texto;
+    }
+
+    toque := TouchArea {
+        enabled: root.habilitado;
+        clicked => { root.clicou(); }
+    }
+}
+
+component CaixaDialogo inherits Rectangle {
+    in property <string> texto;
+    in property <bool> marcado: false;
+    callback clicou();
+
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: root.texto;
+
+    Rectangle {
+        x: 0;
+        y: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Tema.controle-borda;
+        background: root.marcado ? Tema.destaque : Tema.controle-fundo;
+
+        Text {
+            text: "✓";
+            font-size: 12px;
+            font-weight: 600;
+            color: Tema.destaque-texto;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+            visible: root.marcado;
+        }
+    }
+
+    Text {
+        x: 26px;
+        y: 5px;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}
+
+component ConteudoConfirmar inherits Rectangle {
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 10px;
+
+        Text {
+            text: Dados.dialogo-titulo;
+            font-size: 16px;
+            font-weight: 600;
+            color: Tema.texto-primario;
+        }
+
+        Text {
+            width: parent.width;
+            text: Dados.dialogo-mensagem;
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Tema.texto-primario;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
+        if Dados.dialogo-tipo == "confirmar": HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            BotaoCabecalho {
+                width: 96px;
+                texto: "Cancelar";
+                rotulo-acessivel: "Cancelar";
+                clicou => { Dados.dialogo-cancelado(); }
+            }
+            BotaoPrimario {
+                texto: Dados.dialogo-confirmar-texto;
+                clicou => { Dados.dialogo-confirmado(); }
+            }
+        }
+
+        if Dados.dialogo-tipo == "aviso": HorizontalLayout {
+            alignment: end;
+            BotaoPrimario {
+                texto: "OK";
+                clicou => { Dados.dialogo-confirmado(); }
+            }
+        }
+    }
+}
+
+component ConteudoNovaTarefa inherits Rectangle {
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 10px;
+
+        Text {
+            width: parent.width;
+            text: "Digite o nome de um programa, pasta, documento ou recurso da Internet e o Windows o abrirá para você.";
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Tema.texto-primario;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "Abrir:";
+                font-size: 13px;
+                color: Tema.texto-primario;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 32px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Tema.controle-borda;
+                background: Tema.controle-fundo;
+
+                campo := TextInput {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    height: 100%;
+                    text: Dados.nova-tarefa-texto;
+                    font-size: 13px;
+                    color: Tema.texto-primario;
+                    vertical-alignment: center;
+                    edited => { Dados.nova-tarefa-texto = self.text; }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 28px;
+            background: transparent;
+            CaixaDialogo {
+                x: 52px;
+                width: parent.width - 52px;
+                texto: "Criar esta tarefa com privilégios administrativos";
+                marcado: Dados.nova-tarefa-admin;
+                clicou => { Dados.nova-tarefa-admin = !Dados.nova-tarefa-admin; }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            BotaoCabecalho {
+                width: 110px;
+                texto: "Procurar...";
+                rotulo-acessivel: "Procurar arquivo";
+                clicou => { Dados.procurar-arquivo(); }
+            }
+            BotaoCabecalho {
+                width: 96px;
+                texto: "Cancelar";
+                rotulo-acessivel: "Cancelar";
+                clicou => { Dados.dialogo-cancelado(); }
+            }
+            BotaoPrimario {
+                texto: "OK";
+                habilitado: Dados.nova-tarefa-texto != "";
+                clicou => { Dados.dialogo-confirmado(); }
+            }
+        }
+    }
+}
+
+component ConteudoAfinidade inherits Rectangle {
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 10px;
+
+        Text {
+            width: parent.width;
+            height: 38px;
+            text: Dados.dialogo-mensagem;
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Tema.texto-primario;
+        }
+
+        Flickable {
+            width: parent.width;
+            height: 176px;
+            content-width: self.width;
+            content-height: Dados.caixas.length * 32px;
+
+            VerticalLayout {
+                width: parent.width;
+                height: Dados.caixas.length * 32px;
+                spacing: 4px;
+
+                for caixa[index] in Dados.caixas: CaixaDialogo {
+                    texto: caixa.rotulo;
+                    marcado: caixa.marcado;
+                    clicou => { Dados.caixa-clicada(index); }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            BotaoCabecalho {
+                width: 96px;
+                texto: "Cancelar";
+                rotulo-acessivel: "Cancelar";
+                clicou => { Dados.dialogo-cancelado(); }
+            }
+            BotaoPrimario {
+                texto: "OK";
+                clicou => { Dados.dialogo-confirmado(); }
+            }
+        }
+    }
+}
+
+component ConteudoColunas inherits Rectangle {
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 10px;
+
+        Text {
+            text: Dados.dialogo-titulo;
+            font-size: 16px;
+            font-weight: 600;
+            color: Tema.texto-primario;
+        }
+
+        VerticalLayout {
+            spacing: 4px;
+
+            for caixa[index] in Dados.caixas: CaixaDialogo {
+                texto: caixa.rotulo;
+                marcado: caixa.marcado;
+                clicou => { Dados.caixa-clicada(index); }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            BotaoCabecalho {
+                width: 96px;
+                texto: "Cancelar";
+                rotulo-acessivel: "Cancelar";
+                clicou => { Dados.dialogo-cancelado(); }
+            }
+            BotaoPrimario {
+                texto: "OK";
+                clicou => { Dados.dialogo-confirmado(); }
+            }
+        }
+    }
+}
+
+export component DialogoSobreposicao inherits Rectangle {
+    property <length> altura: Dados.dialogo-tipo == "nova-tarefa" ? 252px
+        : (Dados.dialogo-tipo == "afinidade" ? 316px
+        : (Dados.dialogo-tipo == "colunas" ? 150px + Dados.caixas.length * 36px : 198px));
+
+    background: #80000000;
+
+    bloqueador := TouchArea { }
+
+    cartao := Rectangle {
+        x: (parent.width - Dados.dialogo-largura) / 2;
+        y: (parent.height - root.altura) / 2;
+        width: Dados.dialogo-largura;
+        height: root.altura;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        if Dados.dialogo-tipo == "confirmar" || Dados.dialogo-tipo == "aviso": ConteudoConfirmar {
+            x: 24px;
+            y: 18px;
+            width: parent.width - 48px;
+            height: parent.height - 36px;
+        }
+
+        if Dados.dialogo-tipo == "nova-tarefa": ConteudoNovaTarefa {
+            x: 24px;
+            y: 18px;
+            width: parent.width - 48px;
+            height: parent.height - 36px;
+        }
+
+        if Dados.dialogo-tipo == "afinidade": ConteudoAfinidade {
+            x: 24px;
+            y: 18px;
+            width: parent.width - 48px;
+            height: parent.height - 36px;
+        }
+
+        if Dados.dialogo-tipo == "colunas": ConteudoColunas {
+            x: 24px;
+            y: 18px;
+            width: parent.width - 48px;
+            height: parent.height - 36px;
+        }
+    }
+}

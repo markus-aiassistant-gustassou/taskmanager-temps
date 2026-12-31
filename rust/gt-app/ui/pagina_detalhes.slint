@@ -67,6 +67,11 @@ export component PaginaDetalhes inherits Rectangle {
                     toque := TouchArea {
                         clicked => { Dados.detalhe-clicado(linha.pid); }
                         double-clicked => { Dados.detalhe-duplo-clique(linha.pid); }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                Dados.menu-contexto("detalhe", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
+                            }
+                        }
                     }
                 }
             }

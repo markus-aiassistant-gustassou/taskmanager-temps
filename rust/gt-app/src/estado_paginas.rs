@@ -12,13 +12,15 @@ use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
 use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
 use gt_core::processo::{ProcessoLeitura, TotaisSistema};
 use gt_core::sensores::{InfoSistema, SensoresLeitura};
+use gt_platform::acoes::ClassePrioridade;
 use gt_platform::atualizador::{self, ErroAtualizacao};
 use gt_platform::desempenho_sampler::DesempenhoSampler;
 use gt_platform::processo_detalhes::ProcessoDetalhes;
 use gt_platform::processo_sampler::ProcessoSampler;
 use gt_platform::sampler_sensores::SensorSampler;
 use gt_platform::{
-    historico_sampler, info_sistema, inicializacao, processo_detalhes, sessoes, servicos,
+    historico_sampler, info_sistema, inicializacao, pawnio_instalador, processo_detalhes, sessoes,
+    servicos,
 };
 
 use crate::trabalhadores::Trabalhador;
@@ -43,6 +45,79 @@ pub enum RespostaAtualizacao {
     Baixado(Result<PathBuf, ErroAtualizacao>),
 }
 
+/// Pedido feito ao trabalhador de sensores.
+pub enum PedidoSensores {
+    /// Le sensores, restrito a CPU e GPU quando verdadeiro.
+    Ler(bool),
+    /// Recarrega a deteccao do PawnIO e le tudo de novo.
+    Recarregar,
+}
+
+/// Acao guardada para executar depois da confirmacao ou do menu.
+#[derive(Clone)]
+pub enum AcaoPendente {
+    /// Nenhuma acao.
+    Nenhuma,
+    /// Abre os detalhes do processo escolhido.
+    VerDetalhes(u32),
+    /// Traz a janela principal do processo para frente.
+    AlternarPara(u32),
+    /// Finaliza o processo, com a arvore e a pergunta opcionais.
+    Finalizar(u32, bool, bool),
+    /// Finaliza depois da confirmacao da caixa de dialogo.
+    FinalizarConfirmado(u32, bool),
+    /// Alterna o modo de eficiencia, perguntando antes quando preciso.
+    Eficiencia(u32),
+    /// Alterna o modo de eficiencia depois da confirmacao.
+    EficienciaConfirmada(u32),
+    /// Define a prioridade, confirmando antes no tempo real.
+    Prioridade(u32, ClassePrioridade),
+    /// Define a prioridade depois da confirmacao.
+    PrioridadeConfirmada(u32, ClassePrioridade),
+    /// Abre a caixa de afinidade do processador.
+    AbrirAfinidade(u32),
+    /// Depura o processo no Visual Studio.
+    Depurar(u32),
+    /// Cria o arquivo de despejo de memoria do processo.
+    Despejo(u32),
+    /// Abre o Explorer mostrando o arquivo do processo.
+    AbrirLocal(u32),
+    /// Abre as propriedades do arquivo do processo.
+    Propriedades(u32),
+    /// Pesquisa o processo online no navegador padrao.
+    Pesquisar(u32),
+    /// Mostra ou oculta a coluna de memoria da GPU.
+    GpuMemoria(bool),
+    /// Mostra ou oculta a coluna de motor da GPU.
+    GpuMotor(bool),
+    /// Abre a selecao de colunas de processos.
+    SelecionarColunas,
+    /// Alterna o item de inicializacao escolhido.
+    IniAlternar(i32),
+    /// Abre as propriedades do item de inicializacao.
+    IniPropriedades(i32),
+    /// Abre o local do arquivo do item de inicializacao.
+    IniAbrirLocal(i32),
+    /// Controla o servico, confirmando parar e reiniciar.
+    ServicoControlar(String, String, String),
+    /// Controla o servico depois da confirmacao.
+    ServicoControlarConfirmado(String, String),
+    /// Desconecta a sessao escolhida, depois de confirmar.
+    UsuarioDesconectar(i32),
+    /// Faz logoff da sessao escolhida, depois de confirmar.
+    UsuarioLogoff(i32),
+    /// Desconecta ou faz logoff depois da confirmacao.
+    UsuarioConfirmado(u32, String, bool),
+    /// Baixa e instala a atualizacao confirmada.
+    BaixarAtualizacao,
+    /// Instala o driver PawnIO embutido.
+    InstalarPawnio,
+    /// Abre o console de servicos do Windows.
+    AbrirServicosMsc,
+    /// Abre o gerenciamento de contas de usuarios.
+    AbrirGerenciarContas,
+}
+
 /// Estado das paginas e dos trabalhadores em segundo plano.
 pub struct EstadoPaginas {
     /// Amostra de processos.
@@ -64,7 +139,7 @@ pub struct EstadoPaginas {
     pub hist_gpu: VecDeque<f64>,
     pub cartao: usize,
     /// Sensores unificados.
-    pub sen_worker: Trabalhador<bool, SensoresLeitura>,
+    pub sen_worker: Trabalhador<PedidoSensores, SensoresLeitura>,
     pub sen_pendente: bool,
     pub sen_ultima: Option<SensoresLeitura>,
     pub sen_proxima: Instant,
@@ -105,6 +180,16 @@ pub struct EstadoPaginas {
     pub atual_instalado: bool,
     pub atual_baixando: bool,
     pub atual_progresso: Option<Arc<AtomicU32>>,
+    /// Instalacao do PawnIO em segundo plano.
+    pub pawn_worker: Trabalhador<(), Result<i32, String>>,
+    pub pawn_pendente: bool,
+    pub pawn_perguntado: bool,
+    /// Dialogos, menus e colunas opcionais de processos.
+    pub dialogo_pendente: Option<AcaoPendente>,
+    pub menu_acoes: Vec<AcaoPendente>,
+    pub afinidade_pid: u32,
+    pub mostrar_gpu_memoria: bool,
+    pub mostrar_gpu_motor: bool,
     /// Controle de pagina e coleta.
     pub ultima_pagina: usize,
     pub pode_coletar: bool,
@@ -126,7 +211,13 @@ impl EstadoPaginas {
         );
         let sen_worker = Trabalhador::novo(
             || SensorSampler::new(),
-            |sampler, restrito: bool| sampler.ler(restrito),
+            |sampler, pedido: PedidoSensores| match pedido {
+                PedidoSensores::Ler(restrito) => sampler.ler(restrito),
+                PedidoSensores::Recarregar => {
+                    sampler.recarregar();
+                    sampler.ler(false)
+                }
+            },
         );
         let hist_worker = Trabalhador::novo(
             || (),
@@ -144,6 +235,9 @@ impl EstadoPaginas {
                 processo_detalhes::ler(pid, inicio, &amostra)
             },
         );
+        let pawn_worker = Trabalhador::novo(|| (), |_, _: ()| {
+            pawnio_instalador::instalar(crate::pawnio_embutido::PAWNIO_SETUP)
+        });
         let atual_worker = Trabalhador::novo(|| (), |_, pedido: PedidoAtualizacao| match pedido {
             PedidoAtualizacao::Verificar(versao) => {
                 let instalado = atualizador::esta_instalado().0;
@@ -210,6 +304,14 @@ impl EstadoPaginas {
             atual_instalado: false,
             atual_baixando: false,
             atual_progresso: None,
+            pawn_worker,
+            pawn_pendente: false,
+            pawn_perguntado: false,
+            dialogo_pendente: None,
+            menu_acoes: Vec::new(),
+            afinidade_pid: 0,
+            mostrar_gpu_memoria: false,
+            mostrar_gpu_motor: false,
             ultima_pagina: usize::MAX,
             pode_coletar: false,
         }

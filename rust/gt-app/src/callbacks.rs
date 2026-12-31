@@ -2,15 +2,14 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use gt_platform::atualizador;
 use gt_platform::diagnostico;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{PedidoAtualizacao, RespostaAtualizacao};
+use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, RespostaAtualizacao};
 use crate::modelos_desempenho;
 use crate::modelos_listas;
 use crate::paginas::{aplicar_config_dados, texto};
@@ -72,6 +71,7 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
             }
             RespostaAtualizacao::Baixado(resultado) => {
                 est.paginas.atual_baixando = false;
+                dados.set_atualizacao_baixando(false);
                 est.paginas.atual_progresso = None;
                 match resultado {
                     Ok(caminho) => {
@@ -341,16 +341,16 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         let Some(info) = est.paginas.atual_info.clone() else {
             return;
         };
-        let progresso = Arc::new(AtomicU32::new(0));
-        est.paginas.atual_baixando = true;
-        est.paginas.atual_progresso = Some(Arc::clone(&progresso));
-        let dados_ui = ui.global::<Dados>();
-        dados_ui.set_atualizacao_status(texto(format!(
-            "Baixando a versão {}... 0%",
-            info.versao
-        )));
-        est.paginas
-            .atual_worker
-            .pedir(PedidoAtualizacao::Baixar { info, progresso });
+        crate::dialogos::abrir_confirmar(
+            &ui,
+            &mut est,
+            "Atualização",
+            &format!(
+                "Baixar e instalar a versão {}? O programa vai fechar e reabrir para terminar a instalação.",
+                info.versao
+            ),
+            "Baixar e instalar",
+            AcaoPendente::BaixarAtualizacao,
+        );
     });
 }

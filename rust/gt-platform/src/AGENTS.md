@@ -14,11 +14,16 @@
 | `codificar_consulta` | 132-143 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
 | `pesquisar_online` | 146-154 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
 | `alternar_para` | 157-169 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
-| `pasta_de_trabalho` | 172-181 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
-| `quotar_se_precisar` | 184-193 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
-| `executar_nova_tarefa` | 196-232 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
-| `test.quotar_argumentos` | 241-245 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
-| `test.nova_tarefa_vazia_recusa` | 249-251 | none | Comando vazio e recusado sem tocar no Shell. |
+| `depurar` | 172-180 | `pid: u32` | Abre o Visual Studio para depurar o processo, como o menu Depurar do C#. |
+| `procurar_arquivo` | 215-260 | `titulo: &str` | Abre o seletor de arquivos do Windows e devolve o caminho escolhido. |
+| `abrir_programa_sistema` | 263-268 | `nome: &str` | Abre um programa do sistema pelo Shell, como services.msc ou netplwiz. |
+| `pasta_de_trabalho` | 271-280 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
+| `quotar_se_precisar` | 283-292 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
+| `executar_nova_tarefa` | 295-331 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
+| `test.quotar_argumentos` | 340-344 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
+| `test.nova_tarefa_vazia_recusa` | 348-350 | none | Comando vazio e recusado sem tocar no Shell. |
+| `test.depurar_pid_zero_recusa` | 356-358 | none | Depurar o PID zero e recusado sem abrir programa algum. |
+| `test.programa_sistema_vazio_recusa` | 362-365 | none | Programa do sistema vazio e recusado sem tocar no Shell. |
 
 ### `acoes.rs`
 
@@ -362,6 +367,14 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `executar` | 15-50 | none | Uma chamada ao nvidia-smi com temperatura, clocks e potencia. |
+
+### `pawnio_instalador.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `gravar_temporario` | 15-43 | `bytes: &[u8]` | Grava os bytes em arquivo temporario unico e devolve o caminho. |
+| `instalar` | 46-57 | `bytes_setup: &[u8]` | Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida. |
+| `test.sem_bytes_embutidos_recusa` | 65-69 | none | Sem bytes embutidos, a instalacao falha com a orientacao do winget. |
 
 ### `pawnio.rs`
 

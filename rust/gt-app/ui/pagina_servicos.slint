@@ -61,6 +61,11 @@ export component PaginaServicos inherits Rectangle {
 
                     toque := TouchArea {
                         clicked => { Dados.servico-clicado(index); }
+                        pointer-event(event) => {
+                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                                Dados.menu-contexto("servico", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
+                            }
+                        }
                     }
                 }
             }

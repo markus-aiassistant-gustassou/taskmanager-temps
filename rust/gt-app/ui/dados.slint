@@ -8,6 +8,8 @@ export struct LinhaProcesso {
     memoria: string,
     disco: string,
     rede: string,
+    gpu-memoria: string,
+    gpu-motor: string,
 }
 
 export struct LinhaHistorico {
@@ -78,6 +80,18 @@ export struct CartaoDesempenho {
     selecionado: bool,
 }
 
+export struct LinhaMenu {
+    rotulo: string,
+    habilitado: bool,
+    separador: bool,
+    marcado: bool,
+}
+
+export struct LinhaCaixa {
+    rotulo: string,
+    marcado: bool,
+}
+
 export global Dados {
     in-out property <[LinhaProcesso]> processos: [];
     in-out property <string> processos-cpu-total: "—";
@@ -86,6 +100,8 @@ export global Dados {
     in-out property <string> processos-rede-total: "—";
     in-out property <string> processos-estado: "";
     in-out property <int> processo-selecionado: 0;
+    in-out property <bool> mostrar-gpu-memoria: false;
+    in-out property <bool> mostrar-gpu-motor: false;
 
     in-out property <[CartaoDesempenho]> cartoes: [];
     in-out property <string> desempenho-titulo: "Desempenho";
@@ -97,6 +113,7 @@ export global Dados {
     in-out property <string> temperatura-resumo: "Temperaturas do hardware";
     in-out property <string> temperatura-detalhe: "Lendo sensores...";
     in-out property <string> temperatura-aviso: "";
+    in-out property <bool> temperatura-mostrar-instalar: false;
 
     in-out property <[LinhaHistorico]> historico: [];
     in-out property <string> historico-resumo: "";
@@ -120,6 +137,34 @@ export global Dados {
     in-out property <[LinhaServico]> servicos: [];
     in-out property <string> servicos-estado: "";
     in-out property <int> servicos-selecionado: -1;
+
+    in-out property <bool> acao-finalizar-hab: false;
+    in-out property <bool> acao-eficiencia-hab: false;
+    in-out property <bool> acao-hab-inicio-hab: false;
+    in-out property <bool> acao-desab-inicio-hab: false;
+    in-out property <bool> acao-prop-inicio-hab: false;
+    in-out property <bool> acao-desconectar-hab: false;
+    in-out property <bool> acao-logoff-hab: false;
+    in-out property <bool> acao-iniciar-srv-hab: false;
+    in-out property <bool> acao-parar-srv-hab: false;
+    in-out property <bool> acao-reiniciar-srv-hab: false;
+
+    in-out property <string> dialogo-tipo: "";
+    in-out property <string> dialogo-titulo: "";
+    in-out property <string> dialogo-mensagem: "";
+    in-out property <string> dialogo-confirmar-texto: "OK";
+    in-out property <length> dialogo-largura: 480px;
+    in-out property <string> nova-tarefa-texto: "";
+    in-out property <bool> nova-tarefa-admin: false;
+    in-out property <[string]> nova-tarefa-historico: [];
+
+    in-out property <[LinhaCaixa]> caixas: [];
+
+    in-out property <[LinhaMenu]> menu-itens: [];
+    in-out property <bool> menu-visivel: false;
+    in-out property <length> menu-x: 0px;
+    in-out property <length> menu-y: 0px;
+    in-out property <length> menu-altura: 8px;
 
     in-out property <string> config-tema: "Sistema";
     in-out property <string> config-pagina-inicial: "Processos";
@@ -152,4 +197,13 @@ export global Dados {
     callback config-opcao-mudou(string, bool);
     callback verificar-atualizacao();
     callback instalar-atualizacao();
+    callback acao-cabecalho(string);
+    callback menu-contexto(string, int, length, length);
+    callback menu-item-clicado(int);
+    callback menu-fechado();
+    callback dialogo-confirmado();
+    callback dialogo-cancelado();
+    callback caixa-clicada(int);
+    callback instalar-pawnio();
+    callback procurar-arquivo();
 }

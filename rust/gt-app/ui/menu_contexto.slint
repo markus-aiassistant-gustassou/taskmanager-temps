@@ -1,0 +1,70 @@
+// Menu de contexto sobreposto a janela.
+
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component MenuContexto inherits Rectangle {
+    width: 272px;
+    height: Dados.menu-altura;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Tema.borda;
+    background: Tema.cartao;
+
+    VerticalLayout {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 8px;
+        spacing: 2px;
+
+        for item[index] in Dados.menu-itens: Rectangle {
+            height: item.separador ? 9px : 28px;
+            width: parent.width;
+            background: transparent;
+
+            if item.separador: Rectangle {
+                x: 4px;
+                y: 4px;
+                width: parent.width - 8px;
+                height: 1px;
+                background: Tema.linha-grade;
+            }
+
+            if !item.separador: Rectangle {
+                width: parent.width;
+                height: 28px;
+                border-radius: 4px;
+                background: toque.has-hover && item.habilitado ? Tema.hover : transparent;
+
+                Text {
+                    x: 6px;
+                    y: 6px;
+                    width: 18px;
+                    text: "✓";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Tema.texto-primario;
+                    visible: item.marcado;
+                }
+
+                Text {
+                    x: 28px;
+                    y: 6px;
+                    width: parent.width - 36px;
+                    height: 16px;
+                    text: item.rotulo;
+                    overflow: elide;
+                    font-size: 13px;
+                    color: item.habilitado ? Tema.texto-primario : Tema.desabilitado;
+                }
+
+                toque := TouchArea {
+                    enabled: item.habilitado;
+                    pointer-event(event) => { EventResult.accept }
+                    clicked => { Dados.menu-item-clicado(index); }
+                }
+            }
+        }
+    }
+}

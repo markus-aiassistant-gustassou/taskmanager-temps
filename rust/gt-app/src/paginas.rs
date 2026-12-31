@@ -6,6 +6,7 @@ use gt_platform::diagnostico;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::estado::EstadoApp;
+use crate::estado_paginas::PedidoSensores;
 use crate::modelos_desempenho;
 use crate::modelos_listas;
 use crate::modelos_temperaturas;
@@ -49,6 +50,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     receber_servicos(ui, est);
     receber_sessoes(ui, est);
     receber_detalhes(ui, est);
+    receber_pawnio(ui, est);
     crate::callbacks::receber_atualizacao(ui, est);
     let agora = Instant::now();
     let pagina = est.pagina;
@@ -148,7 +150,9 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                 if !est.paginas.sen_pendente && agora >= est.paginas.sen_proxima {
                     est.paginas.sen_pendente = true;
                     est.paginas.sen_proxima = agora + intervalo;
-                    est.paginas.sen_worker.pedir(pagina != 2);
+                    est.paginas
+                        .sen_worker
+                        .pedir(PedidoSensores::Ler(pagina != 2));
                 }
             }
             3 => {
@@ -177,6 +181,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
         }
     }
     est.forcar = false;
+    crate::acoes_paginas::atualizar_botoes(ui, est);
 }
 
 /// Aplica a resposta do trabalhador de processos na tela atual.
@@ -227,6 +232,48 @@ fn receber_sensores(ui: &MainWindow, est: &mut EstadoApp) {
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             1 => modelos_desempenho::definir_desempenho(ui, est),
             _ => {}
+        }
+        if est.pagina == 2
+            && !est.paginas.pawn_perguntado
+            && !est.paginas.pawn_pendente
+            && ui.global::<Dados>().get_dialogo_tipo().is_empty()
+        {
+            est.paginas.pawn_perguntado = true;
+            crate::dialogos::perguntar_pawnio(ui, est);
+        }
+    }
+}
+
+/// Aplica o resultado da instalacao do PawnIO e pede nova leitura.
+fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
+    while let Some(resultado) = est.paginas.pawn_worker.tentar_receber() {
+        est.paginas.pawn_pendente = false;
+        match resultado {
+            Ok(codigo) => {
+                let instalado = est
+                    .paginas
+                    .sen_ultima
+                    .as_ref()
+                    .map(|leitura| leitura.pawnio_instalado)
+                    .unwrap_or(false);
+                if codigo != 0 && !instalado {
+                    crate::dialogos::abrir_aviso(
+                        ui,
+                        est,
+                        "PawnIO",
+                        "A instalação do PawnIO não terminou como esperado. Tente de novo pelo botão Instalar PawnIO ou pelo winget install namazso.PawnIO.",
+                    );
+                }
+            }
+            Err(erro) => {
+                diagnostico::registrar("PawnIO.Instalar", &erro);
+                crate::dialogos::abrir_aviso(ui, est, "PawnIO", &erro);
+            }
+        }
+        est.paginas.sen_proxima = Instant::now();
+        if !est.paginas.sen_pendente {
+            est.paginas.sen_worker.pedir(PedidoSensores::Recarregar);
+            est.paginas.sen_pendente = true;
         }
     }
 }

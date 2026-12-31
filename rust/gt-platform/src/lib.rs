@@ -28,6 +28,7 @@ pub mod info_sistema;
 pub mod inicializacao;
 pub mod linha_comando;
 pub mod pawnio;
+pub mod pawnio_instalador;
 pub mod placa_hawk;
 pub mod processo_amostragem;
 pub mod processo_conta;

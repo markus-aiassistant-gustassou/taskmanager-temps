@@ -90,6 +90,7 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
         dados.set_temperaturas(ModelRc::new(VecModel::from(Vec::<LinhaTemperatura>::new())));
         dados.set_temperaturas_altura(0.0);
         dados.set_temperatura_detalhe(texto("Lendo sensores..."));
+        dados.set_temperatura_mostrar_instalar(false);
         return;
     };
     let grupos = [
@@ -157,7 +158,17 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_temperaturas(ModelRc::new(VecModel::from(linhas)));
     dados.set_temperaturas_altura(altura);
     dados.set_temperatura_resumo(texto("Temperaturas do hardware"));
-    dados.set_temperatura_aviso(texto(leitura.mensagem.clone()));
+    let precisa_pawnio =
+        gt_platform::pawnio::precisa_instalar_pawnio(leitura.pawnio_instalado, &leitura.versao_pawnio);
+    dados.set_temperatura_mostrar_instalar(precisa_pawnio);
+    let aviso = if precisa_pawnio && !leitura.pawnio_instalado {
+        "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.".to_string()
+    } else if precisa_pawnio {
+        "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.".to_string()
+    } else {
+        leitura.mensagem.clone()
+    };
+    dados.set_temperatura_aviso(texto(aviso));
     let detalhe = if leitura.mensagem.is_empty() {
         format!("Leitura ao vivo · {total_sensores} sensores")
     } else {
