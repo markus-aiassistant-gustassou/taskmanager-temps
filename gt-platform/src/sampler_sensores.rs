@@ -14,6 +14,50 @@ use crate::smbios;
 
 const TTL_DETECCAO: std::time::Duration = std::time::Duration::from_secs(60);
 
+/// Falhas obrigatorias e opcionais da leitura de sensores.
+#[derive(Default)]
+pub(crate) struct FalhasLeitura {
+    obrigatorias: String,
+    placa_mae: String,
+}
+
+impl FalhasLeitura {
+    /// Acrescenta uma falha que deve aparecer para o usuario.
+    pub(crate) fn acrescentar_obrigatoria(&mut self, texto: &str) {
+        if !self.obrigatorias.is_empty() {
+            self.obrigatorias.push_str("; ");
+        }
+        self.obrigatorias.push_str(texto);
+    }
+
+    /// Guarda a falha da placa mae apenas para o diagnostico.
+    pub(crate) fn registrar_placa(&mut self, texto: &str) {
+        if !self.placa_mae.is_empty() {
+            self.placa_mae.push_str("; ");
+        }
+        self.placa_mae.push_str(texto);
+    }
+
+    /// Texto publico, sem as falhas opcionais da placa mae.
+    pub(crate) fn publica(&self, pawnio_instalado: bool) -> String {
+        if !pawnio_instalado {
+            "A leitura de processador e placa mãe precisa do driver PawnIO. Instale-o e abra o aplicativo como administrador.".to_string()
+        } else if !self.obrigatorias.is_empty() {
+            format!(
+                "Não foi possível abrir a leitura de hardware: {}",
+                self.obrigatorias.trim()
+            )
+        } else {
+            String::new()
+        }
+    }
+
+    /// Texto das falhas da placa mae para o log.
+    pub(crate) fn placa(&self) -> &str {
+        &self.placa_mae
+    }
+}
+
 /// Amostrador persistente de todos os sensores.
 pub struct SensorSampler {
     pub(crate) cpu: Option<SensorCpu>,
@@ -26,7 +70,7 @@ pub struct SensorSampler {
     pub(crate) ultima_nvidia: Option<Instant>,
     pub(crate) deteccao: Option<(Instant, DeteccaoPawnIo)>,
     pub(crate) minmax: HashMap<String, (f64, f64)>,
-    pub(crate) mensagem_erro: String,
+    pub(crate) falhas: FalhasLeitura,
     pub(crate) hardware_placa: Option<String>,
     pub(crate) nome_cpu: Option<String>,
 }
@@ -83,7 +127,7 @@ impl SensorSampler {
             ultima_nvidia: None,
             deteccao: None,
             minmax: HashMap::new(),
-            mensagem_erro: String::new(),
+            falhas: FalhasLeitura::default(),
             hardware_placa: None,
             nome_cpu: None,
         }
@@ -100,7 +144,7 @@ impl SensorSampler {
         self.nvidia = CacheNvidia::default();
         self.ultima_nvidia = None;
         self.deteccao = None;
-        self.mensagem_erro.clear();
+        self.falhas = FalhasLeitura::default();
     }
 
     /// Deteccao do PawnIO em cache de 60 segundos.
@@ -204,11 +248,7 @@ impl SensorSampler {
         }
 
         leitura.driver_disponivel = self.cpu.is_some() || self.placa.is_some();
-        if !deteccao.instalado {
-            leitura.mensagem = "A leitura de processador e placa mãe precisa do driver PawnIO. Instale-o e abra o aplicativo como administrador.".to_string();
-        } else if !self.mensagem_erro.is_empty() {
-            leitura.mensagem = format!("Não foi possível abrir a leitura de hardware: {}", self.mensagem_erro.trim());
-        }
+        leitura.mensagem = self.falhas.publica(deteccao.instalado);
         leitura
     }
 }
@@ -231,6 +271,33 @@ mod test {
             nome_cpu_curto("Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz"),
             "Intel Core i5-10400F"
         );
+    }
+
+    // Falha opcional da placa mae nao aparece na mensagem publica.
+    #[test]
+    fn falha_da_placa_nao_vira_mensagem_publica() {
+        let mut falhas = FalhasLeitura::default();
+        falhas.acrescentar_obrigatoria("CPU: sem driver");
+        falhas.registrar_placa("Placa mãe: arquivo ausente");
+        let mensagem = falhas.publica(true);
+        assert_eq!(
+            mensagem,
+            "Não foi possível abrir a leitura de hardware: CPU: sem driver"
+        );
+        assert!(!mensagem.contains("Placa mãe"));
+        let mut so_placa = FalhasLeitura::default();
+        so_placa.registrar_placa("Placa mãe: arquivo ausente");
+        assert_eq!(so_placa.publica(true), "");
+        assert_eq!(so_placa.placa(), "Placa mãe: arquivo ausente");
+    }
+
+    // PawnIO ausente continua sendo a mensagem publica principal.
+    #[test]
+    fn pawnio_ausente_continua_na_mensagem_publica() {
+        let mut falhas = FalhasLeitura::default();
+        falhas.acrescentar_obrigatoria("CPU: sem driver");
+        let mensagem = falhas.publica(false);
+        assert!(mensagem.contains("precisa do driver PawnIO"));
     }
 
     // Leitura real completa e leitura restrita deixam grupos de fora.

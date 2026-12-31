@@ -1,6 +1,5 @@
 //! Leitores por grupo do amostrador unificado de sensores.
 
-use std::path::Path;
 use std::time::Instant;
 
 use gt_core::sensores::{GrupoSensor, SensoresLeitura};
@@ -22,10 +21,7 @@ impl SensorSampler {
             match SensorCpu::abrir() {
                 Ok(cpu) => self.cpu = Some(cpu),
                 Err(erro) => {
-                    if !self.mensagem_erro.is_empty() {
-                        self.mensagem_erro.push_str("; ");
-                    }
-                    self.mensagem_erro.push_str(&format!("CPU: {erro}"));
+                    self.falhas.acrescentar_obrigatoria(&format!("CPU: {erro}"));
                 }
             }
         }
@@ -83,15 +79,12 @@ impl SensorSampler {
     pub(crate) fn ler_placa(&mut self, leitura: &mut SensoresLeitura) {
         if !self.placa_tentada {
             self.placa_tentada = true;
-            let caminho = std::env::var("GT_HAWK_SYS")
-                .unwrap_or_else(|_| r"C:\ProgramData\BlackSharp\HAWK\HAWK.sys".to_string());
-            match SensorPlacaHawk::abrir(Path::new(&caminho)) {
+            let caminho = crate::hawk_instalador::caminho_driver();
+            match SensorPlacaHawk::abrir(&caminho) {
                 Ok(placa) => self.placa = Some(placa),
                 Err(erro) => {
-                    if !self.mensagem_erro.is_empty() {
-                        self.mensagem_erro.push_str("; ");
-                    }
-                    self.mensagem_erro.push_str(&format!("Placa mãe: {erro}"));
+                    self.falhas.registrar_placa(&erro.to_string());
+                    crate::diagnostico::registrar("Sensores placa", self.falhas.placa());
                 }
             }
         }

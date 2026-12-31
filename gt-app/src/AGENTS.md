@@ -90,12 +90,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 42-48 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `alca_da_janela` | 51-59 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
-| `ocultar_para_bandeja` | 62-74 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
-| `restaurar_da_bandeja` | 77-91 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 94-97 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 105-312 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 47-53 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `alca_da_janela` | 56-64 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
+| `ocultar_para_bandeja` | 67-79 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
+| `restaurar_da_bandeja` | 82-96 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
+| `fechar` | 99-102 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+| `executar` | 110-322 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `menus.rs`
 

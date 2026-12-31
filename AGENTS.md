@@ -1,6 +1,6 @@
 # Gerenciador de Tarefas com Temperaturas
 
-Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.9.1).
+Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.9.2).
 
 ## Layout
 
@@ -22,7 +22,7 @@ cargo build --release -p gt-app
 cargo test --release --workspace
 ```
 
-Build de release de verdade embute o instalador do PawnIO e os recursos do Windows (manifesto de administrador, DPI por monitor e versão do executável) com as variáveis `GT_PAWNIO_SETUP_EXE` (caminho do `PawnIO_setup.exe` oficial 2.2.0) e `GT_EMBUTIR_RECURSOS=1`; sem elas, a build de desenvolvimento sai sem esses recursos. Detalhes em `docs/instalacao-atualizacao.md`.
+Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os recursos do Windows (manifesto de administrador, DPI por monitor e versão do executável) com `GT_PAWNIO_SETUP_EXE` (caminho do `PawnIO_setup.exe` oficial 2.2.0), `GT_HAWK_SYS_FILE` (caminho do `HAWK.sys` oficial 1.0.1) e `GT_EMBUTIR_RECURSOS=1`; sem elas, a build de desenvolvimento sai sem esses recursos. Detalhes em `docs/instalacao-atualizacao.md`.
 
 ## Regras do projeto
 

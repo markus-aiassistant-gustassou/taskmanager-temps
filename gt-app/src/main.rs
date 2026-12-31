@@ -24,6 +24,11 @@ mod pawnio_embutido {
     include!(concat!(env!("OUT_DIR"), "/pawnio_setup.rs"));
 }
 
+/// Bytes do driver HAWK embutido, gerados pelo script de compilacao.
+mod hawk_embutido {
+    include!(concat!(env!("OUT_DIR"), "/hawk_sys.rs"));
+}
+
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -110,6 +115,11 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
             Configuracao::default()
         }
     };
+    if let Err(erro) =
+        gt_platform::hawk_instalador::garantir_driver(crate::hawk_embutido::HAWK_SYS)
+    {
+        diagnostico::registrar("HAWK", &erro.to_string());
+    }
     let bandeja = Bandeja::nova();
     if bandeja.is_none() {
         diagnostico::registrar("Bandeja", "Nao foi possivel criar a janela da bandeja.");

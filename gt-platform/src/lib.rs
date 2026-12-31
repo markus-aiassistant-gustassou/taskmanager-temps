@@ -19,6 +19,7 @@ pub mod discos;
 pub mod energia_cpu;
 pub mod gpu_nvapi;
 pub mod hawk;
+pub mod hawk_instalador;
 mod http;
 pub mod icones;
 pub mod janela;

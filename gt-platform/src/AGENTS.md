@@ -273,6 +273,24 @@
 | `test.tamanhos_batem_com_o_protocolo` | 322-327 | none | Tamanhos dos pacotes de chip batem com o protocolo. |
 | `test.codigos_batem_com_as_constantes` | 331-337 | none | Codigos de controle de chip batem com as constantes do DriverAPI. |
 
+### `hawk_instalador.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `erro_arquivo` | 29-34 | `caminho: &Path, motivo: &std::io::Error` | Monta o erro de arquivo com o caminho e o motivo original. |
+| `caminho_driver_de` | 37-42 | `valor: Option<OsString>` | Resolve o caminho do driver a partir do valor da variavel. |
+| `caminho_driver` | 45-47 | none | Caminho do driver, respeitando a variavel de ambiente GT_HAWK_SYS. |
+| `caminho_temporario` | 50-60 | `destino: &Path` | Nome temporario no mesmo diretorio do destino, para troca atomica. |
+| `garantir_arquivo` | 68-117 | `caminho: &Path, bytes: &[u8]` | Garante o arquivo do driver no caminho pedido sem sobrescrever um existente. |
+| `garantir_driver` | 124-126 | `bytes: &[u8]` | Grava o driver embutido no caminho configurado para esta maquina. |
+| `test.pasta_temporaria` | 133-139 | `nome: &str` | Cria uma pasta temporaria unica para o teste. |
+| `test.Limpeza.drop` | 146-148 | `&mut self` | Apaga a pasta criada pelo teste. |
+| `test.grava_driver_quando_arquivo_nao_existe` | 153-159 | none | O driver e criado com as pastas necessarias e os bytes exatos. |
+| `test.nao_sobrescreve_driver_existente` | 163-171 | none | Um arquivo existente nao e substituido. |
+| `test.sem_bytes_nao_cria_arquivo` | 175-181 | none | Sem bytes embutidos nada e criado. |
+| `test.destino_pasta_e_recusado` | 185-190 | none | Uma pasta no destino e recusada em vez de sobrescrita. |
+| `test.caminho_do_driver_usa_variavel_quando_valida` | 194-204 | none | O caminho padrao e usado sem a variavel e a variavel vazia. |
+
 ### `historico_sampler.rs`
 
 | Function | Lines | Parameters | Description |
@@ -573,28 +591,34 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `SensorSampler.ler_cpu` | 19-80 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
-| `SensorSampler.ler_placa` | 83-123 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 126-199 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 202-221 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_cpu` | 18-76 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
+| `SensorSampler.ler_placa` | 79-116 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 119-192 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 195-214 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `agora_unix` | 35-40 | none | Segundos Unix atuais. |
-| `nome_cpu_curto` | 43-49 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
-| `nome_placa_curto` | 52-70 | none | Nome curto da placa mae: fabricante resumido e produto. |
-| `SensorSampler.new` | 74-90 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
-| `SensorSampler.recarregar` | 93-104 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
-| `SensorSampler.deteccao_pawnio` | 107-116 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
-| `SensorSampler.criar_sensor` | 119-154 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
-| `SensorSampler.cpu_curta` | 157-169 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
-| `SensorSampler.hardware_placa` | 172-184 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 187-213 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 218-220 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 229-234 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.leitura_real_completa_e_restrita` | 238-271 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `FalhasLeitura.acrescentar_obrigatoria` | 26-31 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
+| `FalhasLeitura.registrar_placa` | 34-39 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
+| `FalhasLeitura.publica` | 42-53 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
+| `FalhasLeitura.placa` | 56-58 | `&self` | Texto das falhas da placa mae para o log. |
+| `agora_unix` | 79-84 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 87-93 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 96-114 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 118-134 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 137-148 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 151-160 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 163-198 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 201-213 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 216-228 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 231-253 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 258-260 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 269-274 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 278-292 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 296-301 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.leitura_real_completa_e_restrita` | 305-338 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
 
 ### `sensores_cpu.rs`
 

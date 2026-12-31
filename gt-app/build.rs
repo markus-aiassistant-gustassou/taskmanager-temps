@@ -1,6 +1,7 @@
 //! Script de compilacao: gera o codigo Rust da interface Slint, embute o
-//! instalador do PawnIO quando GT_PAWNIO_SETUP_EXE aponta para o arquivo e,
-//! com GT_EMBUTIR_RECURSOS=1, embute manifesto e versao do Windows.
+//! instalador do PawnIO quando GT_PAWNIO_SETUP_EXE aponta para o arquivo,
+//! embute o driver HAWK quando GT_HAWK_SYS_FILE aponta para o arquivo e, com
+//! GT_EMBUTIR_RECURSOS=1, embute manifesto e versao do Windows.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -61,7 +62,7 @@ fn encontrar_rc() -> Option<PathBuf> {
 
 /// Gera o .rc de versao e compila os recursos do Windows para o executavel.
 fn embutir_recursos(saida: &Path) {
-    let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.1".to_string());
+    let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.2".to_string());
     let mut partes: Vec<&str> = versao.split('.').collect();
     while partes.len() < 4 {
         partes.push("0");
@@ -97,24 +98,49 @@ fn embutir_recursos(saida: &Path) {
     }
 }
 
-fn main() {
-    slint_build::compile("ui/main.slint").expect("compilar ui/main.slint");
-    println!("cargo:rerun-if-env-changed=GT_PAWNIO_SETUP_EXE");
-    println!("cargo:rerun-if-env-changed=GT_EMBUTIR_RECURSOS");
-    let expressao = match env::var_os("GT_PAWNIO_SETUP_EXE") {
-        Some(caminho) if Path::new(&caminho).exists() => {
+/// Monta a expressao Rust que embute o arquivo indicado pela variavel.
+fn embutir_arquivo(variavel: &str) -> String {
+    println!("cargo:rerun-if-env-changed={variavel}");
+    match env::var_os(variavel) {
+        Some(caminho) if Path::new(&caminho).is_file() => {
             println!("cargo:rerun-if-changed={}", caminho.to_string_lossy());
             format!("include_bytes!(r#\"{}\"#)", caminho.to_string_lossy())
         }
-        _ => "&[]".to_string(),
-    };
+        Some(caminho) => {
+            println!(
+                "cargo:warning={variavel} aponta para um arquivo inexistente: {}",
+                caminho.to_string_lossy()
+            );
+            "&[]".to_string()
+        }
+        None => "&[]".to_string(),
+    }
+}
+
+fn main() {
+    slint_build::compile("ui/main.slint").expect("compilar ui/main.slint");
+    println!("cargo:rerun-if-env-changed=GT_EMBUTIR_RECURSOS");
+    let recursos = env::var_os("GT_EMBUTIR_RECURSOS").is_some_and(|v| v != "0");
+    let pawnio = embutir_arquivo("GT_PAWNIO_SETUP_EXE");
+    let hawk = embutir_arquivo("GT_HAWK_SYS_FILE");
+    if recursos && pawnio == "&[]" {
+        println!("cargo:warning=GT_PAWNIO_SETUP_EXE nao definido; instalador do PawnIO nao embutido");
+    }
+    if recursos && hawk == "&[]" {
+        println!("cargo:warning=GT_HAWK_SYS_FILE nao definido; driver HAWK nao embutido");
+    }
     let saida = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR do build"));
     std::fs::write(
         saida.join("pawnio_setup.rs"),
-        format!("pub static PAWNIO_SETUP: &[u8] = {expressao};\n"),
+        format!("pub static PAWNIO_SETUP: &[u8] = {pawnio};\n"),
     )
     .expect("gravar pawnio_setup.rs");
-    if env::var_os("GT_EMBUTIR_RECURSOS").is_some_and(|v| v != "0") {
+    std::fs::write(
+        saida.join("hawk_sys.rs"),
+        format!("pub static HAWK_SYS: &[u8] = {hawk};\n"),
+    )
+    .expect("gravar hawk_sys.rs");
+    if recursos {
         embutir_recursos(&saida);
     }
 }

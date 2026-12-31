@@ -18,15 +18,16 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 ## Instalação
 
-Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar.
+Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar, e o arquivo `taskmanager-temps-licencas.zip` com os avisos e as licenças dos drivers de terceiros usados pelo executável.
 
 Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa.
 
 ## Requisitos
 
 - Windows 11 x64.
-- Administrador para abrir (manifesto exige elevação; o driver de sensores exige para ler processador e placa mãe).
-- Para temperatura do processador e da placa mãe: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Sem o driver, GPU e discos continuam funcionando; processador e placa mãe aparecem como indisponíveis.
+- Administrador para abrir (manifesto exige elevação; os drivers de sensores exigem para ler processador e placa mãe).
+- Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`.
+- Para temperatura e ventoinhas da placa mãe: driver HAWK 1.0.1 (BlackSharp.Driver, licença MPL-2.0). Nas builds de release, o `HAWK.sys` oficial assinado vai embutido no executável e é gravado em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys` na abertura quando ainda não existe. Sem o driver, ou em placa sem o chip ITE suportado, CPU, GPU e discos continuam funcionando e a página Temperaturas não mostra aviso de erro; o detalhe fica no `diagnostico.log`.
 
 ## Onde ficam os dados
 
@@ -45,15 +46,16 @@ cargo test --release --workspace
 
 O executável sai em `target\release\gt-app.exe`, sem dependência de runtime para levar para outra máquina.
 
-Para a build de release, embuta o instalador oficial do PawnIO e os recursos do Windows (manifesto de administrador e versão do executável) com as duas variáveis de ambiente. Baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`), confira o hash e compile assim:
+Para a build de release, embuta o instalador oficial do PawnIO, o driver HAWK e os recursos do Windows (manifesto de administrador e versão do executável) com as três variáveis de ambiente. Baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`) e o `HAWK.sys` do release oficial do BlackSharp.Driver 1.0.1 (arquivo `HAWK/HAWK.sys` do pacote `BlackSharp.Driver-x64-microsoft.7z`, versão 1.0.1.0, sha256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0`), confira a versão e a assinatura Microsoft e compile assim:
 
 ```
 $env:GT_PAWNIO_SETUP_EXE = 'C:\caminho\PawnIO_setup.exe'
+$env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 ```
 
-O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup). Sem as variáveis, a compilação sai sem o instalador embutido e sem manifesto e versão embutidos (modo de desenvolvimento), e o programa orienta instalar o driver pelo winget.
+O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup) e o driver HAWK oficial (MPL-2.0; origem e aviso em `THIRD_PARTY_NOTICES.md`, licença em `licenses/MPL-2.0.txt`). Sem as variáveis, a compilação sai sem os recursos embutidos (modo de desenvolvimento), e o programa orienta instalar o PawnIO pelo winget.
 
 ## Gerar o instalador
 
@@ -61,7 +63,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.9.1 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.9.2 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.
@@ -80,4 +82,4 @@ A versão C# 0.8.1 ficou preservada na tag `v0.8.1` e no ramo `legacy/csharp-0.8
 
 ## Aviso legal
 
-Projeto independente, sem vínculo com a Microsoft. Não contém arquivos, ícones ou código do Gerenciador de Tarefas do Windows.
+Projeto independente, sem vínculo com a Microsoft. Não contém arquivos, ícones ou código do Gerenciador de Tarefas do Windows. O PawnIO e o HAWK são projetos de terceiros e mantêm suas próprias licenças; o HAWK está descrito em `THIRD_PARTY_NOTICES.md`.

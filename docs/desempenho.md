@@ -190,3 +190,17 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   traço e não viram zero.
 - Nenhuma mudança na política de coleta: na página Desempenho o
   amostrador de sensores continua lendo apenas CPU e GPU.
+
+## Versão 0.9.2 (janela responsiva e HAWK)
+
+- A janela deixa de ter tamanho fixo em 940x640: o tamanho preferido é
+  mantido na abertura, mas maximizar, usar Snap ou arrastar a borda faz o
+  conteúdo ocupar toda a janela, sem faixa cinza.
+- O driver HAWK 1.0.1 oficial assinado vai embutido no executável e é
+  gravado em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys` na abertura quando
+  ainda não existe. Com ele, a página Temperaturas volta a ler a placa-mãe
+  e as ventoinhas.
+- Falhas opcionais do sensor de placa-mãe deixam de aparecer no banner
+  amarelo e vão para o `diagnostico.log`; os avisos acionáveis do PawnIO
+  continuam na página.
+- Nenhuma mudança na política de coleta de sensores.
