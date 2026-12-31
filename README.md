@@ -4,11 +4,11 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 ## O que faz
 
-- **Processos**: lista agrupada com contagem, ícones, mapa de calor em CPU, memória, disco, rede e GPU, busca (também por caminho, usuário e grupo), filtros rápidos (sem resposta, usando rede, GPU ou disco, sem editor identificado), ordenação por cabeçalho, modo árvore de processos pai e filho, pausa da atualização com coleta avulsa (F5), opção de seguir o processo selecionado, atalhos de teclado (Ctrl+F, Esc, Espaço e F5) e menu de contexto (ver detalhes, finalizar tarefa, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar, propriedades), executar nova tarefa e mapa de calor.
+- **Processos**: lista ordenada por uso de memória, com totais de CPU, memória, disco e rede no cabeçalho, busca (também por caminho, descrição, editor, usuário, grupo e PID), colunas opcionais de memória e motor da GPU, pausa da atualização com coleta avulsa (F5), atalhos de teclado (Ctrl+F, Esc, Espaço e F5), menu de contexto (ver detalhes, alternar para, finalizar tarefa, colunas de GPU, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar e propriedades) e executar nova tarefa.
 - **Detalhes**: lista completa por processo, com PID, status, usuário, CPU, memória privada, arquitetura e descrição. Menu de contexto com ver detalhes, finalizar tarefa, finalizar árvore, definir prioridade, definir afinidade, modo de eficiência, depurar, despejo e propriedades. O painel de detalhes (menu ou duplo clique) mostra linha de comando, processo pai, processos filhos, serviços associados, editor do arquivo e estado da assinatura digital com publicador, tudo sob demanda.
 - **Acessibilidade**: foco de teclado visível nas listas, nomes em botões de ícone e tema de Alto Contraste quando o Windows está nesse modo.
 - **Desempenho**: cartões laterais com mini gráficos 60 segundos; gráficos e estatísticas de CPU, Memória, cada Disco, Rede e GPU. A CPU e a GPU mostram temperatura no cartão.
-- **Temperaturas (nova)**: cartões de Processador, Placa de vídeo, Placa mãe e ventoinhas e Armazenamento, com valor atual, faixa mínima e máxima, barras e calor.
+- **Temperaturas (nova)**: grupos de Processador, Placa-mãe, Placa de vídeo, Armazenamento, Ventoinhas e Outros, com valor atual, faixa mínima e máxima desde a abertura e barra de intensidade.
 - **Aplicativos de inicialização**: itens das chaves Run e pastas de inicialização, com o fornecedor resolvido pelo destino dos atalhos, habilitar e desabilitar, propriedades.
 - **Usuários**: todas as sessões interativas do Windows com uso por usuário, desconectar e fazer logoff com confirmação.
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
@@ -30,50 +30,53 @@ Com o programa instalado, dá para atualizar por ele mesmo: página Configuraç�
 
 ## Onde ficam os dados
 
-- Sensores: LibreHardwareMonitorLib 0.9.6 (contribuição de terceiros; MPL 2.0 e licenças em THIRD-PARTY-NOTICES do projeto original) e nvidia-smi quando existe.
+- Sensores: leitura direta feita pelo programa, sem biblioteca de terceiros de sensor: PawnIO/MSR para o processador, chip ITE via HAWK para a placa-mãe, NVAPI e nvidia-smi para a GPU e NVMe/SMART para os discos.
 - Configurações: `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json`.
 - Nenhum dado pessoal sai do computador. Ao verificar atualizações, o programa consulta a página de releases no GitHub e baixa o instalador da versão nova, somente quando você clica em Verificar atualizações ou Baixar e instalar.
 
 ## Compilar
 
-Requer SDK do .NET 10 no Windows:
+Requer Rust no Windows (o workspace usa edition 2024 e pede Rust 1.85 ou mais novo). Na raiz do repositório:
 
 ```
-dotnet build src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Release
+cargo build --release -p gt-app
+cargo test --release --workspace
 ```
 
-Pacote para outra máquina (exige o .NET 10 Desktop Runtime na máquina, ou use `--self-contained`):
+O executável sai em `target\release\gt-app.exe`, sem dependência de runtime para levar para outra máquina.
+
+Para a build de release, embuta o instalador oficial do PawnIO e os recursos do Windows (manifesto de administrador e versão do executável) com as duas variáveis de ambiente. Baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`), confira o hash e compile assim:
 
 ```
-dotnet publish src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publicacao
+$env:GT_PAWNIO_SETUP_EXE = 'C:\caminho\PawnIO_setup.exe'
+$env:GT_EMBUTIR_RECURSOS = '1'
+cargo build --release -p gt-app
 ```
 
-Para embutir o instalador oficial do PawnIO na build de release (como faz o LibreHardwareMonitor), baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`), confira o hash e publique passando o caminho:
-
-```
-dotnet publish src\GerenciadorTemperaturas\GerenciadorTemperaturas.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PawnIoSetupPath=C:\caminho\PawnIO_setup.exe -o publicacao
-```
-
-O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup). Sem a propriedade, a compilação sai sem o recurso embutido e o programa orienta instalar pelo winget.
+O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup). Sem as variáveis, a compilação sai sem o instalador embutido e sem manifesto e versão embutidos (modo de desenvolvimento), e o programa orienta instalar o driver pelo winget.
 
 ## Gerar o instalador
 
-Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A versão do instalador precisa ser a mesma do `<Version>` em `src/GerenciadorTemperaturas/GerenciadorTemperaturas.csproj` e da tag da release:
+Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A versão do instalador precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release:
 
 ```
-copy publicacao\taskmanager-temps.exe installer\app\
-iscc.exe /DMyAppVersion=0.7.0 installer\taskmanager-temps.iss
+copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
+iscc.exe /DMyAppVersion=0.9.0 installer\taskmanager-temps.iss
 ```
 
-A saída é `dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.
+A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.
 
 ## Estrutura
 
-- `src/GerenciadorTemperaturas`: aplicação WPF.
-- `src/GerenciadorTemperaturas.Core`: medição de processos, desempenho, sensores, serviços, inicialização.
-- `tests/GerenciadorTemperaturas.Testes`: testes unitários e sonda `--vivo`.
+- `gt-app`: interface Slint (janela, nove páginas, diálogos, menus e bandeja).
+- `gt-platform`: leitura e ações do Windows (processos, desempenho, sensores, serviços, sessões, SRUM, SHELL e atualizador).
+- `gt-core`: modelos e cálculos puros, formatação pt-BR, configuração e testes sem Windows.
+- `gt-probe`: sondas de conferência em tempo real, fora da interface.
+- `installer`: roteiro Inno Setup do instalador.
 - `docs/comportamento-original.md`: comportamento observado do Gerenciador original.
 - `docs/sensores.md`: sensores confirmados na máquina de referência.
+
+A versão C# 0.8.1 ficou preservada na tag `v0.8.1` e no ramo `legacy/csharp-0.8.1`.
 
 ## Aviso legal
 

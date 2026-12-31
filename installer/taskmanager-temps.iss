@@ -3,7 +3,7 @@
 ; O executavel publicado deve estar em installer\app\taskmanager-temps.exe
 
 #ifndef MyAppVersion
-#define MyAppVersion "0.8.1"
+#define MyAppVersion "0.9.0"
 #endif
 #ifndef MyOutputBaseFilename
 #define MyOutputBaseFilename "taskmanager-temps-setup"

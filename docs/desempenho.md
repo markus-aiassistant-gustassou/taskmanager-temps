@@ -155,3 +155,23 @@ os recursos novos.
 - Novas leituras rodam só nas páginas Usuários (sessões a cada 2
   segundos, com cache) e Serviços (registro a cada 60 segundos). Nada
   novo roda minimizado.
+
+## Versão 0.9.0 (Rust)
+
+Primeira versão Rust, medida na mesma máquina de referência, com o
+processo inteiro instalado, página Processos visível, 10 segundos de
+acomodação e amostras a cada 5 segundos por 60 segundos:
+
+- CPU estável em torno de 3,1% de um núcleo (1,39 segundo de CPU em 45
+  segundos entre as amostras de 15 e 60 segundos). Contando a abertura,
+  foram 3,02 segundos de CPU em cerca de 70 segundos.
+- Memória de trabalho (Working Set) estável perto de 62 MB, com máximo
+  de 62,38 MB nas amostras.
+- Comparação: na C# 0.7.4 o processo inteiro na página Processos ficava
+  entre 6,6% e 7,0% de um núcleo, e a sonda da 0.8.0 media o
+  ProcessoSampler em 40,7 ms por chamada (4,7% de um núcleo só do
+  coletor). O Rust inteiro roda, portanto, com menos da metade do uso
+  de CPU medido do C# na mesma página, e com memória parecida com os
+  63,9 MB registrados na base antiga minimizada.
+- A política de coleta continua sem trabalho novo por segundo com a
+  janela oculta ou minimizada.

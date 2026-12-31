@@ -742,5 +742,5 @@
 <!-- folder-indexes:begin -->
 ## Folder indexes
 
-- [rust/gt-platform/src/hawk/AGENTS.md](hawk/AGENTS.md)
+- [gt-platform/src/hawk/AGENTS.md](hawk/AGENTS.md)
 <!-- folder-indexes:end -->

@@ -3,6 +3,8 @@
 Medição feita pelo vigia em 27 de dezembro de 2026, com o LibreHardwareMonitor
 0.9.6 em modo de sonda somente leitura. Esta máquina tem Windows 11 Pro
 build 26300, Intel Core i5-10400F, Gigabyte H410M H e GeForce RTX 4070.
+Registro exploratório anterior à implementação: os valores abaixo mostram o
+que o hardware expõe, e a versão Rust lê esses sensores diretamente.
 
 ## Sem nenhum driver adicional
 
@@ -49,6 +51,9 @@ Carga curta nos seis núcleos por 20 segundos, com leitura a cada 5 segundos:
    por palpite.
 3. Se o PawnIO estiver ausente, a página mostra GPU e discos normalmente e
    explica que processador e placa mãe dependem do driver, com botão de ajuda.
-4. A biblioteca LibreHardwareMonitorLib 0.9.6 será consumida em uma camada
-   própria de sensores, com licença Mozilla Public License 2.0 preservada e o
-   driver tratado como componente externo instalado à parte.
+4. A versão Rust (0.9.0) lê os sensores diretamente, sem biblioteca de
+   terceiros: processador por PawnIO/MSR, placa-mãe pelo chip ITE via HAWK,
+   GPU por NVAPI (com nvidia-smi para clocks e potência) e discos por
+   NVMe/SMART. O instalador oficial do PawnIO (GPLv2 com exceção de ligação
+   via IOCTL) vai embutido no executável de release, e sem ele segue o
+   comportamento do item 3.

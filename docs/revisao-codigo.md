@@ -2,6 +2,8 @@
 
 Revisão feita segundo o coding-standards em 2026-12-29. Sem mudança de comportamento, salvo as correções do Histórico.
 
+> Registro histórico da versão C# 0.6.0, mantido para consulta. A versão vigente é a Rust 0.9.0; nada desta lista é pendência do Rust, e os caminhos `.cs` e `.xaml` abaixo se referem ao código preservado na tag `v0.8.1` e no ramo `legacy/csharp-0.8.1`.
+
 ## Corrigido nesta rodada
 
 1. Resumo do Histórico mostrava o horário da filtragem em vez do horário da leitura; agora usa o momento em que a leitura terminou (`_historicoLidoEm`).
