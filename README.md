@@ -13,7 +13,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Usuários**: todas as sessões interativas do Windows com uso por usuário, desconectar e fazer logoff com confirmação.
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
 - **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções.
-- **Ícone próprio**: lista de tarefas com termômetro no executável, na janela, na bandeja e nos atalhos.
+- **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
 
 - **Histórico de aplicativos**: uso dos últimos 30 dias por aplicativo (tempo de CPU, rede e notificações), lido do banco SRUM do Windows pela `srumapi.dll`, a mesma fonte do Gerenciador de Tarefas. Mostra o usuário atual e as contas de sistema quando o programa roda como administrador; a opção "Mostrar histórico de todos os processos" nas Configurações alterna entre todos os aplicativos e somente pacotes, como no original. A leitura depende do serviço de Política de Diagnóstico (DPS) do Windows estar em execução; sem ele, a página mostra um aviso e o restante do programa continua funcionando.
 
@@ -64,7 +64,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.9.4 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.9.5 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

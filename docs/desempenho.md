@@ -224,3 +224,11 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   embutido em tamanhos de 16 a 256 px. O mesmo ícone aparece na janela, na
   barra de tarefas, na bandeja, nos atalhos e no instalador.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.9.5 (ícone igual à marca do aplicativo)
+
+- O ícone do executável, da janela, da bandeja, dos atalhos e do instalador
+  passa a ser a mesma marca exibida ao lado do nome no canto superior
+  esquerdo da janela: quadrado azul `#2D7DD2` com uma linha branca de pulso.
+- O desenho anterior, com lista de tarefas e termômetro, foi substituído.
+- Nenhuma mudança na política de coleta de sensores.
