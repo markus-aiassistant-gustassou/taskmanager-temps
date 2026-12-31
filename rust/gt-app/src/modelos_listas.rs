@@ -12,14 +12,17 @@ use crate::{
     LinhaServico, LinhaUsuario, MainWindow,
 };
 
+/// Converte um texto comum em texto compartilhado da interface.
 fn texto(valor: impl Into<String>) -> SharedString {
     SharedString::from(valor.into())
 }
 
+/// Verdadeiro quando o valor contém a busca, ignorando maiúsculas e minúsculas.
 fn contem(valor: &str, busca: &str) -> bool {
     busca.trim().is_empty() || valor.to_lowercase().contains(&busca.trim().to_lowercase())
 }
 
+/// Cria uma linha de rótulo e valor do painel de informações.
 fn linha(rotulo: &str, valor: impl Into<String>) -> LinhaInfo {
     LinhaInfo {
         rotulo: texto(rotulo.to_string()),

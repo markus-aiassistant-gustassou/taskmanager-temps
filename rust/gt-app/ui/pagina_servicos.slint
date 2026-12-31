@@ -11,11 +11,11 @@ export component PaginaServicos inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-grupo: self.width - 68px;
-        property <length> x-conta: self.width - 148px;
-        property <length> x-tipo: self.width - 238px;
-        property <length> x-status: self.width - 324px;
-        property <length> largura-descricao: self.width - 540px;
+        property <length> x-grupo: self.width - 92px;
+        property <length> x-conta: self.width - 176px;
+        property <length> x-tipo: self.width - 266px;
+        property <length> x-status: self.width - 356px;
+        property <length> largura-descricao: self.width - 576px;
 
         Rectangle {
             y: 0;
@@ -29,7 +29,7 @@ export component PaginaServicos inherits Rectangle {
             Text { x: conteudo.x-status; y: 4px; width: 86px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-tipo; y: 4px; width: 90px; text: "Tipo de início"; font-size: 13px; color: Tema.cabecalho-texto; }
             Text { x: conteudo.x-conta; y: 4px; width: 80px; text: "Conta"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-grupo; y: 4px; width: 60px; text: "Grupo"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-grupo; y: 4px; width: 84px; text: "Grupo"; font-size: 13px; color: Tema.cabecalho-texto; }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
@@ -57,7 +57,7 @@ export component PaginaServicos inherits Rectangle {
                     Text { x: conteudo.x-status; y: 4px; width: 86px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-tipo; y: 4px; width: 90px; height: 20px; text: linha.tipo-inicio; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
                     Text { x: conteudo.x-conta; y: 4px; width: 80px; height: 20px; text: linha.conta; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
-                    Text { x: conteudo.x-grupo; y: 4px; width: 60px; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-grupo; y: 4px; width: 84px; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
 
                     toque := TouchArea {
                         clicked => { Dados.servico-clicado(index); }

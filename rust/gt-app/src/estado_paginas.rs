@@ -1,0 +1,227 @@
+//! Estado das paginas e dos trabalhadores em segundo plano.
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
+use std::time::Instant;
+
+use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
+use gt_core::desempenho::DesempenhoLeitura;
+use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
+use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
+use gt_core::processo::{ProcessoLeitura, TotaisSistema};
+use gt_core::sensores::{InfoSistema, SensoresLeitura};
+use gt_platform::atualizador::{self, ErroAtualizacao};
+use gt_platform::desempenho_sampler::DesempenhoSampler;
+use gt_platform::processo_detalhes::ProcessoDetalhes;
+use gt_platform::processo_sampler::ProcessoSampler;
+use gt_platform::sampler_sensores::SensorSampler;
+use gt_platform::{
+    historico_sampler, info_sistema, inicializacao, processo_detalhes, sessoes, servicos,
+};
+
+use crate::trabalhadores::Trabalhador;
+/// Pedido feito ao trabalhador de atualizacoes.
+pub enum PedidoAtualizacao {
+    /// Consulta a ultima release e a instalacao atual.
+    Verificar(String),
+    /// Baixa e confere o instalador.
+    Baixar {
+        /// Release com o instalador.
+        info: InfoAtualizacao,
+        /// Progresso em porcentagem compartilhado com a interface.
+        progresso: Arc<AtomicU32>,
+    },
+}
+
+/// Resposta do trabalhador de atualizacoes.
+pub enum RespostaAtualizacao {
+    /// Resultado da consulta e se a copia esta instalada.
+    Verificado(Result<(ResultadoVerificacao, bool), ErroAtualizacao>),
+    /// Caminho do instalador baixado e conferido.
+    Baixado(Result<PathBuf, ErroAtualizacao>),
+}
+
+/// Estado das paginas e dos trabalhadores em segundo plano.
+pub struct EstadoPaginas {
+    /// Amostra de processos.
+    pub proc_worker: Trabalhador<bool, (Vec<ProcessoLeitura>, TotaisSistema)>,
+    pub proc_pendente: bool,
+    pub proc_ultima: Vec<ProcessoLeitura>,
+    pub proc_totais: TotaisSistema,
+    pub proc_proxima: Instant,
+    /// Desempenho e informacoes do sistema.
+    pub des_worker: Trabalhador<(), (DesempenhoLeitura, InfoSistema)>,
+    pub des_pendente: bool,
+    pub des_ultima: Option<DesempenhoLeitura>,
+    pub des_info: Option<InfoSistema>,
+    pub des_proxima: Instant,
+    pub hist_cpu: VecDeque<f64>,
+    pub hist_memoria: VecDeque<f64>,
+    pub hist_disco: VecDeque<f64>,
+    pub hist_rede: VecDeque<f64>,
+    pub hist_gpu: VecDeque<f64>,
+    pub cartao: usize,
+    /// Sensores unificados.
+    pub sen_worker: Trabalhador<bool, SensoresLeitura>,
+    pub sen_pendente: bool,
+    pub sen_ultima: Option<SensoresLeitura>,
+    pub sen_proxima: Instant,
+    /// Historico SRUM.
+    pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, String>>,
+    pub hist_pendente: bool,
+    pub hist_ultima: Option<HistoricoAplicativosLeitura>,
+    pub hist_proxima: Instant,
+    pub hist_carregado: bool,
+    /// Inicializacao.
+    pub ini_worker: Trabalhador<(), Vec<ItemInicializacao>>,
+    pub ini_pendente: bool,
+    pub ini_ultima: Vec<ItemInicializacao>,
+    pub ini_carregada: bool,
+    pub inicializacao_selecionada: i32,
+    /// Servicos.
+    pub srv_worker: Trabalhador<(), Vec<ItemServico>>,
+    pub srv_pendente: bool,
+    pub srv_ultima: Vec<ItemServico>,
+    pub srv_proxima: Instant,
+    pub servico_selecionado: i32,
+    /// Sessoes WTS.
+    pub ses_worker: Trabalhador<bool, Vec<SessaoUsuario>>,
+    pub ses_pendente: bool,
+    pub ses_ultima: Vec<SessaoUsuario>,
+    pub ses_proxima: Instant,
+    pub usuario_selecionado: i32,
+    /// Detalhes do processo escolhido.
+    pub det_worker: Trabalhador<(u32, i64, Vec<ProcessoLeitura>), Option<ProcessoDetalhes>>,
+    pub det_pendente: bool,
+    pub det_ultimo: Option<ProcessoDetalhes>,
+    pub det_pid: u32,
+    pub selecionado_pid: u32,
+    /// Atualizacao automatica.
+    pub atual_worker: Trabalhador<PedidoAtualizacao, RespostaAtualizacao>,
+    pub atual_pendente: bool,
+    pub atual_info: Option<InfoAtualizacao>,
+    pub atual_instalado: bool,
+    pub atual_baixando: bool,
+    pub atual_progresso: Option<Arc<AtomicU32>>,
+    /// Controle de pagina e coleta.
+    pub ultima_pagina: usize,
+    pub pode_coletar: bool,
+}
+
+impl EstadoPaginas {
+    /// Sobe os trabalhadores e prepara os campos de controle.
+    pub fn novo() -> Self {
+        let proc_worker = Trabalhador::novo(
+            || ProcessoSampler::new(),
+            |sampler, nome_completo: bool| sampler.amostrar(nome_completo),
+        );
+        let des_worker = Trabalhador::novo(
+            || (DesempenhoSampler::new(), info_sistema::ler()),
+            |estado, _: ()| {
+                let (sampler, info) = estado;
+                (sampler.amostrar(), info.clone())
+            },
+        );
+        let sen_worker = Trabalhador::novo(
+            || SensorSampler::new(),
+            |sampler, restrito: bool| sampler.ler(restrito),
+        );
+        let hist_worker = Trabalhador::novo(
+            || (),
+            |_, _: ()| historico_sampler::ler(None).map_err(|erro| erro.to_string()),
+        );
+        let ini_worker = Trabalhador::novo(|| (), |_, _: ()| inicializacao::ler_inicializacao());
+        let srv_worker = Trabalhador::novo(|| (), |_, _: ()| servicos::ler_servicos());
+        let ses_worker = Trabalhador::novo(
+            || (),
+            |_, completo: bool| sessoes::ler_sessoes_para_ui(completo),
+        );
+        let det_worker = Trabalhador::novo(
+            || (),
+            |_, (pid, inicio, amostra): (u32, i64, Vec<ProcessoLeitura>)| {
+                processo_detalhes::ler(pid, inicio, &amostra)
+            },
+        );
+        let atual_worker = Trabalhador::novo(|| (), |_, pedido: PedidoAtualizacao| match pedido {
+            PedidoAtualizacao::Verificar(versao) => {
+                let instalado = atualizador::esta_instalado().0;
+                let resultado = atualizador::verificar(&versao).map(|r| (r, instalado));
+                RespostaAtualizacao::Verificado(resultado)
+            }
+            PedidoAtualizacao::Baixar { info, progresso } => {
+                let avisar = move |p: u32| {
+                    progresso.store(p, Ordering::Relaxed);
+                };
+                RespostaAtualizacao::Baixado(atualizador::baixar_instalador(&info, None, Some(&avisar)))
+            }
+        });
+        let agora = Instant::now();
+        Self {
+            proc_worker,
+            proc_pendente: false,
+            proc_ultima: Vec::new(),
+            proc_totais: TotaisSistema::default(),
+            proc_proxima: agora,
+            des_worker,
+            des_pendente: false,
+            des_ultima: None,
+            des_info: None,
+            des_proxima: agora,
+            hist_cpu: VecDeque::new(),
+            hist_memoria: VecDeque::new(),
+            hist_disco: VecDeque::new(),
+            hist_rede: VecDeque::new(),
+            hist_gpu: VecDeque::new(),
+            cartao: 0,
+            sen_worker,
+            sen_pendente: false,
+            sen_ultima: None,
+            sen_proxima: agora,
+            hist_worker,
+            hist_pendente: false,
+            hist_ultima: None,
+            hist_proxima: agora,
+            hist_carregado: false,
+            ini_worker,
+            ini_pendente: false,
+            ini_ultima: Vec::new(),
+            ini_carregada: false,
+            inicializacao_selecionada: -1,
+            srv_worker,
+            srv_pendente: false,
+            srv_ultima: Vec::new(),
+            srv_proxima: agora,
+            servico_selecionado: -1,
+            ses_worker,
+            ses_pendente: false,
+            ses_ultima: Vec::new(),
+            ses_proxima: agora,
+            usuario_selecionado: -1,
+            det_worker,
+            det_pendente: false,
+            det_ultimo: None,
+            det_pid: 0,
+            selecionado_pid: 0,
+            atual_worker,
+            atual_pendente: false,
+            atual_info: None,
+            atual_instalado: false,
+            atual_baixando: false,
+            atual_progresso: None,
+            ultima_pagina: usize::MAX,
+            pode_coletar: false,
+        }
+    }
+
+    /// Reinicia os prazos das proximas coletas.
+    pub fn reiniciar_prazos(&mut self, agora: Instant) {
+        self.proc_proxima = agora;
+        self.des_proxima = agora;
+        self.sen_proxima = agora;
+        self.hist_proxima = agora;
+        self.srv_proxima = agora;
+        self.ses_proxima = agora;
+    }
+}

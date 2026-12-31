@@ -2,9 +2,12 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod callbacks;
 mod estado;
+mod estado_paginas;
 mod modelos_desempenho;
 mod modelos_listas;
+mod modelos_temperaturas;
 mod paginas;
 mod tema;
 mod trabalhadores;
@@ -102,7 +105,7 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     let ui = MainWindow::new()?;
     let estado = estado::novo(config, bandeja);
     paginas::iniciar(&ui, &estado.borrow());
-    paginas::registrar_callbacks(&ui, &estado);
+    callbacks::registrar_callbacks(&ui, &estado);
     let (tema_config, sempre_visivel, pagina_inicial) = {
         let est = estado.borrow();
         (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)

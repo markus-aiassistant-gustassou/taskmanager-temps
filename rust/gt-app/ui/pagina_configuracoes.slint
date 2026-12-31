@@ -77,7 +77,7 @@ export component PaginaConfiguracoes inherits Rectangle {
         width: parent.width - 40px;
         height: parent.height;
         content-width: self.width;
-        content-height: 840px;
+        content-height: 872px;
 
         conteudo := Rectangle {
             width: rolagem.width;
@@ -117,21 +117,21 @@ export component PaginaConfiguracoes inherits Rectangle {
                 x: 0;
                 y: 152px;
                 width: parent.width;
-                height: 76px;
+                height: 92px;
                 border-radius: 6px;
                 border-width: 1px;
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
                 Text { x: 16px; y: 10px; text: "Página inicial padrão"; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 30px; text: "Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas"; font-size: 12px; color: Tema.texto-secundario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: "Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas"; font-size: 12px; color: Tema.texto-secundario; }
                 HorizontalLayout {
-                    x: 240px;
-                    y: 22px;
-                    width: parent.width - 256px;
+                    x: 16px;
+                    y: 52px;
+                    width: parent.width - 32px;
                     height: 32px;
                     spacing: 8px;
-                    alignment: end;
+                    alignment: start;
                     Chip { texto: "Processos"; selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
                     Chip { texto: "Desempenho"; selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
                     Chip { texto: "Temperaturas"; selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
@@ -141,23 +141,23 @@ export component PaginaConfiguracoes inherits Rectangle {
 
             Rectangle {
                 x: 0;
-                y: 236px;
+                y: 252px;
                 width: parent.width;
-                height: 76px;
+                height: 92px;
                 border-radius: 6px;
                 border-width: 1px;
                 border-color: Tema.borda;
                 background: Tema.cartao;
 
                 Text { x: 16px; y: 10px; text: "Velocidade de atualização em tempo real"; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 30px; text: "Escolha com que frequência atualizar o relatório de uso de recursos do sistema"; font-size: 12px; color: Tema.texto-secundario; }
+                Text { x: 16px; y: 28px; width: parent.width - 32px; text: "Escolha com que frequência atualizar o relatório de uso de recursos do sistema"; font-size: 12px; color: Tema.texto-secundario; }
                 HorizontalLayout {
-                    x: 240px;
-                    y: 22px;
-                    width: parent.width - 256px;
+                    x: 16px;
+                    y: 52px;
+                    width: parent.width - 32px;
                     height: 32px;
                     spacing: 8px;
-                    alignment: end;
+                    alignment: start;
                     Chip { texto: "Normal"; selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
                     Chip { texto: "Rápida"; selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
                     Chip { texto: "Lenta"; selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
@@ -166,7 +166,7 @@ export component PaginaConfiguracoes inherits Rectangle {
 
             Rectangle {
                 x: 0;
-                y: 320px;
+                y: 352px;
                 width: parent.width;
                 height: 138px;
                 border-radius: 6px;
@@ -180,11 +180,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Ocultar ao minimizar"; marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
             }
 
-            Text { x: 8px; y: 474px; text: "Outras opções"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 506px; text: "Outras opções"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             Rectangle {
                 x: 0;
-                y: 500px;
+                y: 532px;
                 width: parent.width;
                 height: 152px;
                 border-radius: 6px;
@@ -198,11 +198,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Seguir o processo selecionado quando a lista se reorganizar"; marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
             }
 
-            Text { x: 8px; y: 670px; text: "Atualizações"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            Text { x: 8px; y: 702px; text: "Atualizações"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             Rectangle {
                 x: 0;
-                y: 696px;
+                y: 728px;
                 width: parent.width;
                 height: 132px;
                 border-radius: 6px;

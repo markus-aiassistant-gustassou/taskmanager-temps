@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gt_core::configuracao::Configuracao;
 use gt_platform::bandeja::Bandeja;
 
-use crate::paginas::EstadoPaginas;
+use crate::estado_paginas::EstadoPaginas;
 
 /// Dados que as paginas e a janela consultam e alteram.
 pub struct EstadoApp {
@@ -64,7 +64,7 @@ pub fn novo(config: Configuracao, bandeja: Option<Bandeja>) -> Estado {
         busca: String::new(),
         pausado: false,
         forcar: false,
-        paginas: crate::paginas::EstadoPaginas::novo(),
+        paginas: crate::estado_paginas::EstadoPaginas::novo(),
     }))
 }
 
