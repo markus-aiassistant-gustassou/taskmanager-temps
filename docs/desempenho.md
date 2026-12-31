@@ -217,3 +217,10 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   iniciá-lo uma vez. Se o dispositivo continuar sem abrir, a página
   Temperaturas explica o problema e oferece o botão Reinstalar PawnIO.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.9.4 (ícone próprio)
+
+- O executável passa a ter ícone próprio, com lista de tarefas e termômetro,
+  embutido em tamanhos de 16 a 256 px. O mesmo ícone aparece na janela, na
+  barra de tarefas, na bandeja, nos atalhos e no instalador.
+- Nenhuma mudança na política de coleta de sensores.

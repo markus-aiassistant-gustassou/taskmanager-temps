@@ -2,6 +2,7 @@
 
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI32, AtomicIsize, Ordering};
+use std::sync::OnceLock;
 
 use crate::registro::{ChaveRegistro, RaizRegistro};
 
@@ -17,11 +18,21 @@ const COLOR_HIGHLIGHTTEXT: i32 = 14;
 const COLOR_GRAYTEXT: i32 = 17;
 const GWLP_WNDPROC: i32 = -4;
 const WM_GETMINMAXINFO: u32 = 0x0024;
+const WM_SETICON: u32 = 0x0080;
+const ICON_SMALL: usize = 0;
+const ICON_BIG: usize = 1;
+const IMAGE_ICON: u32 = 1;
+const LR_DEFAULTCOLOR: u32 = 0;
+const SM_CXICON: i32 = 11;
+const SM_CYICON: i32 = 12;
+const SM_CXSMICON: i32 = 49;
+const SM_CYSMICON: i32 = 50;
 
 /// Tamanho minimo pedido pelo app, em pixels logicos.
 static LARGURA_MINIMA: AtomicI32 = AtomicI32::new(720);
 static ALTURA_MINIMA: AtomicI32 = AtomicI32::new(480);
 static PROCEDIMENTO_ORIGINAL: AtomicIsize = AtomicIsize::new(0);
+static ICONES_JANELA: OnceLock<(isize, isize)> = OnceLock::new();
 
 #[repr(C)]
 struct Ponto {
@@ -67,11 +78,27 @@ unsafe extern "system" {
     ) -> isize;
     fn DefWindowProcW(janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize) -> isize;
     fn GetDpiForWindow(janela: *mut c_void) -> u32;
+    fn GetSystemMetrics(indice: i32) -> i32;
+    fn LoadImageW(
+        instancia: *mut c_void,
+        nome: *const u16,
+        tipo: u32,
+        largura: i32,
+        altura: i32,
+        flags: u32,
+    ) -> *mut c_void;
+    fn SendMessageW(
+        janela: *mut c_void,
+        mensagem: u32,
+        wparam: usize,
+        lparam: isize,
+    ) -> isize;
 }
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetCurrentProcessId() -> u32;
+    fn GetModuleHandleW(nome: *const u16) -> *mut c_void;
 }
 
 /// Interpreta o valor de AppsUseLightTheme: zero e tema escuro.
@@ -105,6 +132,72 @@ pub fn aplicar_modo_escuro_na_moldura(janela: isize, escuro: bool) -> bool {
         )
     };
     retorno == 0
+}
+
+/// Carrega um dos tamanhos do icone embutido no executavel (recurso 1).
+fn carregar_icone_do_recurso(largura: i32, altura: i32) -> isize {
+    // SAFETY: o modulo atual tem o recurso de icone embutido pela build.
+    let instancia = unsafe { GetModuleHandleW(std::ptr::null()) };
+    if instancia.is_null() {
+        return 0;
+    }
+    // SAFETY: o recurso 1 e o icone do proprio executavel e o retorno
+    // fica vivo enquanto o processo existir.
+    let icone = unsafe {
+        LoadImageW(
+            instancia,
+            1 as *const u16,
+            IMAGE_ICON,
+            largura,
+            altura,
+            LR_DEFAULTCOLOR,
+        )
+    };
+    icone as isize
+}
+
+/// Carrega os icones grande e pequeno uma unica vez por processo.
+fn icones_da_janela() -> (isize, isize) {
+    *ICONES_JANELA.get_or_init(|| {
+        // SAFETY: consulta simples das metricas do sistema.
+        let (largura_grande, altura_grande, largura_pequena, altura_pequena) = unsafe {
+            (
+                GetSystemMetrics(SM_CXICON).max(1),
+                GetSystemMetrics(SM_CYICON).max(1),
+                GetSystemMetrics(SM_CXSMICON).max(1),
+                GetSystemMetrics(SM_CYSMICON).max(1),
+            )
+        };
+        (
+            carregar_icone_do_recurso(largura_grande, altura_grande),
+            carregar_icone_do_recurso(largura_pequena, altura_pequena),
+        )
+    })
+}
+
+/// Aplica o icone do proprio executavel na barra de tarefas e no Alt+Tab.
+pub fn aplicar_icone_na_janela(janela: isize) -> bool {
+    if janela == 0 {
+        return false;
+    }
+    let (grande, pequeno) = icones_da_janela();
+    let endereco = janela as *mut c_void;
+    let mut aplicou = false;
+    if grande != 0 {
+        // SAFETY: a janela e um HWND valido e o HICON vive ate o fim do processo.
+        unsafe {
+            SendMessageW(endereco, WM_SETICON, ICON_BIG, grande);
+        }
+        aplicou = true;
+    }
+    if pequeno != 0 {
+        // SAFETY: a janela e um HWND valido e o HICON vive ate o fim do processo.
+        unsafe {
+            SendMessageW(endereco, WM_SETICON, ICON_SMALL, pequeno);
+        }
+        aplicou = true;
+    }
+    aplicou
 }
 
 /// Diz se a janela em primeiro plano pertence a este processo.

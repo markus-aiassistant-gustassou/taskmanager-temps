@@ -1,6 +1,6 @@
 # Gerenciador de Tarefas com Temperaturas
 
-Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.9.3).
+Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.9.4).
 
 ## Layout
 
@@ -22,7 +22,7 @@ cargo build --release -p gt-app
 cargo test --release --workspace
 ```
 
-Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os recursos do Windows (manifesto de administrador, DPI por monitor e versão do executável) com `GT_PAWNIO_SETUP_EXE` (caminho do `PawnIO_setup.exe` oficial 2.2.0), `GT_HAWK_SYS_FILE` (caminho do `HAWK.sys` oficial 1.0.1) e `GT_EMBUTIR_RECURSOS=1`; sem elas, a build de desenvolvimento sai sem esses recursos. Detalhes em `docs/instalacao-atualizacao.md`.
+Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os recursos do Windows (manifesto de administrador, DPI por monitor, ícone e versão do executável) com `GT_PAWNIO_SETUP_EXE` (caminho do `PawnIO_setup.exe` oficial 2.2.0), `GT_HAWK_SYS_FILE` (caminho do `HAWK.sys` oficial 1.0.1) e `GT_EMBUTIR_RECURSOS=1`; sem elas, a build de desenvolvimento sai sem esses recursos. Detalhes em `docs/instalacao-atualizacao.md`.
 
 ## Regras do projeto
 
@@ -30,3 +30,14 @@ Build de release de verdade embute o instalador do PawnIO, o driver HAWK e os re
 - Textos e números da interface seguem o pt-BR do `gt-core/src/formatacao.rs`; a configuração continua em `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json` e o diagnóstico em `diagnostico.log` na mesma pasta.
 - Cada pasta com código tem um `AGENTS.md` de índice gerado pelo script `agents-index.mjs` da skill coding-standards; regenerar na mesma mudança quando funções entrarem, saírem ou mudarem de linha.
 - Ao afirmar que algo funciona, repetir a verificação mais direta e mostrar a saída crua com o código de saída; o que não foi observado fica marcado como pendente.
+
+<!-- folder-indexes:begin -->
+## Folder indexes
+
+- [gt-app/AGENTS.md](gt-app/AGENTS.md)
+- [gt-app/src/AGENTS.md](gt-app/src/AGENTS.md)
+- [gt-core/src/AGENTS.md](gt-core/src/AGENTS.md)
+- [gt-platform/src/AGENTS.md](gt-platform/src/AGENTS.md)
+- [gt-platform/src/hawk/AGENTS.md](gt-platform/src/hawk/AGENTS.md)
+- [gt-probe/src/AGENTS.md](gt-probe/src/AGENTS.md)
+<!-- folder-indexes:end -->

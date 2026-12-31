@@ -247,6 +247,7 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
                 let tema_config = estado_poll.borrow().config.tema.clone();
                 let escuro =
                     tema::escuro_pela_configuracao(&tema_config);
+                let _ = janela::aplicar_icone_na_janela(alca);
                 let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
                 let _ = janela::limitar_tamanho_minimo(alca, 720, 480);
                 janela_preparada = true;
@@ -324,6 +325,7 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     if let Some(alca) = alca_da_janela(&ui) {
+        let _ = janela::aplicar_icone_na_janela(alca);
         let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
     }
     slint::run_event_loop_until_quit()?;

@@ -3,7 +3,7 @@
 ; O executavel publicado deve estar em installer\app\taskmanager-temps.exe
 
 #ifndef MyAppVersion
-#define MyAppVersion "0.9.3"
+#define MyAppVersion "0.9.4"
 #endif
 #ifndef MyOutputBaseFilename
 #define MyOutputBaseFilename "taskmanager-temps-setup"
@@ -28,6 +28,7 @@ OutputDir=dist
 OutputBaseFilename={#MyOutputBaseFilename}
 Compression=lzma2
 SolidCompression=yes
+SetupIconFile=..\gt-app\assets\icone.ico
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no

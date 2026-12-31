@@ -1,7 +1,7 @@
 //! Script de compilacao: gera o codigo Rust da interface Slint, embute o
 //! instalador do PawnIO quando GT_PAWNIO_SETUP_EXE aponta para o arquivo,
 //! embute o driver HAWK quando GT_HAWK_SYS_FILE aponta para o arquivo e, com
-//! GT_EMBUTIR_RECURSOS=1, embute manifesto e versao do Windows.
+//! GT_EMBUTIR_RECURSOS=1, embute manifesto, icone e versao do Windows.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,7 @@ fn encontrar_rc() -> Option<PathBuf> {
     None
 }
 
-/// Gera o .rc de versao e compila os recursos do Windows para o executavel.
+/// Gera o .rc de versao e icone e compila os recursos do Windows para o executavel.
 fn embutir_recursos(saida: &Path) {
     let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.3".to_string());
     let mut partes: Vec<&str> = versao.split('.').collect();
@@ -71,9 +71,17 @@ fn embutir_recursos(saida: &Path) {
     let manifesto = saida.join("app.manifest");
     std::fs::write(&manifesto, MANIFESTO).expect("gravar app.manifest");
     let manifesto_texto = manifesto.to_string_lossy().replace('\\', "/");
+    let icone = PathBuf::from(
+        env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR do build"),
+    )
+    .join("assets")
+    .join("icone.ico");
+    assert!(icone.is_file(), "icone ausente: {}", icone.display());
+    let icone_texto = icone.to_string_lossy().replace('\\', "/");
     let rc = format!(
-        "1 VERSIONINFO\nFILEVERSION {numerica}\nPRODUCTVERSION {numerica}\nFILEFLAGSMASK 0x3fL\nFILEFLAGS 0x0L\nFILEOS 0x40004L\nFILETYPE 0x1L\nFILESUBTYPE 0x0L\nBEGIN\n    BLOCK \"StringFileInfo\"\n    BEGIN\n        BLOCK \"040904B0\"\n        BEGIN\n            VALUE \"FileDescription\", \"Gerenciador de Tarefas com Temperaturas\"\n            VALUE \"FileVersion\", \"{versao}.0\"\n            VALUE \"InternalName\", \"taskmanager-temps\"\n            VALUE \"OriginalFilename\", \"taskmanager-temps.exe\"\n            VALUE \"ProductName\", \"Gerenciador de Tarefas com Temperaturas\"\n            VALUE \"ProductVersion\", \"{versao}.0\"\n        END\n    END\n    BLOCK \"VarFileInfo\"\n    BEGIN\n        VALUE \"Translation\", 0x409, 1200\n    END\nEND\n1 RT_MANIFEST \"{manifesto}\"\n",
-        manifesto = manifesto_texto
+        "1 VERSIONINFO\nFILEVERSION {numerica}\nPRODUCTVERSION {numerica}\nFILEFLAGSMASK 0x3fL\nFILEFLAGS 0x0L\nFILEOS 0x40004L\nFILETYPE 0x1L\nFILESUBTYPE 0x0L\nBEGIN\n    BLOCK \"StringFileInfo\"\n    BEGIN\n        BLOCK \"040904B0\"\n        BEGIN\n            VALUE \"FileDescription\", \"Gerenciador de Tarefas com Temperaturas\"\n            VALUE \"FileVersion\", \"{versao}.0\"\n            VALUE \"InternalName\", \"taskmanager-temps\"\n            VALUE \"OriginalFilename\", \"taskmanager-temps.exe\"\n            VALUE \"ProductName\", \"Gerenciador de Tarefas com Temperaturas\"\n            VALUE \"ProductVersion\", \"{versao}.0\"\n        END\n    END\n    BLOCK \"VarFileInfo\"\n    BEGIN\n        VALUE \"Translation\", 0x409, 1200\n    END\nEND\n1 RT_MANIFEST \"{manifesto}\"\n1 ICON \"{icone}\"\n",
+        manifesto = manifesto_texto,
+        icone = icone_texto
     );
     let caminho_rc = saida.join("app.rc");
     let caminho_res = saida.join("app.res");
@@ -117,8 +125,10 @@ fn embutir_arquivo(variavel: &str) -> String {
     }
 }
 
+/// Compila a interface, gera os arquivos embutidos e os recursos do Windows.
 fn main() {
     slint_build::compile("ui/main.slint").expect("compilar ui/main.slint");
+    println!("cargo:rerun-if-changed=assets/icone.ico");
     println!("cargo:rerun-if-env-changed=GT_EMBUTIR_RECURSOS");
     let recursos = env::var_os("GT_EMBUTIR_RECURSOS").is_some_and(|v| v != "0");
     let pawnio = embutir_arquivo("GT_PAWNIO_SETUP_EXE");

@@ -95,7 +95,7 @@
 | `ocultar_para_bandeja` | 76-88 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
 | `restaurar_da_bandeja` | 91-105 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
 | `fechar` | 108-111 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 119-331 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `executar` | 119-333 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `menus.rs`
 
