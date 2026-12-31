@@ -60,12 +60,13 @@
 | `Configuracao.intervalo_ms` | 82-88 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
 | `Configuracao.caminho_padrao` | 91-97 | none | Caminho padrão do arquivo de configuração. |
 | `Configuracao.carregar` | 104-106 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 113-119 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 126-128 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 135-142 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
-| `test.padroes_da_versao_anterior` | 151-158 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `test.velocidade_rapida_e_lenta` | 162-170 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `test.ida_e_volta_em_temporario` | 174-190 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
+| `Configuracao.carregar_de` | 113-120 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 127-129 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 136-143 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
+| `test.padroes_da_versao_anterior` | 152-159 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `test.velocidade_rapida_e_lenta` | 163-171 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `test.ida_e_volta_em_temporario` | 175-191 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
+| `test.aceita_bom_utf8` | 195-204 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
 
 ### `desempenho.rs`
 

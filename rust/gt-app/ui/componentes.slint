@@ -1,0 +1,157 @@
+import { Tema } from "tema.slint";
+
+// Botão de minimizar, maximizar ou fechar da barra de título.
+export component BotaoCaption inherits Rectangle {
+    in property <string> glyph;
+    in property <string> rotulo-acessivel: "";
+    in property <bool> fechar: false;
+    callback clicou();
+
+    width: 46px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: root.rotulo-acessivel;
+
+    background: root.fechar && toque.has-hover
+        ? (toque.pressed ? #C50F1F : #E81123)
+        : (toque.pressed ? Tema.selecionado : (toque.has-hover ? Tema.hover : transparent));
+
+    Text {
+        text: root.glyph;
+        font-family: "Segoe Fluent Icons";
+        font-size: 10px;
+        color: root.fechar && toque.has-hover ? white : Tema.texto-primario;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    toque := TouchArea {
+        clicked => { root.clicou(); }
+    }
+}
+
+// Item da barra lateral de navegação.
+export component ItemNav inherits Rectangle {
+    in property <string> titulo;
+    in property <string> icone;
+    in property <string> caminho: "";
+    in property <int> indice;
+    in property <bool> selecionado: false;
+    in property <bool> recolhido: false;
+    in property <string> rotulo-acessivel;
+    callback clicou(int);
+
+    height: 40px;
+    accessible-role: button;
+    accessible-label: root.rotulo-acessivel == "" ? root.titulo : root.rotulo-acessivel;
+
+    Rectangle {
+        x: 0;
+        y: 1px;
+        width: parent.width;
+        height: parent.height - 2px;
+        border-radius: 4px;
+        background: root.selecionado ? Tema.selecionado : (toque.has-hover ? Tema.hover : transparent);
+    }
+
+    if root.selecionado: Rectangle {
+        x: -8px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: 16px;
+        border-radius: 1.5px;
+        background: Tema.destaque;
+    }
+
+    if root.caminho != "": Path {
+        x: root.recolhido ? (root.width - 16px) / 2 : 6px;
+        y: (parent.height - 16px) / 2;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.caminho;
+        stroke: Tema.texto-primario;
+        stroke-width: 1.3px;
+        fill: transparent;
+    }
+
+    if root.caminho == "" && root.icone != "": Text {
+        x: root.recolhido ? (root.width - self.width) / 2 : 6px;
+        y: (parent.height - self.height) / 2;
+        text: root.icone;
+        font-family: "Segoe Fluent Icons";
+        font-size: 16px;
+        color: Tema.texto-primario;
+    }
+
+    if !root.recolhido: Text {
+        x: 32px;
+        y: (parent.height - self.height) / 2;
+        text: root.titulo;
+        font-size: 14px;
+        color: Tema.texto-primario;
+    }
+
+    toque := TouchArea {
+        clicked => { root.clicou(root.indice); }
+    }
+}
+
+// Botão de texto do cabeçalho da página, como Pausar ou Executar nova tarefa.
+export component BotaoCabecalho inherits Rectangle {
+    in property <string> texto;
+    in property <string> icone: "";
+    in property <string> caminho: "";
+    in property <string> rotulo-acessivel;
+    in property <bool> habilitado: true;
+    callback clicou();
+
+    height: 32px;
+    border-radius: 4px;
+    accessible-role: button;
+    accessible-label: root.rotulo-acessivel == "" ? root.texto : root.rotulo-acessivel;
+
+    background: !root.habilitado ? transparent
+        : (toque.pressed ? Tema.selecionado : (toque.has-hover ? Tema.hover : transparent));
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 7px;
+        alignment: center;
+
+        if root.caminho != "": Path {
+            width: 15px;
+            height: 15px;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: root.caminho;
+            stroke: root.habilitado ? Tema.texto-primario : Tema.desabilitado;
+            stroke-width: 1.2px;
+            fill: transparent;
+        }
+
+        if root.caminho == "" && root.icone != "": Text {
+            text: root.icone;
+            font-family: "Segoe Fluent Icons";
+            font-size: 12px;
+            color: root.habilitado ? Tema.texto-primario : Tema.desabilitado;
+            vertical-alignment: center;
+        }
+
+        if root.texto != "": Text {
+            text: root.texto;
+            font-size: 13px;
+            color: root.habilitado ? Tema.texto-primario : Tema.desabilitado;
+            vertical-alignment: center;
+        }
+    }
+
+    toque := TouchArea {
+        enabled: root.habilitado;
+        clicked => { root.clicou(); }
+    }
+}

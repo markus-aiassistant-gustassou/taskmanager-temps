@@ -334,13 +334,20 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `escuro_pelo_valor` | 31-33 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
-| `tema_do_sistema_escuro` | 36-43 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
-| `aplicar_modo_escuro_na_moldura` | 46-61 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
-| `primeiro_plano_e_do_processo_atual` | 66-80 | none | Diz se a janela em primeiro plano pertence a este processo. |
-| `test.interpreta_tema_pelo_registro` | 88-92 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
-| `test.moldura_sem_janela_nao_falha` | 96-99 | none | Sem janela, aplicar a moldura apenas devolve falso. |
-| `test.consultas_reais_respondem` | 103-107 | none | As consultas reais respondem sem entrar em panico. |
+| `escuro_pelo_valor` | 78-80 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
+| `tema_do_sistema_escuro` | 83-90 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
+| `aplicar_modo_escuro_na_moldura` | 93-108 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
+| `primeiro_plano_e_do_processo_atual` | 113-127 | none | Diz se a janela em primeiro plano pertence a este processo. |
+| `rgb_de_colorref` | 147-152 | `valor: u32` | Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB). |
+| `cores_do_sistema` | 155-167 | none | Le as cores de sistema usadas quando o alto contraste esta ativo. |
+| `alto_contraste_ativo` | 177-193 | none | Verdadeiro quando o Windows esta no modo de alto contraste. |
+| `trazer_para_frente` | 196-205 | `janela: isize` | Restaura e traz para frente uma janela pelo handle nativo. |
+| `procedimento_minimo` | 208-237 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior. |
+| `limitar_tamanho_minimo` | 240-260 | `janela: isize, largura: i32, altura: i32` | Garante que a janela nao fique menor que o tamanho informado em pixels logicos. |
+| `test.interpreta_tema_pelo_registro` | 268-272 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
+| `test.moldura_sem_janela_nao_falha` | 276-281 | none | Sem janela, aplicar a moldura apenas devolve falso. |
+| `test.consultas_reais_respondem` | 285-291 | none | As consultas reais respondem sem entrar em panico. |
+| `test.converte_cor_de_sistema` | 295-298 | none | COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB). |
 
 ### `linha_comando.rs`
 

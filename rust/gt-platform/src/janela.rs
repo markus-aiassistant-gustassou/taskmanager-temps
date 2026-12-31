@@ -1,10 +1,42 @@
 //! Tema do sistema, moldura escura e foco da janela principal.
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicI32, AtomicIsize, Ordering};
 
 use crate::registro::{ChaveRegistro, RaizRegistro};
 
 const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+const SPI_GETHIGHCONTRAST: u32 = 0x0042;
+const HCF_HIGHCONTRASTON: u32 = 0x0000_0001;
+const SW_RESTORE: i32 = 9;
+const COLOR_WINDOW: i32 = 5;
+const COLOR_WINDOWFRAME: i32 = 6;
+const COLOR_WINDOWTEXT: i32 = 8;
+const COLOR_HIGHLIGHT: i32 = 13;
+const COLOR_HIGHLIGHTTEXT: i32 = 14;
+const COLOR_GRAYTEXT: i32 = 17;
+const GWLP_WNDPROC: i32 = -4;
+const WM_GETMINMAXINFO: u32 = 0x0024;
+
+/// Tamanho minimo pedido pelo app, em pixels logicos.
+static LARGURA_MINIMA: AtomicI32 = AtomicI32::new(720);
+static ALTURA_MINIMA: AtomicI32 = AtomicI32::new(480);
+static PROCEDIMENTO_ORIGINAL: AtomicIsize = AtomicIsize::new(0);
+
+#[repr(C)]
+struct Ponto {
+    x: i32,
+    y: i32,
+}
+
+#[repr(C)]
+struct MinMaxInfo {
+    reservado: Ponto,
+    tamanho_maximo: Ponto,
+    posicao_maxima: Ponto,
+    tamanho_minimo: Ponto,
+    tamanho_maximo_permitido: Ponto,
+}
 
 #[link(name = "dwmapi")]
 unsafe extern "system" {
@@ -20,6 +52,21 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn GetForegroundWindow() -> *mut c_void;
     fn GetWindowThreadProcessId(janela: *mut c_void, pid: *mut u32) -> u32;
+    fn ShowWindow(janela: *mut c_void, comando: i32) -> i32;
+    fn SetForegroundWindow(janela: *mut c_void) -> i32;
+    fn GetSysColor(indice: i32) -> u32;
+    fn SystemParametersInfoW(acao: u32, parametro: u32, dados: *mut c_void, atualizar: u32) -> i32;
+    fn GetWindowLongPtrW(janela: *mut c_void, indice: i32) -> isize;
+    fn SetWindowLongPtrW(janela: *mut c_void, indice: i32, valor: isize) -> isize;
+    fn CallWindowProcW(
+        anterior: isize,
+        janela: *mut c_void,
+        mensagem: u32,
+        wparam: usize,
+        lparam: isize,
+    ) -> isize;
+    fn DefWindowProcW(janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize) -> isize;
+    fn GetDpiForWindow(janela: *mut c_void) -> u32;
 }
 
 #[link(name = "kernel32")]
@@ -79,6 +126,139 @@ pub fn primeiro_plano_e_do_processo_atual() -> Option<bool> {
     Some(pid == proprio)
 }
 
+/// Cores do Windows para o tema de alto contraste, em RGB 0x00RRGGBB.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoresSistema {
+    /// Fundo de janelas (WindowColor).
+    pub janela: u32,
+    /// Texto de janelas (WindowTextColor).
+    pub texto: u32,
+    /// Texto secundario (GrayTextColor).
+    pub texto_cinza: u32,
+    /// Moldura de janelas (WindowFrameColor).
+    pub moldura: u32,
+    /// Selecao (HighlightColor).
+    pub destaque: u32,
+    /// Texto sobre selecao (HighlightTextColor).
+    pub destaque_texto: u32,
+}
+
+/// Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB).
+fn rgb_de_colorref(valor: u32) -> u32 {
+    let vermelho = valor & 0xFF;
+    let verde = (valor >> 8) & 0xFF;
+    let azul = (valor >> 16) & 0xFF;
+    (vermelho << 16) | (verde << 8) | azul
+}
+
+/// Le as cores de sistema usadas quando o alto contraste esta ativo.
+pub fn cores_do_sistema() -> CoresSistema {
+    // SAFETY: GetSysColor apenas le as cores do tema atual.
+    unsafe {
+        CoresSistema {
+            janela: rgb_de_colorref(GetSysColor(COLOR_WINDOW)),
+            texto: rgb_de_colorref(GetSysColor(COLOR_WINDOWTEXT)),
+            texto_cinza: rgb_de_colorref(GetSysColor(COLOR_GRAYTEXT)),
+            moldura: rgb_de_colorref(GetSysColor(COLOR_WINDOWFRAME)),
+            destaque: rgb_de_colorref(GetSysColor(COLOR_HIGHLIGHT)),
+            destaque_texto: rgb_de_colorref(GetSysColor(COLOR_HIGHLIGHTTEXT)),
+        }
+    }
+}
+
+#[repr(C)]
+struct AltoContraste {
+    tamanho: u32,
+    flags: u32,
+    esquema_padrao: *mut u16,
+}
+
+/// Verdadeiro quando o Windows esta no modo de alto contraste.
+pub fn alto_contraste_ativo() -> bool {
+    let mut estado = AltoContraste {
+        tamanho: std::mem::size_of::<AltoContraste>() as u32,
+        flags: 0,
+        esquema_padrao: std::ptr::null_mut(),
+    };
+    // SAFETY: a estrutura tem o tamanho declarado e vive durante a chamada.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETHIGHCONTRAST,
+            estado.tamanho,
+            &mut estado as *mut AltoContraste as *mut c_void,
+            0,
+        )
+    };
+    ok != 0 && (estado.flags & HCF_HIGHCONTRASTON) != 0
+}
+
+/// Restaura e traz para frente uma janela pelo handle nativo.
+pub fn trazer_para_frente(janela: isize) -> bool {
+    if janela == 0 {
+        return false;
+    }
+    // SAFETY: o handle veio de uma janela valida do proprio processo.
+    unsafe {
+        ShowWindow(janela as *mut c_void, SW_RESTORE);
+        SetForegroundWindow(janela as *mut c_void) != 0
+    }
+}
+
+/// Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior.
+unsafe extern "system" fn procedimento_minimo(
+    janela: *mut c_void,
+    mensagem: u32,
+    wparam: usize,
+    lparam: isize,
+) -> isize {
+    let anterior = PROCEDIMENTO_ORIGINAL.load(Ordering::Relaxed);
+    let resultado = if anterior != 0 {
+        // SAFETY: o procedimento anterior foi guardado ao instalar o gancho.
+        unsafe { CallWindowProcW(anterior, janela, mensagem, wparam, lparam) }
+    } else {
+        // SAFETY: repassa ao procedimento padrao do Windows.
+        unsafe { DefWindowProcW(janela, mensagem, wparam, lparam) }
+    };
+    if mensagem == WM_GETMINMAXINFO && lparam != 0 {
+        // SAFETY: o Windows entrega um MINMAXINFO valido durante a mensagem.
+        let info = lparam as *mut MinMaxInfo;
+        // SAFETY: janela e um HWND valido desta chamada.
+        let dpi = unsafe { GetDpiForWindow(janela) };
+        let fator = if dpi == 0 { 1.0 } else { dpi as f64 / 96.0 };
+        // SAFETY: o ponteiro foi verificado acima e pertence a esta mensagem.
+        unsafe {
+            (*info).tamanho_minimo.x =
+                (LARGURA_MINIMA.load(Ordering::Relaxed) as f64 * fator) as i32;
+            (*info).tamanho_minimo.y =
+                (ALTURA_MINIMA.load(Ordering::Relaxed) as f64 * fator) as i32;
+        }
+    }
+    resultado
+}
+
+/// Garante que a janela nao fique menor que o tamanho informado em pixels logicos.
+pub fn limitar_tamanho_minimo(janela: isize, largura: i32, altura: i32) -> bool {
+    if janela == 0 {
+        return false;
+    }
+    let endereco = janela as *mut c_void;
+    // SAFETY: leitura simples do procedimento atual da janela.
+    let atual = unsafe { GetWindowLongPtrW(endereco, GWLP_WNDPROC) };
+    let novo = procedimento_minimo as *const () as isize;
+    if atual == novo {
+        return true;
+    }
+    LARGURA_MINIMA.store(largura.max(1), Ordering::Relaxed);
+    ALTURA_MINIMA.store(altura.max(1), Ordering::Relaxed);
+    // SAFETY: grava o gancho e guarda o procedimento anterior para repassar.
+    let anterior = unsafe { SetWindowLongPtrW(endereco, GWLP_WNDPROC, novo) };
+    if anterior == 0 {
+        return false;
+    }
+    PROCEDIMENTO_ORIGINAL.store(anterior, Ordering::Relaxed);
+    true
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -96,6 +276,8 @@ mod test {
     fn moldura_sem_janela_nao_falha() {
         assert!(!aplicar_modo_escuro_na_moldura(0, true));
         assert!(!aplicar_modo_escuro_na_moldura(0, false));
+        assert!(!trazer_para_frente(0));
+        assert!(!limitar_tamanho_minimo(0, 720, 480));
     }
 
     // As consultas reais respondem sem entrar em panico.
@@ -103,6 +285,15 @@ mod test {
     fn consultas_reais_respondem() {
         let escuro = tema_do_sistema_escuro();
         let foco = primeiro_plano_e_do_processo_atual();
-        eprintln!("temaEscuro={escuro} foco={foco:?}");
+        let contraste = alto_contraste_ativo();
+        let cores = cores_do_sistema();
+        eprintln!("temaEscuro={escuro} foco={foco:?} contraste={contraste} cores={cores:?}");
+    }
+
+    // COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB).
+    #[test]
+    fn converte_cor_de_sistema() {
+        assert_eq!(rgb_de_colorref(0x0000_00FF), 0x00FF_0000);
+        assert_eq!(rgb_de_colorref(0x0012_3456), 0x0056_3412);
     }
 }

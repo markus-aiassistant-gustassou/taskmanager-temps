@@ -115,7 +115,8 @@ impl Configuracao {
             return Ok(Self::default());
         }
         let texto = std::fs::read_to_string(caminho)?;
-        Ok(serde_json::from_str(&texto)?)
+        let texto = texto.strip_prefix('\u{feff}').unwrap_or(&texto);
+        Ok(serde_json::from_str(texto)?)
     }
 
     /// Grava a configuração no caminho padrão.
@@ -187,5 +188,18 @@ mod test {
         let texto = serde_json::to_string(&lida).expect("serializar");
         assert!(texto.contains("\"Tema\""));
         assert!(texto.contains("\"UltimasTarefas\""));
+    }
+
+    // O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega.
+    #[test]
+    fn aceita_bom_utf8() {
+        let mut caminho = std::env::temp_dir();
+        caminho.push(format!("gt-config-bom-{}.json", std::process::id()));
+        let json = "{\"Tema\":\"Claro\",\"PaginaInicial\":\"Temperaturas\"}";
+        std::fs::write(&caminho, format!("\u{feff}{json}")).expect("gravar");
+        let lida = Configuracao::carregar_de(&caminho).expect("carregar com BOM");
+        let _ = std::fs::remove_file(caminho);
+        assert_eq!(lida.tema, "Claro");
+        assert_eq!(lida.pagina_inicial, "Temperaturas");
     }
 }

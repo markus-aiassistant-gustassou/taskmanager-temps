@@ -1,68 +1,8 @@
-component BotaoCaption inherits Rectangle {
-    in property <string> glyph;
-    in property <bool> fechar: false;
-    callback clicou();
-    width: 46px;
-    height: 32px;
-    background: fechar && toque.has-hover ? #E81123 : (toque.has-hover ? #2D2D2D : transparent);
-    accessible-role: button;
-    Text {
-        text: root.glyph;
-        font-family: "Segoe Fluent Icons";
-        font-size: 10px;
-        color: root.fechar && toque.has-hover ? white : #FFFFFF;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        width: 100%;
-        height: 100%;
-    }
-    toque := TouchArea {
-        clicked => { root.clicou(); }
-    }
-}
+import { Tema } from "tema.slint";
+import { BotaoCaption, BotaoCabecalho } from "componentes.slint";
+import { BarraLateral } from "navegacao.slint";
 
-component ItemNav inherits Rectangle {
-    in property <string> titulo;
-    in property <string> icone;
-    in property <int> indice;
-    in property <bool> selecionado;
-    in property <bool> recolhido;
-    callback clicou(int);
-    height: 40px;
-    border-radius: 4px;
-    background: root.selecionado ? #2E2E2E : (toque.has-hover ? #2D2D2D : transparent);
-    accessible-role: button;
-    if root.selecionado: Rectangle {
-        width: 3px;
-        height: 16px;
-        x: -8px;
-        y: (parent.height - self.height) / 2;
-        border-radius: 1.5px;
-        background: #4CC2FF;
-    }
-    HorizontalLayout {
-        padding-left: 12px;
-        spacing: 10px;
-        Text {
-            text: root.icone;
-            font-family: "Segoe Fluent Icons";
-            font-size: 16px;
-            color: #FFFFFF;
-            width: 22px;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-        }
-        if !root.recolhido: Text {
-            text: root.titulo;
-            font-size: 14px;
-            color: #FFFFFF;
-            vertical-alignment: center;
-        }
-    }
-    toque := TouchArea {
-        clicked => { root.clicou(root.indice); }
-    }
-}
+export { Tema } from "tema.slint";
 
 export component MainWindow inherits Window {
     no-frame: true;
@@ -70,181 +10,344 @@ export component MainWindow inherits Window {
     title: "Gerenciador de Tarefas";
     width: 940px;
     height: 640px;
-    background: #202020;
+    background: Tema.janela;
     default-font-family: "Segoe UI Variable Text";
     default-font-size: 13px;
+    forward-focus: teclas;
+    always-on-top: root.sempre-visivel;
 
     in-out property <int> pagina-atual: 0;
     in-out property <bool> colapsada: false;
+    in-out property <string> busca: "";
+    in-out property <bool> pausado: false;
+    in-out property <bool> sempre-visivel: false;
 
     callback pagina-mudou(int);
+    callback busca-mudou(string);
+    callback pausa-mudou(bool);
+    callback atualizar-uma-vez();
+    callback nova-tarefa-clicado();
+    callback mais-opcoes-clicado();
+    callback esc-pressionado();
     callback minimizar();
     callback maximizar();
     callback fechar();
 
-    VerticalLayout {
-        spacing: 0px;
+    function titulo-pagina(indice: int) -> string {
+        if indice == 0 { return "Processos"; }
+        if indice == 1 { return "Desempenho"; }
+        if indice == 2 { return "Temperaturas"; }
+        if indice == 3 { return "Histórico de aplicativos"; }
+        if indice == 4 { return "Aplicativos de inicialização"; }
+        if indice == 5 { return "Usuários"; }
+        if indice == 6 { return "Detalhes"; }
+        if indice == 7 { return "Serviços"; }
+        return "Configurações";
+    }
 
-        Rectangle {
-            height: 46px;
-            background: #202020;
-            WindowMoveArea {
-                HorizontalLayout {
-                    padding-left: 12px;
-                    spacing: 10px;
-                    Rectangle {
-                        width: 16px;
-                        height: 16px;
-                        border-radius: 3px;
-                        background: #2D7DD2;
-                        Text {
-                            text: "∿";
-                            color: white;
-                            font-size: 11px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            width: 100%;
-                            height: 100%;
-                        }
-                    }
-                    Text {
-                        text: "Gerenciador de Tarefas";
-                        font-size: 12px;
-                        color: #FFFFFF;
-                        vertical-alignment: center;
-                    }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    Rectangle {
-                        width: 420px;
-                        height: 32px;
-                        border-radius: 4px;
-                        border-width: 1px;
-                        border-color: #3D3D3D;
-                        background: #262626;
-                        HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            spacing: 8px;
-                            Text {
-                                text: "\u{E721}";
-                                font-family: "Segoe Fluent Icons";
-                                font-size: 12px;
-                                color: #A6A6A6;
-                                vertical-alignment: center;
-                            }
-                            Text {
-                                text: "Digite um nome, editor ou PID para pesquisar";
-                                font-size: 14px;
-                                color: #A6A6A6;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    HorizontalLayout {
-                        spacing: 0px;
-                        BotaoCaption {
-                            glyph: "\u{E921}";
-                            clicou => { root.minimizar(); }
-                        }
-                        BotaoCaption {
-                            glyph: root.maximized ? "\u{E923}" : "\u{E922}";
-                            clicou => { root.maximizar(); }
-                        }
-                        BotaoCaption {
-                            glyph: "\u{E8BB}";
-                            fechar: true;
-                            clicou => { root.fechar(); }
-                        }
-                    }
+    function alternar-pausa() {
+        root.pausado = !root.pausado;
+        root.pausa-mudou(root.pausado);
+    }
+
+    function ir-para(indice: int) {
+        if indice != root.pagina-atual {
+            root.pagina-atual = indice;
+            if root.pausado {
+                root.pausado = false;
+                root.pausa-mudou(false);
+            }
+            root.pagina-mudou(indice);
+        }
+    }
+
+    teclas := FocusScope {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                campo-busca.focus();
+                campo-busca.select-all();
+                accept
+            } else if (event.text == Key.Escape) {
+                if (root.busca != "") {
+                    root.busca = "";
+                    root.busca-mudou("");
                 }
+                root.esc-pressionado();
+                accept
+            } else if (event.text == Key.F5) {
+                root.atualizar-uma-vez();
+                accept
+            } else if (event.text == Key.Space) {
+                root.alternar-pausa();
+                accept
+            } else {
+                reject
             }
         }
 
-        HorizontalLayout {
-            spacing: 0px;
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            background: Tema.janela;
 
-            Rectangle {
-                width: root.colapsada ? 56px : 232px;
-                background: #202020;
-                VerticalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
-                    spacing: 2px;
-                    ItemNav {
-                        titulo: "";
-                        icone: "\u{E700}";
-                        indice: -1;
-                        selecionado: false;
-                        recolhido: root.colapsada;
-                        clicou => { root.colapsada = !root.colapsada; }
+            // Barra de título: marca, pesquisa, arrastar e botões da janela.
+            titulo := Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: 46px;
+                background: Tema.janela;
+
+                property <length> largura-busca: root.width > 874px ? 480px
+                    : (root.width > 594px ? root.width - 394px : 200px);
+
+                WindowMoveArea {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                }
+
+                Rectangle {
+                    x: 12px;
+                    y: (parent.height - 16px) / 2;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 3px;
+                    background: #2D7DD2;
+
+                    Path {
+                        x: 1.5px;
+                        y: 1.5px;
+                        width: parent.width - 3px;
+                        height: parent.height - 3px;
+                        viewbox-width: 16;
+                        viewbox-height: 16;
+                        commands: "M 2 8.5 L 6 8.5 L 8 4.5 L 10 11.5 L 12 8.5 L 14 8.5";
+                        stroke: white;
+                        stroke-width: 1.4px;
+                        fill: transparent;
                     }
-                    ItemNav { titulo: "Processos"; icone: "\u{E9D9}"; indice: 0; selecionado: root.pagina-atual == 0; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Desempenho"; icone: "\u{E9D9}"; indice: 1; selecionado: root.pagina-atual == 1; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Temperaturas"; icone: "\u{E9F2}"; indice: 2; selecionado: root.pagina-atual == 2; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Histórico de aplicativos"; icone: "\u{E81C}"; indice: 3; selecionado: root.pagina-atual == 3; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Aplicativos de inicialização"; icone: "\u{E7A7}"; indice: 4; selecionado: root.pagina-atual == 4; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Usuários"; icone: "\u{E77B}"; indice: 5; selecionado: root.pagina-atual == 5; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Detalhes"; icone: "\u{E718}"; indice: 6; selecionado: root.pagina-atual == 6; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    ItemNav { titulo: "Serviços"; icone: "\u{E90F}"; indice: 7; selecionado: root.pagina-atual == 7; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    Rectangle { vertical-stretch: 1; background: transparent; }
-                    ItemNav { titulo: "Configurações"; icone: "\u{E713}"; indice: 8; selecionado: root.pagina-atual == 8; recolhido: root.colapsada; clicou(i) => { root.pagina-atual = i; root.pagina-mudou(i); } }
-                    Rectangle { height: 6px; background: transparent; }
+                }
+
+                Text {
+                    x: 38px;
+                    y: (parent.height - self.height) / 2;
+                    text: "Gerenciador de Tarefas";
+                    font-size: 12px;
+                    color: Tema.texto-primario;
+                }
+
+                Rectangle {
+                    x: 240px + (titulo.width - 378px - titulo.largura-busca) / 2;
+                    y: (parent.height - 32px) / 2;
+                    width: titulo.largura-busca;
+                    height: 32px;
+                    border-radius: 4px;
+                    border-width: 1px;
+                    border-color: Tema.busca-borda;
+                    background: Tema.busca-fundo;
+
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 8px;
+
+                        Text {
+                            text: "\u{E721}";
+                            font-family: "Segoe Fluent Icons";
+                            font-size: 12px;
+                            color: Tema.texto-secundario;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 100%;
+
+                            campo-busca := TextInput {
+                                width: 100%;
+                                height: 100%;
+                                text <=> root.busca;
+                                font-size: 14px;
+                                color: Tema.texto-primario;
+                                vertical-alignment: center;
+                                accessible-label: "Pesquisar";
+                                edited => { root.busca-mudou(root.busca); }
+                            }
+
+                            if root.busca == "": Text {
+                                x: 0;
+                                y: (parent.height - self.height) / 2;
+                                text: "Digite um nome, editor ou PID para pesquisar";
+                                font-size: 14px;
+                                color: Tema.texto-secundario;
+                            }
+                        }
+                    }
+                }
+
+                BotaoCaption {
+                    x: parent.width - 138px;
+                    y: 0;
+                    glyph: "\u{E921}";
+                    rotulo-acessivel: "Minimizar";
+                    clicou => { root.minimizar(); }
+                }
+
+                BotaoCaption {
+                    x: parent.width - 92px;
+                    y: 0;
+                    glyph: root.maximized ? "\u{E923}" : "\u{E922}";
+                    rotulo-acessivel: root.maximized ? "Restaurar" : "Maximizar";
+                    clicou => { root.maximizar(); }
+                }
+
+                BotaoCaption {
+                    x: parent.width - 46px;
+                    y: 0;
+                    glyph: "\u{E8BB}";
+                    rotulo-acessivel: "Fechar";
+                    fechar: true;
+                    clicou => { root.fechar(); }
                 }
             }
 
+            // Corpo: navegação lateral e área de conteúdo com cabeçalho.
             Rectangle {
-                background: #191919;
-                border-width: 1px;
-                border-color: #2C2C2C;
-                VerticalLayout {
-                    padding: 16px;
-                    spacing: 12px;
-                    Text {
-                        text: root.pagina-atual == 0 ? "Processos" : root.pagina-atual == 1 ? "Desempenho" : root.pagina-atual == 2 ? "Temperaturas" : root.pagina-atual == 3 ? "Histórico de aplicativos" : root.pagina-atual == 4 ? "Aplicativos de inicialização" : root.pagina-atual == 5 ? "Usuários" : root.pagina-atual == 6 ? "Detalhes" : root.pagina-atual == 7 ? "Serviços" : "Configurações";
-                        font-size: 20px;
-                        font-weight: 600;
-                        color: #FFFFFF;
-                    }
-                    ContextMenuArea {
-                        width: 280px;
-                        height: 34px;
+                x: 0;
+                y: 46px;
+                width: parent.width;
+                height: parent.height - 46px;
+                background: transparent;
+
+                BarraLateral {
+                    x: 0;
+                    y: 0;
+                    width: root.colapsada ? 56px : 232px;
+                    height: parent.height;
+                    pagina-atual: root.pagina-atual;
+                    colapsada: root.colapsada;
+                    menu-clicou => { root.colapsada = !root.colapsada; }
+                    navegou(i) => { root.ir-para(i); }
+                }
+
+                Rectangle {
+                    x: root.colapsada ? 56px : 232px;
+                    y: 0;
+                    width: parent.width - self.x;
+                    height: parent.height;
+                    background: Tema.conteudo;
+                    border-width: 1px;
+                    border-color: Tema.borda;
+                    border-radius: 8px;
+
+                    VerticalLayout {
+                        x: 0;
+                        y: 0;
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 0;
+                        spacing: 0;
+
                         Rectangle {
-                            background: #202020;
-                            border-radius: 4px;
-                            border-width: 1px;
-                            border-color: #2C2C2C;
-                            Text {
-                                text: "Clique com o botão direito aqui";
-                                font-size: 13px;
-                                color: #FFFFFF;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                                width: 100%;
-                                height: 100%;
+                            height: 54px;
+                            background: transparent;
+
+                            HorizontalLayout {
+                                x: 0;
+                                y: 0;
+                                width: parent.width;
+                                height: parent.height;
+                                padding-left: 20px;
+                                padding-right: 8px;
+                                spacing: 4px;
+
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: root.titulo-pagina(root.pagina-atual);
+                                        font-size: 20px;
+                                        font-weight: 600;
+                                        color: Tema.texto-primario;
+                                        vertical-alignment: center;
+                                    }
+
+                                    if root.pausado: VerticalLayout {
+                                        alignment: center;
+
+                                        Rectangle {
+                                            background: Tema.destaque;
+                                            border-radius: 8px;
+                                            height: 22px;
+
+                                            HorizontalLayout {
+                                                padding-left: 8px;
+                                                padding-right: 8px;
+
+                                                Text {
+                                                    text: "Atualização pausada";
+                                                    font-size: 11px;
+                                                    color: Tema.destaque-texto;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    background: transparent;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    BotaoCabecalho {
+                                        width: root.pausado ? 90px : 78px;
+                                        texto: root.pausado ? "Retomar" : "Pausar";
+                                        icone: root.pausado ? "\u{E768}" : "\u{E769}";
+                                        rotulo-acessivel: "Pausar ou retomar a atualização";
+                                        clicou => { root.alternar-pausa(); }
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    BotaoCabecalho {
+                                        width: 160px;
+                                        texto: "Executar nova tarefa";
+                                        caminho: "M2.5,2.5 L13.5,2.5 L13.5,13.5 L2.5,13.5 Z M8,5.5 L8,10.5 M5.5,8 L10.5,8";
+                                        clicou => { root.nova-tarefa-clicado(); }
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    BotaoCabecalho {
+                                        width: 36px;
+                                        texto: "";
+                                        icone: "\u{E712}";
+                                        rotulo-acessivel: "Mais opções";
+                                        clicou => { root.mais-opcoes-clicado(); }
+                                    }
+                                }
                             }
                         }
-                        Menu {
-                            MenuItem {
-                                title: "Finalizar tarefa";
-                                activated => { }
-                            }
-                            MenuItem {
-                                title: "Abrir local do arquivo";
-                                activated => { }
-                            }
-                            MenuItem {
-                                title: "Propriedades";
-                                activated => { }
-                            }
+
+                        Rectangle {
+                            vertical-stretch: 1;
+                            background: transparent;
                         }
                     }
-                    Text {
-                        text: "Prova visual do Slint: janela sem moldura, arrastar, menus e navegação.";
-                        font-size: 13px;
-                        color: #A6A6A6;
-                    }
-                    Rectangle { vertical-stretch: 1; background: transparent; }
                 }
             }
         }

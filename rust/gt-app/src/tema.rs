@@ -1,0 +1,190 @@
+//! Paletas Claro, Escuro e Alto Contraste aplicadas ao tema global do Slint.
+
+use slint::{Color, ComponentHandle};
+
+use crate::{MainWindow, Tema};
+
+/// Cores de uma paleta, em RGB 0x00RRGGBB.
+#[derive(Clone, Copy)]
+struct Paleta {
+    janela: u32,
+    painel: u32,
+    conteudo: u32,
+    cartao: u32,
+    texto_primario: u32,
+    texto_secundario: u32,
+    cabecalho_texto: u32,
+    borda: u32,
+    busca_fundo: u32,
+    busca_borda: u32,
+    hover: u32,
+    selecionado: u32,
+    destaque: u32,
+    grafico_fundo: u32,
+    linha_grade: u32,
+    calor_alto: u32,
+    desabilitado: u32,
+    cartao_borda: u32,
+    controle_fundo: u32,
+    controle_borda: u32,
+    controle_hover: u32,
+    controle_pressionado: u32,
+    controle_selecionado: u32,
+    destaque_texto: u32,
+    barra_rolagem: u32,
+    primario_hover: u32,
+    primario_pressionado: u32,
+}
+
+const CLARO: Paleta = Paleta {
+    janela: 0xF3F3F3,
+    painel: 0xF3F3F3,
+    conteudo: 0xFFFFFF,
+    cartao: 0xF9F9F9,
+    texto_primario: 0x1B1B1B,
+    texto_secundario: 0x5C5C5C,
+    cabecalho_texto: 0x616161,
+    borda: 0xE4E4E4,
+    busca_fundo: 0xFFFFFF,
+    busca_borda: 0xD2D2D2,
+    hover: 0xECECEC,
+    selecionado: 0xE6E6E6,
+    destaque: 0x0067C0,
+    grafico_fundo: 0xFFFFFF,
+    linha_grade: 0xEDEDED,
+    calor_alto: 0x5FB3EE,
+    desabilitado: 0x9A9A9A,
+    cartao_borda: 0xDEDEDE,
+    controle_fundo: 0xFFFFFF,
+    controle_borda: 0x8A8A8A,
+    controle_hover: 0xF0F0F0,
+    controle_pressionado: 0xE4E4E4,
+    controle_selecionado: 0xE6E6E6,
+    destaque_texto: 0xFFFFFF,
+    barra_rolagem: 0x8A8A8A,
+    primario_hover: 0x005A9E,
+    primario_pressionado: 0x004E87,
+};
+
+const ESCURO: Paleta = Paleta {
+    janela: 0x202020,
+    painel: 0x202020,
+    conteudo: 0x191919,
+    cartao: 0x202020,
+    texto_primario: 0xFFFFFF,
+    texto_secundario: 0xA6A6A6,
+    cabecalho_texto: 0x9E9E9E,
+    borda: 0x2C2C2C,
+    busca_fundo: 0x262626,
+    busca_borda: 0x3D3D3D,
+    hover: 0x2D2D2D,
+    selecionado: 0x2E2E2E,
+    destaque: 0x4CC2FF,
+    grafico_fundo: 0x111111,
+    linha_grade: 0x2A2A2A,
+    calor_alto: 0x0B5CAD,
+    desabilitado: 0x6E6E6E,
+    cartao_borda: 0x3A3A3A,
+    controle_fundo: 0x2B2B2B,
+    controle_borda: 0x757575,
+    controle_hover: 0x353535,
+    controle_pressionado: 0x3F3F3F,
+    controle_selecionado: 0x3A3A3A,
+    destaque_texto: 0x000000,
+    barra_rolagem: 0x6E6E6E,
+    primario_hover: 0x66CDFF,
+    primario_pressionado: 0x33B5F8,
+};
+
+/// Monta a paleta de alto contraste com as cores atuais do Windows.
+fn alto_contraste() -> Paleta {
+    let sistema = gt_platform::janela::cores_do_sistema();
+    Paleta {
+        janela: sistema.janela,
+        painel: sistema.janela,
+        conteudo: sistema.janela,
+        cartao: sistema.janela,
+        texto_primario: sistema.texto,
+        texto_secundario: sistema.texto_cinza,
+        cabecalho_texto: sistema.texto_cinza,
+        borda: sistema.moldura,
+        busca_fundo: sistema.janela,
+        busca_borda: sistema.moldura,
+        hover: sistema.destaque,
+        selecionado: sistema.destaque,
+        destaque: sistema.destaque,
+        grafico_fundo: sistema.janela,
+        linha_grade: sistema.moldura,
+        calor_alto: sistema.destaque,
+        desabilitado: sistema.texto_cinza,
+        cartao_borda: sistema.moldura,
+        controle_fundo: sistema.janela,
+        controle_borda: sistema.moldura,
+        controle_hover: sistema.destaque,
+        controle_pressionado: sistema.destaque,
+        controle_selecionado: sistema.destaque,
+        destaque_texto: sistema.destaque_texto,
+        barra_rolagem: sistema.texto_cinza,
+        primario_hover: sistema.destaque,
+        primario_pressionado: sistema.destaque,
+    }
+}
+
+/// Converte RGB 0x00RRGGBB em cor do Slint.
+fn cor(rgb: u32) -> Color {
+    Color::from_rgb_u8(
+        ((rgb >> 16) & 0xFF) as u8,
+        ((rgb >> 8) & 0xFF) as u8,
+        (rgb & 0xFF) as u8,
+    )
+}
+
+/// Aplica a paleta escolhida nas cores globais da interface.
+pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
+    let paleta = if contraste {
+        alto_contraste()
+    } else if escuro {
+        ESCURO
+    } else {
+        CLARO
+    };
+    let tema = ui.global::<Tema>();
+    tema.set_janela(cor(paleta.janela));
+    tema.set_painel(cor(paleta.painel));
+    tema.set_conteudo(cor(paleta.conteudo));
+    tema.set_cartao(cor(paleta.cartao));
+    tema.set_texto_primario(cor(paleta.texto_primario));
+    tema.set_texto_secundario(cor(paleta.texto_secundario));
+    tema.set_cabecalho_texto(cor(paleta.cabecalho_texto));
+    tema.set_borda(cor(paleta.borda));
+    tema.set_busca_fundo(cor(paleta.busca_fundo));
+    tema.set_busca_borda(cor(paleta.busca_borda));
+    tema.set_hover(cor(paleta.hover));
+    tema.set_selecionado(cor(paleta.selecionado));
+    tema.set_destaque(cor(paleta.destaque));
+    tema.set_grafico_fundo(cor(paleta.grafico_fundo));
+    tema.set_linha_grade(cor(paleta.linha_grade));
+    tema.set_calor_alto(cor(paleta.calor_alto));
+    tema.set_desabilitado(cor(paleta.desabilitado));
+    tema.set_cartao_borda(cor(paleta.cartao_borda));
+    tema.set_controle_fundo(cor(paleta.controle_fundo));
+    tema.set_controle_borda(cor(paleta.controle_borda));
+    tema.set_controle_hover(cor(paleta.controle_hover));
+    tema.set_controle_pressionado(cor(paleta.controle_pressionado));
+    tema.set_controle_selecionado(cor(paleta.controle_selecionado));
+    tema.set_destaque_texto(cor(paleta.destaque_texto));
+    tema.set_barra_rolagem(cor(paleta.barra_rolagem));
+    tema.set_primario_hover(cor(paleta.primario_hover));
+    tema.set_primario_pressionado(cor(paleta.primario_pressionado));
+    tema.set_escuro(escuro);
+    tema.set_alto_contraste(contraste);
+}
+
+/// Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema.
+pub fn escuro_pela_configuracao(tema: &str) -> bool {
+    match tema {
+        "Escuro" => true,
+        "Claro" => false,
+        _ => gt_platform::janela::tema_do_sistema_escuro(),
+    }
+}

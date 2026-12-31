@@ -1,8 +1,21 @@
 //! Ponto de entrada do aplicativo e ligacao dos callbacks da janela Slint.
 
-use std::error::Error;
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use slint::ComponentHandle;
+mod estado;
+mod tema;
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use gt_core::configuracao::Configuracao;
+use gt_platform::bandeja::{Bandeja, ComandoBandeja};
+use gt_platform::{diagnostico, janela};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use slint::{ComponentHandle, Timer, TimerMode};
+
+use estado::EstadoApp;
 
 slint::include_modules!();
 
@@ -10,8 +23,58 @@ slint::include_modules!();
 fn main() {
     if let Err(erro) = executar() {
         eprintln!("Nao foi possivel abrir o Gerenciador de Tarefas: {erro}");
+        diagnostico::registrar("Aplicativo", &erro.to_string());
         std::process::exit(1);
     }
+}
+
+/// Handle nativo da janela, para as chamadas do Windows.
+fn alca_da_janela(ui: &MainWindow) -> Option<isize> {
+    let janela = ui.window();
+    let alca = janela.window_handle();
+    let bruto = HasWindowHandle::window_handle(&alca).ok()?;
+    match bruto.as_raw() {
+        RawWindowHandle::Win32(win32) => Some(win32.hwnd.get() as isize),
+        _ => None,
+    }
+}
+
+/// Esconde a janela minimizada e mostra o icone na bandeja.
+fn ocultar_para_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
+    if est.oculto_bandeja {
+        return;
+    }
+    est.oculto_bandeja = true;
+    est.ativa = false;
+    let _ = ui.hide();
+    if let Some(bandeja) = est.bandeja.as_ref() {
+        if !bandeja.mostrar() {
+            diagnostico::registrar("Bandeja", "Nao foi possivel mostrar o icone da bandeja.");
+        }
+    }
+}
+
+/// Volta com a janela escondida na bandeja.
+fn restaurar_da_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
+    if !est.oculto_bandeja {
+        return;
+    }
+    est.oculto_bandeja = false;
+    if let Some(bandeja) = est.bandeja.as_ref() {
+        let _ = bandeja.ocultar();
+    }
+    ui.window().set_minimized(false);
+    let _ = ui.show();
+    if let Some(alca) = alca_da_janela(ui) {
+        let _ = janela::trazer_para_frente(alca);
+    }
+    est.foco_anterior = None;
+}
+
+/// Fecha o aplicativo e encerra o loop da interface.
+fn fechar(ui: &MainWindow) {
+    let _ = ui.hide();
+    let _ = slint::quit_event_loop();
 }
 
 /// Cria a janela principal, liga os callbacks e roda o loop da interface.
@@ -20,40 +83,176 @@ fn main() {
 ///
 /// Retorna erro quando a plataforma nao consegue criar a janela ou o loop
 /// da interface termina com falha.
-fn executar() -> Result<(), Box<dyn Error>> {
+fn executar() -> Result<(), Box<dyn std::error::Error>> {
+    let config = match Configuracao::carregar() {
+        Ok(config) => config,
+        Err(erro) => {
+            diagnostico::registrar("Configuracao", &erro.to_string());
+            Configuracao::default()
+        }
+    };
+    let bandeja = Bandeja::nova();
+    if bandeja.is_none() {
+        diagnostico::registrar("Bandeja", "Nao foi possivel criar a janela da bandeja.");
+    }
     let ui = MainWindow::new()?;
+    let estado = estado::novo(config, bandeja);
+    let (tema_config, sempre_visivel, pagina_inicial) = {
+        let est = estado.borrow();
+        (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)
+    };
+    let escuro = tema::escuro_pela_configuracao(&tema_config);
+    let contraste = janela::alto_contraste_ativo();
+    tema::aplicar(&ui, escuro, contraste);
+    ui.set_pagina_atual(pagina_inicial as i32);
+    ui.set_sempre_visivel(sempre_visivel);
 
-    let fraca = ui.as_weak();
+    let estado_pagina = Rc::clone(&estado);
     ui.on_pagina_mudou(move |indice| {
-        if let Some(ui) = fraca.upgrade() {
-            ui.set_pagina_atual(indice);
-        }
+        estado_pagina.borrow_mut().pagina = if indice < 0 { 0 } else { indice as usize };
     });
 
-    let fraca = ui.as_weak();
+    let ui_minimizar = ui.as_weak();
+    let estado_minimizar = Rc::clone(&estado);
     ui.on_minimizar(move || {
-        if let Some(ui) = fraca.upgrade() {
-            ui.window().set_minimized(true);
+        let Some(ui) = ui_minimizar.upgrade() else {
+            return;
+        };
+        ui.window().set_minimized(true);
+        let mut est = estado_minimizar.borrow_mut();
+        if est.config.ocultar_ao_minimizar && !est.oculto_bandeja {
+            ocultar_para_bandeja(&ui, &mut est);
         }
     });
 
-    let fraca = ui.as_weak();
+    let ui_maximizar = ui.as_weak();
     ui.on_maximizar(move || {
-        if let Some(ui) = fraca.upgrade() {
+        if let Some(ui) = ui_maximizar.upgrade() {
             let janela = ui.window();
             janela.set_maximized(!janela.is_maximized());
         }
     });
 
-    let fraca = ui.as_weak();
+    let ui_fechar = ui.as_weak();
     ui.on_fechar(move || {
-        if let Some(ui) = fraca.upgrade() {
-            if let Err(erro) = ui.hide() {
-                eprintln!("Nao foi possivel fechar a janela: {erro}");
-            }
+        if let Some(ui) = ui_fechar.upgrade() {
+            fechar(&ui);
         }
     });
 
-    ui.run()?;
+    let ultimo_tema = Rc::new(Cell::new((escuro, contraste)));
+    let timer_tema = Timer::default();
+    let ui_tema = ui.as_weak();
+    let estado_tema = Rc::clone(&estado);
+    let tema_guardado = Rc::clone(&ultimo_tema);
+    timer_tema.start(TimerMode::Repeated, Duration::from_millis(1500), move || {
+        let Some(ui) = ui_tema.upgrade() else {
+            return;
+        };
+        let config_tema = estado_tema.borrow().config.tema.clone();
+        let novo_escuro = tema::escuro_pela_configuracao(&config_tema);
+        let novo_contraste = janela::alto_contraste_ativo();
+        if tema_guardado.get() == (novo_escuro, novo_contraste) {
+            return;
+        }
+        tema_guardado.set((novo_escuro, novo_contraste));
+        tema::aplicar(&ui, novo_escuro, novo_contraste);
+        if let Some(alca) = alca_da_janela(&ui) {
+            let _ = janela::aplicar_modo_escuro_na_moldura(alca, novo_escuro);
+        }
+    });
+
+    let timer = Timer::default();
+    let ui_poll = ui.as_weak();
+    let estado_poll = Rc::clone(&estado);
+    let mut janela_preparada = false;
+    timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
+        let Some(ui) = ui_poll.upgrade() else {
+            return;
+        };
+        if !janela_preparada {
+            if let Some(alca) = alca_da_janela(&ui) {
+                let tema_config = estado_poll.borrow().config.tema.clone();
+                let escuro =
+                    tema::escuro_pela_configuracao(&tema_config);
+                let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
+                let _ = janela::limitar_tamanho_minimo(alca, 720, 480);
+                janela_preparada = true;
+            }
+        }
+        let mut est = estado_poll.borrow_mut();
+        loop {
+            let comando = est.bandeja.as_ref().and_then(|bandeja| bandeja.tentar_comando());
+            let Some(comando) = comando else {
+                break;
+            };
+            match comando {
+                ComandoBandeja::Abrir => restaurar_da_bandeja(&ui, &mut est),
+                ComandoBandeja::Sair => {
+                    fechar(&ui);
+                    return;
+                }
+            }
+        }
+        let visivel = ui.window().is_visible();
+        let minimizada = ui.window().is_minimized();
+        if minimizada && est.config.ocultar_ao_minimizar && !est.oculto_bandeja && visivel {
+            ocultar_para_bandeja(&ui, &mut est);
+        }
+        let ativa = visivel && !minimizada && !est.oculto_bandeja;
+        if ativa != est.ativa {
+            est.ativa = ativa;
+        }
+        if est.config.minimizar_em_uso && est.ativa {
+            match janela::primeiro_plano_e_do_processo_atual() {
+                Some(true) => est.foco_anterior = Some(true),
+                Some(false) if est.foco_anterior == Some(true) => {
+                    est.foco_anterior = Some(false);
+                    ui.window().set_minimized(true);
+                }
+                _ => {}
+            }
+        } else {
+            est.foco_anterior = None;
+        }
+    });
+
+    ui.show()?;
+    // Captura diagnostica para testes visuais: GT_CAPTURA=<arquivo.ppm> e
+    // GT_CAPTURA_MS=<atraso> salvam um instantaneo e fecham o aplicativo.
+    let timer_captura = Timer::default();
+    if let Ok(caminho) = std::env::var("GT_CAPTURA") {
+        if !caminho.trim().is_empty() {
+            let atraso = std::env::var("GT_CAPTURA_MS")
+                .ok()
+                .and_then(|valor| valor.parse::<u64>().ok())
+                .unwrap_or(1500);
+            let ui_captura = ui.as_weak();
+            timer_captura.start(
+                TimerMode::SingleShot,
+                Duration::from_millis(atraso),
+                move || {
+                    let Some(ui) = ui_captura.upgrade() else {
+                        return;
+                    };
+                    let Ok(quadro) = ui.window().take_snapshot() else {
+                        fechar(&ui);
+                        return;
+                    };
+                    let mut ppm =
+                        format!("P6\n{} {}\n255\n", quadro.width(), quadro.height()).into_bytes();
+                    for pixel in quadro.as_slice() {
+                        ppm.extend_from_slice(&[pixel.r, pixel.g, pixel.b]);
+                    }
+                    let _ = std::fs::write(&caminho, ppm);
+                    fechar(&ui);
+                },
+            );
+        }
+    }
+    if let Some(alca) = alca_da_janela(&ui) {
+        let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
+    }
+    slint::run_event_loop_until_quit()?;
     Ok(())
 }
