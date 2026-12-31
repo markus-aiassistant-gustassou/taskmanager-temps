@@ -1,6 +1,6 @@
 //! Acoes das paginas de servicos, usuarios e inicializacao.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gt_core::idioma::{self, acoes, base};
 use gt_platform::{inicializacao, servicos, sessoes};
@@ -62,17 +62,26 @@ pub(crate) fn servico_controlar_agora(
         );
         return;
     }
-    est.paginas.srv_proxima = Instant::now();
+    est.paginas.srv_proxima = Instant::now()
+        + Duration::from_millis(est.config.intervalo_ms());
+    if est.paginas.srv_pendente {
+        est.paginas.srv_recarregar = true;
+    } else {
+        est.paginas.srv_pendente = true;
+        if !est.paginas.srv_worker.pedir(()) {
+            est.paginas.srv_pendente = false;
+        }
+    }
 }
 
 /// Desconecta ou faz logoff da sessao, confirmando antes como no C#.
 pub(crate) fn usuario_acao(
     ui: &MainWindow,
     est: &mut EstadoApp,
-    indice: i32,
+    sessao_id: u32,
     desconectar: bool,
 ) {
-    let Some(sessao) = crate::modelos_selecao::usuario_at(est, indice) else {
+    let Some(sessao) = crate::modelos_selecao::usuario_por_id(est, sessao_id) else {
         return;
     };
     let idioma = est.idioma;
@@ -104,8 +113,8 @@ pub(crate) fn usuario_acao(
         &mensagem,
         idioma::texto(idioma, botao),
         AcaoPendente::UsuarioConfirmado(
-            sessao.sessao_id.max(0) as u32,
-            sessao.usuario.clone(),
+            sessao_id,
+            sessao.usuario_bruto.clone(),
             desconectar,
         ),
     );
@@ -140,12 +149,25 @@ pub(crate) fn usuario_confirmado(
         );
         return;
     }
-    est.paginas.ses_proxima = Instant::now();
+    est.paginas.ses_proxima = Instant::now()
+        + Duration::from_millis(est.config.intervalo_ms());
+    if est.paginas.ses_pendente {
+        est.paginas.ses_recarregar = true;
+    } else {
+        est.paginas.ses_pendente = true;
+        if !est
+            .paginas
+            .ses_worker
+            .pedir(est.config.mostrar_nome_completo_da_conta)
+        {
+            est.paginas.ses_pendente = false;
+        }
+    }
 }
 
 /// Alterna o item de inicializacao e pede a lista de novo.
-pub(crate) fn inicializacao_alternar(ui: &MainWindow, est: &mut EstadoApp, indice: i32) {
-    let Some(item) = crate::modelos_selecao::item_inicializacao_at(est, indice) else {
+pub(crate) fn inicializacao_alternar(ui: &MainWindow, est: &mut EstadoApp, chave: &str) {
+    let Some(item) = crate::modelos_selecao::item_inicializacao_por_chave(est, chave) else {
         return;
     };
     if !inicializacao::alternar_inicializacao(&item) {
@@ -159,8 +181,12 @@ pub(crate) fn inicializacao_alternar(ui: &MainWindow, est: &mut EstadoApp, indic
         return;
     }
     est.paginas.ini_carregada = false;
-    if !est.paginas.ini_pendente {
+    if est.paginas.ini_pendente {
+        est.paginas.ini_recarregar = true;
+    } else {
         est.paginas.ini_pendente = true;
-        est.paginas.ini_worker.pedir(());
+        if !est.paginas.ini_worker.pedir(()) {
+            est.paginas.ini_pendente = false;
+        }
     }
 }

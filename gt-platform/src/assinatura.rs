@@ -10,7 +10,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::UNIX_EPOCH;
 
 use crate::certificado::abrir_certificado;
-use crate::certificado_nome::{cadeia_confiavel, nome_simples_assunto};
+use crate::certificado_nome::nome_simples_assunto;
 use crate::hawk::winapi::para_wide;
 
 #[repr(C)]
@@ -26,8 +26,39 @@ const ACAO_GENERICA: Guid = Guid {
     dados1: 0x00AA_C56B,
     dados2: 0xCD44,
     dados3: 0x11D0,
-    dados4: [0x8C, 0x22, 0x00, 0xC0, 0x4F, 0xA3, 0x1E, 0xF6],
+    dados4: [0x8C, 0xC2, 0x00, 0xC0, 0x4F, 0xC2, 0x95, 0xEE],
 };
+
+const WTD_UI_NONE: u32 = 2;
+const WTD_REVOKE_NONE: u32 = 0;
+const WTD_CHOICE_FILE: u32 = 1;
+const WTD_STATEACTION_VERIFY: u32 = 1;
+const WTD_STATEACTION_CLOSE: u32 = 2;
+
+#[repr(C)]
+struct WinTrustFileInfo {
+    tamanho: u32,
+    caminho: *const u16,
+    arquivo: *mut c_void,
+    assunto_conhecido: *const Guid,
+}
+
+#[repr(C)]
+struct WinTrustData {
+    tamanho: u32,
+    dados_politica: *mut c_void,
+    dados_cliente: *mut c_void,
+    escolha_interface: u32,
+    modo_revogacao: u32,
+    escolha_uniao: u32,
+    arquivo: *mut WinTrustFileInfo,
+    acao_estado: u32,
+    estado: *mut c_void,
+    referencia_url: *mut u16,
+    flags_provedor: u32,
+    contexto_interface: u32,
+    configuracoes_assinatura: *mut c_void,
+}
 
 #[link(name = "wintrust")]
 unsafe extern "system" {
@@ -40,41 +71,63 @@ fn cache_assinatura() -> &'static Mutex<HashMap<String, (String, String)>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// Escreve um inteiro sem sinal de 32 bits num buffer zerado.
-fn escrever_u32(buffer: &mut [u8], deslocamento: usize, valor: u32) {
-    buffer[deslocamento..deslocamento + 4].copy_from_slice(&valor.to_le_bytes());
-}
-
-/// Escreve um ponteiro num buffer zerado (x64).
-fn escrever_ponteiro(buffer: &mut [u8], deslocamento: usize, valor: usize) {
-    buffer[deslocamento..deslocamento + 8].copy_from_slice(&(valor as u64).to_le_bytes());
-}
-
 /// Resultado cru do `WinVerifyTrust` para um arquivo (0 = assinatura valida).
 pub fn verificar_assinatura_arquivo(caminho: &str) -> u32 {
     let caminho_wide = para_wide(caminho);
-    let mut info = vec![0u8; 32];
-    escrever_u32(&mut info, 0, 32);
-    escrever_ponteiro(&mut info, 8, caminho_wide.as_ptr() as usize);
-
-    let mut dados = vec![0u8; 80];
-    escrever_u32(&mut dados, 0, 80);
-    escrever_u32(&mut dados, 24, 2);
-    escrever_u32(&mut dados, 32, 1);
-    escrever_ponteiro(&mut dados, 40, info.as_ptr() as usize);
-    escrever_u32(&mut dados, 48, 1);
+    let mut info = WinTrustFileInfo {
+        tamanho: std::mem::size_of::<WinTrustFileInfo>() as u32,
+        caminho: caminho_wide.as_ptr(),
+        arquivo: std::ptr::null_mut(),
+        assunto_conhecido: std::ptr::null(),
+    };
+    let mut dados = WinTrustData {
+        tamanho: std::mem::size_of::<WinTrustData>() as u32,
+        dados_politica: std::ptr::null_mut(),
+        dados_cliente: std::ptr::null_mut(),
+        escolha_interface: WTD_UI_NONE,
+        modo_revogacao: WTD_REVOKE_NONE,
+        escolha_uniao: WTD_CHOICE_FILE,
+        arquivo: &mut info,
+        acao_estado: WTD_STATEACTION_VERIFY,
+        estado: std::ptr::null_mut(),
+        referencia_url: std::ptr::null_mut(),
+        flags_provedor: 0,
+        contexto_interface: 0,
+        configuracoes_assinatura: std::ptr::null_mut(),
+    };
 
     // SAFETY: as estruturas tem os tamanhos declarados e os ponteiros de
     // texto e do bloco de arquivo vivem durante a chamada.
-    unsafe { WinVerifyTrust(std::ptr::null_mut(), &ACAO_GENERICA, dados.as_mut_ptr() as *mut c_void) }
+    let resultado = unsafe {
+        WinVerifyTrust(
+            std::ptr::null_mut(),
+            &ACAO_GENERICA,
+            &mut dados as *mut WinTrustData as *mut c_void,
+        )
+    };
+    if !dados.estado.is_null() {
+        dados.acao_estado = WTD_STATEACTION_CLOSE;
+        // SAFETY: fecha o estado criado pela chamada anterior de verificacao.
+        let _ = unsafe {
+            WinVerifyTrust(
+                std::ptr::null_mut(),
+                &ACAO_GENERICA,
+                &mut dados as *mut WinTrustData as *mut c_void,
+            )
+        };
+    }
+    resultado
 }
 
 /// Extrai o CN do assunto do certificado, ou o assunto inteiro quando nao ha CN.
 pub fn nome_do_publicador(assunto: &str) -> String {
     for parte in assunto.split(',') {
         let limpa = parte.trim();
-        if limpa.len() >= 3 && limpa[..3].eq_ignore_ascii_case("CN=") {
-            return limpa[3..].trim().to_string();
+        let Some(prefixo) = limpa.get(..3) else {
+            continue;
+        };
+        if prefixo.eq_ignore_ascii_case("CN=") {
+            return limpa.get(3..).unwrap_or("").trim().to_string();
         }
     }
     assunto.trim().to_string()
@@ -113,8 +166,6 @@ pub fn verificar_assinatura(caminho: &str) -> (String, String) {
             let resultado = verificar_assinatura_arquivo(caminho);
             let estado = if resultado == 0 {
                 "Válida".to_string()
-            } else if resultado == 0x800B_0001 && cadeia_confiavel(pacote.certificado) {
-                "Válida".to_string()
             } else {
                 "Inválida ou não verificada".to_string()
             };
@@ -143,12 +194,22 @@ mod test {
         assert_eq!(nome_do_publicador("  O=Empresa Teste  "), "O=Empresa Teste");
     }
 
+    // Assunto acentuado, cirilico ou curto demais nao pode ser cortado no meio.
+    #[test]
+    fn publicador_com_acentos_e_cirilico() {
+        assert_eq!(nome_do_publicador("CN=João Ação, O=Empresa Teste"), "João Ação");
+        assert_eq!(nome_do_publicador("CN=ООО Ромашка, O=Teste"), "ООО Ромашка");
+        assert_eq!(nome_do_publicador("CN=测试公司, O=Teste"), "测试公司");
+        assert_eq!(nome_do_publicador("cn=Minúsculo, O=Teste"), "Minúsculo");
+        assert_eq!(nome_do_publicador("éé"), "éé");
+    }
+
     // Arquivo do sistema tem assinatura valida e publicador na maquina de referencia.
     #[test]
     fn kernel32_tem_assinatura_valida() {
         let (estado, publicador) = verificar_assinatura(r"C:\Windows\System32\kernel32.dll");
         assert_eq!(estado, "Válida", "publicador={publicador}");
-        assert!(!publicador.is_empty());
+        assert_eq!(publicador, "Microsoft Windows");
     }
 
     // Arquivo inexistente nao esta disponivel.

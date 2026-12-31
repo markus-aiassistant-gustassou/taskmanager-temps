@@ -26,7 +26,6 @@ pub(crate) const COMANDO_SAIR: u32 = 2;
 pub(crate) const GWLP_USERDATA: i32 = -21;
 pub(crate) const IDI_APPLICATION: usize = 32512;
 pub(crate) const ERROR_CLASS_ALREADY_EXISTS: i32 = 1410;
-pub(crate) const HWND_MESSAGE: isize = -3;
 
 #[link(name = "shell32")]
 unsafe extern "system" {
@@ -78,6 +77,7 @@ unsafe extern "system" {
     pub(crate) fn  SetForegroundWindow(janela: *mut c_void) -> i32;
     pub(crate) fn  GetCursorPos(ponto: *mut Ponto) -> i32;
     pub(crate) fn  PostMessageW(janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize) -> i32;
+    pub(crate) fn  RegisterWindowMessageW(nome: *const u16) -> u32;
 }
 
 #[link(name = "kernel32")]

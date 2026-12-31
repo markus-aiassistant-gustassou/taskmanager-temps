@@ -4,11 +4,21 @@ use super::*;
 use gt_core::atualizacao::{InfoAtualizacao, InstaladorDisponivel};
 use gt_core::idioma::Idioma;
 use sha2::{Digest, Sha256};
+use std::ffi::c_void;
 use std::io::Write;
 use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
+use crate::registro::{para_wide, ChaveRegistro, RaizRegistro, RegSetValueExW, REG_SZ};
+
+#[link(name = "advapi32")]
+unsafe extern "system" {
+    fn RegDeleteTreeW(chave: *mut c_void, subchave: *const u16) -> i32;
+}
+
+const DIGEST_RELEASE: &str =
+    "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
 
 const JSON_RELEASE: &str = r#"{
   "tag_name": "v9.9.9",
@@ -19,7 +29,7 @@ const JSON_RELEASE: &str = r#"{
       "name": "taskmanager-temps-setup.exe",
       "browser_download_url": "https://github.com/markus-aiassistant-gustassou/taskmanager-temps/releases/download/v9.9.9/taskmanager-temps-setup.exe",
       "size": 12345,
-      "digest": "sha256:abc123"
+      "digest": "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
     }
   ]
 }"#;
@@ -50,8 +60,8 @@ fn resposta_200(corpo: &[u8]) -> Vec<u8> {
     resposta
 }
 
-    /// Caminho temporario unico para o arquivo de teste.
-    fn destino_temporario(nome: &str) -> PathBuf {
+/// Caminho temporario unico para o arquivo de teste.
+fn destino_temporario(nome: &str) -> PathBuf {
     let marca = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
@@ -59,8 +69,8 @@ fn resposta_200(corpo: &[u8]) -> Vec<u8> {
     std::env::temp_dir().join(format!("gt-atualiza-{nome}-{marca}.exe"))
 }
 
-    /// Monta a informacao da release apontando para o servidor local.
-    fn info_para(url: &str, tamanho: i64, sha256: &str) -> InfoAtualizacao {
+/// Monta a informacao da release apontando para o servidor local.
+fn info_para(url: &str, tamanho: i64, sha256: &str) -> InfoAtualizacao {
     InfoAtualizacao {
         tag: "v9.9.9".to_string(),
         versao: "9.9.9".to_string(),
@@ -171,13 +181,53 @@ fn baixar_confere_hash_e_progresso() {
     let avisar = move |p: u32| {
         guarda.lock().unwrap_or_else(|e| e.into_inner()).push(p);
     };
-    let caminho = baixar_instalador(&info, Some(&destino), Some(&avisar)).expect("download");
+    let verificado = baixar_instalador(&info, Some(&destino), Some(&avisar)).expect("download");
     let _ = trabalho.join();
-    assert_eq!(caminho, destino);
+    assert_eq!(verificado.caminho, destino);
     assert_eq!(std::fs::read(&destino).expect("arquivo"), bytes);
     let valores = avisos.lock().unwrap_or_else(|e| e.into_inner()).clone();
     assert_eq!(valores.last(), Some(&100), "{valores:?}");
+    drop(verificado);
     let _ = std::fs::remove_file(&destino);
+}
+
+// Enquanto o instalador conferido esta aberto, outro nao pode escrever nem apagar.
+#[test]
+fn baixar_mantem_arquivo_travado() {
+    let bytes = b"instalador de teste".to_vec();
+    let hash = sha256_arquivo_de(&bytes);
+    let (base, trabalho) = servidor(resposta_200(&bytes));
+    let url = format!("{base}/setup.exe");
+    let info = info_para(&url, bytes.len() as i64, &hash);
+    let destino = destino_temporario("trava");
+    let verificado = baixar_instalador(&info, Some(&destino), None).expect("download");
+    let _ = trabalho.join();
+    assert!(std::fs::OpenOptions::new().write(true).open(&destino).is_err());
+    assert!(std::fs::remove_file(&destino).is_err());
+    drop(verificado);
+    assert!(std::fs::remove_file(&destino).is_ok());
+}
+
+// Sem destino informado, o arquivo baixado recebe nome aleatorio na pasta temporaria.
+#[test]
+fn baixar_sem_destino_usa_nome_aleatorio() {
+    let bytes = b"instalador de teste".to_vec();
+    let hash = sha256_arquivo_de(&bytes);
+    let (base, trabalho) = servidor(resposta_200(&bytes));
+    let url = format!("{base}/setup.exe");
+    let info = info_para(&url, bytes.len() as i64, &hash);
+    let verificado = baixar_instalador(&info, None, None).expect("download");
+    let _ = trabalho.join();
+    let caminho = verificado.caminho.clone();
+    let nome = caminho
+        .file_name()
+        .and_then(|valor| valor.to_str())
+        .unwrap_or("");
+    assert!(nome.starts_with("taskmanager-temps-setup-"), "{nome}");
+    assert!(nome.ends_with(".exe"), "{nome}");
+    assert_ne!(nome, format!("taskmanager-temps-setup-{}.exe", info.versao));
+    drop(verificado);
+    let _ = std::fs::remove_file(&caminho);
 }
 
 // Hash errado apaga o arquivo e usa a mensagem do C#.
@@ -243,6 +293,9 @@ fn baixar_sem_instalador() {
         erro.mensagem(Idioma::Portugues),
         "A versão nova não trouxe o instalador esperado."
     );
+    let invalido = info_para("http://127.0.0.1:1/setup.exe", 10, "abc123");
+    let erro = baixar_instalador(&invalido, None, None).expect_err("deveria falhar");
+    assert_eq!(erro, ErroAtualizacao::BaixarSemInstalador);
 }
 
 // Comparacao de pastas ignora caixa e barra final.
@@ -252,11 +305,88 @@ fn compara_pastas_do_instalador() {
     assert!(!mesma_pasta(r"C:\Program Files\Gerenciador de Temperaturas", r"C:\Users\OutroUsuario"));
 }
 
-// Caminho inexistente nao inicia instalador.
+// Release com digest invalido deixa de oferecer instalador verificavel.
+#[test]
+fn verificar_digest_invalido_vira_sem_instalador() {
+    let json = JSON_RELEASE.replace(DIGEST_RELEASE, "sha256:abc123");
+    let (base, trabalho) = servidor(resposta_200(json.as_bytes()));
+    let erro = verificar_em(&format!("{base}/releases/latest"), "0.8.1").expect_err("falha");
+    let _ = trabalho.join();
+    assert_eq!(erro, ErroAtualizacao::SemInstalador("9.9.9".to_string()));
+}
+
+// Caminho inexistente ou vazio nao inicia instalador.
 #[test]
 fn iniciar_instalador_inexistente() {
-    assert!(!iniciar_instalador(r"C:\PastaQueNaoExiste\setup.exe"));
-    assert!(!iniciar_instalador(""));
+    let dummy = destino_temporario("iniciar");
+    let arquivo = std::fs::File::create(&dummy).expect("arquivo temporario");
+    let caminho = PathBuf::from(r"C:\PastaQueNaoExiste\setup.exe");
+    let inexistente = InstaladorVerificado { caminho, arquivo: std::fs::File::open(&dummy).expect("abertura") };
+    assert!(!iniciar_instalador(&inexistente, ModoInstalacao::TodosUsuarios));
+    let vazio = InstaladorVerificado { caminho: PathBuf::new(), arquivo };
+    assert!(!iniciar_instalador(&vazio, ModoInstalacao::PorUsuario));
+    drop((inexistente, vazio));
+    let _ = std::fs::remove_file(&dummy);
+}
+
+// Escolhe o registro cuja pasta corresponde ao executavel e preserva o modo por usuario.
+#[test]
+fn escolhe_registro_conforme_pasta_do_executavel() {
+    let comum = InstalacaoRegistrada { pasta: r"C:\Program Files\Gerenciador".to_string(), por_usuario: false };
+    let usuario = InstalacaoRegistrada { pasta: r"C:\Users\Exemplo\AppData\Local\Programs\Gerenciador".to_string(), por_usuario: true };
+    let registros = [comum, usuario];
+    let escolhido =
+        escolher_instalacao(&registros, r"C:\Users\Exemplo\AppData\Local\Programs\Gerenciador")
+            .expect("escolhido");
+    assert!(escolhido.por_usuario);
+    assert_eq!(escolhido.modo(), ModoInstalacao::PorUsuario);
+    let outro = escolher_instalacao(&registros, r"C:\Program Files\Gerenciador").expect("registro");
+    assert!(!outro.por_usuario);
+    assert_eq!(outro.modo(), ModoInstalacao::TodosUsuarios);
+    let primeiro = escolher_instalacao(&registros, r"C:\Outro").expect("primeiro");
+    assert_eq!(primeiro.pasta, r"C:\Program Files\Gerenciador");
+}
+
+/// Guarda uma chave temporaria de HKCU para apagar a arvore ao sair do teste.
+struct ChaveTemporaria {
+    caminho: String,
+}
+
+impl Drop for ChaveTemporaria {
+    /// Apaga a arvore temporaria de HKCU ao fim do teste.
+    fn drop(&mut self) {
+        let wide = para_wide(&self.caminho);
+        // SAFETY: o caminho local termina em zero e pertence a chave criada pelo teste.
+        unsafe {
+            RegDeleteTreeW(0x8000_0001usize as *mut c_void, wide.as_ptr());
+        }
+    }
+}
+
+/// Grava um valor REG_SZ na chave aberta, para o teste de HKCU.
+fn definir_texto(chave: &ChaveRegistro, nome: &str, valor: &str) {
+    let nome_wide = para_wide(nome);
+    let valor_wide = para_wide(valor);
+    // SAFETY: nome e valor locais terminam em zero e a chave esta aberta.
+    let retorno = unsafe {
+        RegSetValueExW(chave.handle, nome_wide.as_ptr(), 0, REG_SZ, valor_wide.as_ptr() as *const u8, (valor_wide.len() * 2) as u32)
+    };
+    assert_eq!(retorno, 0, "falha ao gravar valor de teste");
+}
+
+// Leitura de uma chave temporaria em HKCU devolve pasta e modo por usuario.
+#[test]
+fn detecta_instalacao_por_usuario_em_hkcu_temporaria() {
+    let marca = crate::atualizador_download::sufixo_aleatorio().expect("sufixo aleatorio");
+    let raiz = format!(r"Software\GerenciadorTemperaturasTeste-{marca}");
+    let _guarda = ChaveTemporaria { caminho: raiz.clone() };
+    let caminho = format!(r"{raiz}\{}_is1", gt_core::atualizacao::APP_ID_INSTALADOR);
+    let chave = ChaveRegistro::criar_em(RaizRegistro::Usuario, &caminho).expect("chave temporaria");
+    definir_texto(&chave, "InstallLocation", r"C:\Pasta do Usuario\Gerenciador");
+    drop(chave);
+    let registro = pasta_da_chave(RaizRegistro::Usuario, &caminho, true).expect("leitura HKCU");
+    assert_eq!(registro.pasta, r"C:\Pasta do Usuario\Gerenciador");
+    assert!(registro.por_usuario);
 }
 
 // SHA-256 de bytes conhecidos, em maiusculas.

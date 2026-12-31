@@ -40,8 +40,6 @@ export component MainWindow inherits Window {
     callback pausa-mudou(bool);
     callback atualizar-uma-vez();
     callback nova-tarefa-clicado();
-    callback mais-opcoes-clicado();
-    callback esc-pressionado();
     callback minimizar();
     callback maximizar();
     callback fechar();
@@ -80,16 +78,28 @@ export component MainWindow inherits Window {
         width: root.width;
         height: root.height;
         key-pressed(event) => {
-            if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
-                campo-busca.focus();
-                campo-busca.select-all();
-                accept
-            } else if (event.text == Key.Escape) {
-                if (root.busca != "") {
+            if (event.text == Key.Escape) {
+                if (Dados.dialogo-tipo != "") {
+                    Dados.dialogo-cancelado();
+                    accept
+                } else if (Dados.menu-visivel) {
+                    Dados.menu-fechado();
+                    accept
+                } else if (Dados.detalhe-selecionado >= 0) {
+                    Dados.detalhe-fechar();
+                    accept
+                } else if (root.busca != "") {
                     root.busca = "";
                     root.busca-mudou("");
+                    accept
+                } else {
+                    reject
                 }
-                root.esc-pressionado();
+            } else if (Dados.dialogo-tipo != "" || Dados.menu-visivel) {
+                reject
+            } else if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                campo-busca.focus();
+                campo-busca.select-all();
                 accept
             } else if (event.text == Key.F5) {
                 root.atualizar-uma-vez();
@@ -346,16 +356,6 @@ export component MainWindow inherits Window {
 
                                 BotoesPagina { pagina-atual: root.pagina-atual; }
 
-                                VerticalLayout {
-                                    alignment: center;
-                                    BotaoCabecalho {
-                                        width: 36px;
-                                        texto: "";
-                                        icone: "\u{E712}";
-                                        rotulo-acessivel: Dados.traduzir(Dados.idioma, "BASE_MAIS_OPCOES");
-                                        clicou => { root.mais-opcoes-clicado(); }
-                                    }
-                                }
                             }
                         }
 

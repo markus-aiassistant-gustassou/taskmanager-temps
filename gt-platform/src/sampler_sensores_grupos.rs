@@ -5,7 +5,7 @@ use std::time::Instant;
 use gt_core::sensores::{GrupoSensor, SensoresLeitura};
 
 use crate::gpu_nvapi::{GpuNvapi, TemperaturaGpu};
-use crate::nvidia_smi::executar as executar_nvidia_smi;
+use crate::nvidia_smi::executar_sensores;
 use crate::placa_hawk::SensorPlacaHawk;
 use crate::sampler_sensores::SensorSampler;
 use crate::sensores_cpu::SensorCpu;
@@ -186,37 +186,60 @@ impl SensorSampler {
                 leitura.gpu_tem_temperatura = true;
             }
         }
+        let agora = Instant::now();
         let precisa_nvidia = self
             .ultima_nvidia
-            .is_none_or(|quando| quando.elapsed() >= TTL_NVIDIA);
+            .is_none_or(|quando| agora.saturating_duration_since(quando) >= TTL_NVIDIA);
         if precisa_nvidia {
-            self.ultima_nvidia = Some(Instant::now());
-            if let Some(texto) = executar_nvidia_smi() {
-                self.nvidia = texto;
+            self.ultima_nvidia = Some(agora);
+            match executar_sensores() {
+                Some(lida) => self.nvidia.registrar(lida, agora),
+                None => self.nvidia.falhar(),
             }
         }
-        if !tem_core_nvapi && self.nvidia.temp > 0.0 {
-            let sensor = self.criar_sensor(
-                "gpu/core-nvidia",
-                GrupoSensor::PlacaDeVideo,
-                "GPU Core",
-                "NVIDIA",
-                self.nvidia.temp,
-                "°C",
-                "nvidia-smi",
-            );
-            leitura.placa_de_video.push(sensor);
-            leitura.temperatura_gpu = self.nvidia.temp;
-            leitura.gpu_tem_temperatura = true;
+        let recente = self.nvidia.vigente(agora);
+        let temp_nvidia = recente
+            .and_then(|lida| lida.temperatura_c)
+            .filter(|valor| *valor > 0.0);
+        let clock_gr = recente
+            .and_then(|lida| lida.clock_gr_mhz)
+            .filter(|valor| *valor > 0.0);
+        let clock_mem = recente
+            .and_then(|lida| lida.clock_mem_mhz)
+            .filter(|valor| *valor > 0.0);
+        let potencia = recente
+            .and_then(|lida| lida.potencia_w)
+            .filter(|valor| *valor > 0.0);
+        if !tem_core_nvapi {
+            if let Some(temperatura) = temp_nvidia {
+                let sensor = self.criar_sensor(
+                    "gpu/core-nvidia",
+                    GrupoSensor::PlacaDeVideo,
+                    "GPU Core",
+                    "NVIDIA",
+                    temperatura,
+                    "°C",
+                    "nvidia-smi",
+                );
+                leitura.placa_de_video.push(sensor);
+                leitura.temperatura_gpu = temperatura;
+                leitura.gpu_tem_temperatura = true;
+            }
         }
-        if leitura.clock_gpu_mhz.is_none() && self.nvidia.clock > 0.0 {
-            leitura.clock_gpu_mhz = Some(self.nvidia.clock);
+        if leitura.clock_gpu_mhz.is_none() {
+            if let Some(valor) = clock_gr {
+                leitura.clock_gpu_mhz = Some(valor);
+            }
         }
-        if leitura.clock_memoria_gpu_mhz.is_none() && self.nvidia.mem > 0.0 {
-            leitura.clock_memoria_gpu_mhz = Some(self.nvidia.mem);
+        if leitura.clock_memoria_gpu_mhz.is_none() {
+            if let Some(valor) = clock_mem {
+                leitura.clock_memoria_gpu_mhz = Some(valor);
+            }
         }
-        if leitura.potencia_gpu_w.is_none() && self.nvidia.power > 0.0 {
-            leitura.potencia_gpu_w = Some(self.nvidia.power);
+        if leitura.potencia_gpu_w.is_none() {
+            if let Some(valor) = potencia {
+                leitura.potencia_gpu_w = Some(valor);
+            }
         }
     }
 

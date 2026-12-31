@@ -92,6 +92,8 @@ pub struct SessaoWindows {
 pub struct SessaoUsuario {
     /// Usuario exibido, capitalizado ou completo conforme a configuracao.
     pub usuario: String,
+    /// Nome cru da conta, sem capitalizacao nem traducao, para conferir a sessao.
+    pub usuario_bruto: String,
     /// Dominio da conta.
     pub dominio: String,
     /// Estado traduzido.

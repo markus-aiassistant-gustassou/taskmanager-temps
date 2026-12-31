@@ -193,6 +193,20 @@ pub fn obter_caminho_completo(pid: u32) -> Option<String> {
     Some(decodificar_cstring(&buffer[..limite]))
 }
 
+/// Verdadeiro quando o dispositivo cobre o inicio do caminho e o prefixo termina
+/// no fim do texto ou antes de uma barra invertida.
+fn dispositivo_cobre(caminho: &str, dispositivo: &str) -> bool {
+    let bytes_caminho = caminho.as_bytes();
+    let bytes_dispositivo = dispositivo.as_bytes();
+    if bytes_dispositivo.is_empty() || bytes_caminho.len() < bytes_dispositivo.len() {
+        return false;
+    }
+    if !bytes_caminho[..bytes_dispositivo.len()].eq_ignore_ascii_case(bytes_dispositivo) {
+        return false;
+    }
+    matches!(bytes_caminho.get(bytes_dispositivo.len()), None | Some(&b'\\'))
+}
+
 /// Converte um caminho de dispositivo `\Device\...` para `C:\...` quando possivel.
 pub fn converter_caminho_dispositivo(caminho: &str) -> String {
     let caminho = caminho.strip_prefix(r"\??\").unwrap_or(caminho);
@@ -214,7 +228,7 @@ pub fn converter_caminho_dispositivo(caminho: &str) -> String {
         }
         let limite = (tamanho as usize).min(buffer.len());
         let dispositivo = decodificar_cstring(&buffer[..limite]);
-        if caminho.to_lowercase().starts_with(&dispositivo.to_lowercase())
+        if dispositivo_cobre(caminho, &dispositivo)
             && dispositivo.len() > melhor_dispositivo.len()
         {
             melhor_dispositivo = dispositivo;
@@ -279,4 +293,35 @@ mod test {
         assert_eq!(converter_caminho_dispositivo(r"C:\Apps\app.exe"), r"C:\Apps\app.exe");
     }
 
+    // O volume 1 nao pode casar com o inicio do volume 10 nem com outro sufixo.
+    #[test]
+    fn volumes_1_e_10_nao_se_confundem() {
+        let volume1 = r"\Device\HarddiskVolume1";
+        let volume10 = r"\Device\HarddiskVolume10";
+        assert!(dispositivo_cobre(r"\Device\HarddiskVolume1\Windows", volume1));
+        assert!(dispositivo_cobre(volume1, volume1));
+        assert!(dispositivo_cobre(r"\device\harddiskvolume1\Windows", volume1));
+        assert!(dispositivo_cobre(r"\Device\HarddiskVolume10\Windows", volume10));
+        assert!(!dispositivo_cobre(r"\Device\HarddiskVolume10\Windows", volume1));
+        assert!(!dispositivo_cobre(r"\Device\HarddiskVolume1\Windows", volume10));
+        assert!(!dispositivo_cobre(r"\Device\HarddiskVolume1x", volume1));
+        assert!(!dispositivo_cobre(r"\Device\HarddiskVolume1", ""));
+    }
+
+    // O dispositivo real da unidade C: vira C:\ e um volume parecido nao casa.
+    #[test]
+    fn volume_real_da_unidade_c() {
+        let mut buffer = vec![0u16; 512];
+        let nome = para_wide("C:");
+        // SAFETY: o buffer tem 512 unidades para a API escrever a cadeia.
+        let tamanho =
+            unsafe { QueryDosDeviceW(nome.as_ptr(), buffer.as_mut_ptr(), buffer.len() as u32) };
+        assert!(tamanho > 0, "unidade C: sem dispositivo");
+        let limite = (tamanho as usize).min(buffer.len());
+        let dispositivo = decodificar_cstring(&buffer[..limite]);
+        let caminho = format!(r"{dispositivo}\Windows\System32");
+        assert_eq!(converter_caminho_dispositivo(&caminho), r"C:\Windows\System32");
+        let parecido = format!(r"{dispositivo}x\Windows");
+        assert_eq!(converter_caminho_dispositivo(&parecido), parecido);
+    }
 }

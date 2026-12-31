@@ -44,7 +44,7 @@ export component MenuContexto inherits Rectangle {
                     text: "✓";
                     font-size: 12px;
                     font-weight: 600;
-                    color: Tema.texto-primario;
+                    color: toque.has-hover && item.habilitado ? Tema.texto-selecionado : Tema.texto-primario;
                     visible: item.marcado;
                 }
 
@@ -56,7 +56,7 @@ export component MenuContexto inherits Rectangle {
                     text: item.rotulo;
                     overflow: elide;
                     font-size: 13px;
-                    color: item.habilitado ? Tema.texto-primario : Tema.desabilitado;
+                    color: !item.habilitado ? Tema.desabilitado : (toque.has-hover ? Tema.texto-selecionado : Tema.texto-primario);
                 }
 
                 toque := TouchArea {

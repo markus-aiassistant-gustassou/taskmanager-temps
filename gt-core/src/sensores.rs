@@ -163,8 +163,8 @@ pub struct InfoSistema {
     pub memoria_slots_totais: u32,
     /// Formato dos modulos de memoria.
     pub memoria_formato: String,
-    /// Memoria reservada ao hardware em bytes.
-    pub memoria_reservada_hardware: i64,
+    /// Memoria reservada ao hardware em bytes, quando calculada.
+    pub memoria_reservada_hardware: Option<i64>,
     /// Versao do driver da GPU.
     pub gpu_driver_versao: String,
     /// Data do driver da GPU.
@@ -183,6 +183,27 @@ pub struct InfoSistema {
     pub windows_versao: String,
     /// Inicio do sistema em segundos desde a epoca Unix.
     pub inicio_sistema_unix: i64,
+}
+
+/// Reserva paginavel em bytes: o `KernelPaged` do Windows ja e essa reserva.
+pub fn reserva_paginavel_bytes(kernel_paginavel_bytes: i64) -> i64 {
+    kernel_paginavel_bytes.max(0)
+}
+
+/// Reserva de hardware: instalada em KB menos a utilizavel em bytes, com piso zero.
+pub fn reserva_hardware_bytes(instalada_kb: i64, utilizavel_bytes: i64) -> i64 {
+    let instalada = instalada_kb.max(0).saturating_mul(1024);
+    instalada.saturating_sub(utilizavel_bytes.max(0)).max(0)
+}
+
+/// Reserva de hardware quando as duas leituras existem e sao positivas.
+pub fn reserva_hardware_disponivel(
+    instalada_kb: Option<i64>,
+    utilizavel_bytes: Option<i64>,
+) -> Option<i64> {
+    let instalada = instalada_kb.filter(|kb| *kb > 0)?;
+    let utilizavel = utilizavel_bytes.filter(|bytes| *bytes > 0)?;
+    Some(reserva_hardware_bytes(instalada, utilizavel))
 }
 
 #[cfg(test)]
@@ -206,5 +227,44 @@ mod test {
         assert!(!leitura.cpu_tem_temperatura);
         assert!(!leitura.gpu_tem_temperatura);
         assert!(leitura.mensagem.is_empty());
+    }
+
+    // A reserva de hardware so existe quando instalada e utilizavel respondem.
+    #[test]
+    fn reserva_de_hardware_indisponivel_vira_none() {
+        assert_eq!(reserva_hardware_disponivel(None, Some(1_000)), None);
+        assert_eq!(reserva_hardware_disponivel(Some(1_000), None), None);
+        assert_eq!(reserva_hardware_disponivel(Some(0), Some(1_000)), None);
+        assert_eq!(reserva_hardware_disponivel(Some(1_000), Some(0)), None);
+        assert_eq!(
+            reserva_hardware_disponivel(Some(1_000), Some(512)),
+            Some(1_024_000 - 512)
+        );
+    }
+
+    // Reserva de hardware desconta a memoria utilizavel com piso zero.
+    #[test]
+    fn reserva_de_hardware_desconta_utilizavel_com_piso_zero() {
+        assert_eq!(
+            reserva_hardware_bytes(16_384_000, 16_000_000_000),
+            777_216_000
+        );
+        assert_eq!(reserva_hardware_bytes(16_384_000, 16_777_216_000), 0);
+        assert_eq!(reserva_hardware_bytes(16_384_000, 17_000_000_000), 0);
+        assert_eq!(reserva_hardware_bytes(-5, 100), 0);
+    }
+
+    // KernelPaged ja e a reserva paginavel, sem subtrair a parte nao paginavel.
+    #[test]
+    fn reserva_paginavel_nao_subtrai_nao_paginavel() {
+        assert_eq!(reserva_paginavel_bytes(4096), 4096);
+        assert_eq!(reserva_paginavel_bytes(-1), 0);
+    }
+
+    // Informacoes do sistema comecam sem reserva de hardware conhecida.
+    #[test]
+    fn info_sistema_padrao_sem_reserva_de_hardware() {
+        let info = InfoSistema::default();
+        assert_eq!(info.memoria_reservada_hardware, None);
     }
 }

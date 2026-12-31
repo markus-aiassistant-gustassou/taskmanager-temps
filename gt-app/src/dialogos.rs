@@ -1,25 +1,21 @@
 //! Caixas de dialogo sobrepostas e menu de contexto da janela.
 
-use gt_core::processo::ProcessoLeitura;
 use gt_core::idioma::{self, base, dialogo};
+use gt_core::processo::{IdentidadeProcesso, ProcessoLeitura};
 use gt_platform::{acoes, acoes_shell};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::acoes_paginas;
-use crate::callbacks::salvar_config;
+use crate::callbacks_atualizacao::salvar_config;
 use crate::estado::EstadoApp;
 use crate::estado_paginas::AcaoPendente;
 use crate::modelos_listas;
+use crate::modelos_selecao;
 use crate::{Dados, LinhaCaixa, LinhaMenu, MainWindow};
 
 /// Converte um texto comum em texto compartilhado da interface.
 pub(crate) fn texto(valor: impl Into<String>) -> SharedString {
     SharedString::from(valor.into())
-}
-
-/// Processo da ultima amostra pelo PID, quando ainda existe.
-pub(crate) fn processo_por_pid(est: &EstadoApp, pid: u32) -> Option<ProcessoLeitura> {
-    est.paginas.proc_ultima.iter().find(|p| p.pid == pid).cloned()
 }
 
 /// Nome exibido do processo, com o executavel de reserva.
@@ -114,16 +110,16 @@ fn ler_caixas(dados: &Dados) -> Vec<bool> {
 }
 
 /// Abre a caixa de afinidade do processador do processo escolhido.
-pub fn abrir_afinidade(ui: &MainWindow, est: &mut EstadoApp, pid: u32) {
-    let Some(item) = processo_por_pid(est, pid) else {
+pub fn abrir_afinidade(ui: &MainWindow, est: &mut EstadoApp, identidade: IdentidadeProcesso) {
+    let Some(item) = modelos_selecao::processo_por_identidade(est, Some(identidade)) else {
         return;
     };
-    let mascara = acoes::obter_afinidade(pid).unwrap_or(0);
+    let mascara = acoes::obter_afinidade_identidade(&identidade).unwrap_or(0);
     let quantidade = std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(1);
     let dados = ui.global::<Dados>();
-    est.paginas.afinidade_pid = pid;
+    est.paginas.afinidade = Some(identidade);
     est.paginas.dialogo_pendente = None;
     let nome = nome_processo(&item);
     dados.set_dialogo_mensagem(texto(idioma::formatar(
@@ -271,8 +267,11 @@ fn confirmar_afinidade(ui: &MainWindow, est: &mut EstadoApp) {
         );
         return;
     }
-    let pid = est.paginas.afinidade_pid;
-    acoes::definir_afinidade(pid, mascara);
+    let Some(identidade) = est.paginas.afinidade.take() else {
+        fechar_dialogo(ui, est);
+        return;
+    };
+    let _ = acoes::definir_afinidade(&identidade, mascara);
     fechar_dialogo(ui, est);
     est.forcar = true;
 }
@@ -318,7 +317,10 @@ pub fn abrir_menu(
 ) {
     let dados = ui.global::<Dados>();
     let mut altura = 8.0f32;
-    for item in &itens {
+    for (indice, item) in itens.iter().enumerate() {
+        if indice > 0 {
+            altura += 2.0;
+        }
         altura += if item.separador { 9.0 } else { 28.0 };
     }
     let escala = ui.window().scale_factor();

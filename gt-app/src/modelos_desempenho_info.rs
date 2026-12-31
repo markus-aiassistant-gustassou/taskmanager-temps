@@ -37,6 +37,15 @@ fn cache(kb: f64, idioma: Idioma) -> String {
         formatacao::cache_kb(kb, idioma)
     }
 }
+
+/// Memoria opcional formatada, ou indicador de leitura indisponivel.
+fn memoria_opcional(valor: Option<i64>, idioma: Idioma) -> String {
+    match valor {
+        Some(bytes) => formatacao::memoria_mb(bytes, idioma),
+        None => "—".to_string(),
+    }
+}
+
 /// Cria uma linha com rotulo traduzido e valor formatado.
 fn linha_info(idioma: Idioma, chave: &str, valor: impl Into<String>) -> LinhaInfo {
     linha(idioma::texto(idioma, chave), valor)
@@ -93,14 +102,14 @@ pub fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
         }
         1 => {
             let em_uso = formatacao::memoria_mb(d.memoria_em_uso_bytes, idioma);
-            let compactada = formatacao::memoria_mb(d.memoria_compactada_bytes, idioma);
+            let compactada = memoria_opcional(d.memoria_compactada_bytes, idioma);
             linhas.push(linha_info(idioma, telas::DESEMPENHO_EM_USO_COMPACTADA, format!("{em_uso} ({compactada})")));
             linhas.push(linha_info(idioma, telas::DESEMPENHO_DISPONIVEL, formatacao::memoria_mb(d.memoria_disponivel_bytes, idioma)));
-            linhas.push(linha_info(idioma, telas::DESEMPENHO_CONFIRMADO, formatacao::memoria_mb(d.memoria_confirmada_bytes, idioma)));
+            linhas.push(linha_info(idioma, telas::DESEMPENHO_CONFIRMADO, memoria_opcional(d.memoria_confirmada_bytes, idioma)));
             linhas.push(linha_info(idioma, telas::DESEMPENHO_EM_CACHE, formatacao::memoria_mb(d.memoria_em_cache_bytes, idioma)));
             linhas.push(linha_info(idioma, telas::DESEMPENHO_RESERVA_PAGINAVEL, formatacao::memoria_mb(d.memoria_reservada_paginavel, idioma)));
             linhas.push(linha_info(idioma, telas::DESEMPENHO_RESERVA_NAO_PAGINAVEL, formatacao::memoria_mb(d.memoria_reservada_nao_paginavel, idioma)));
-            linhas.push(linha_info(idioma, telas::DESEMPENHO_COMPACTADA, formatacao::memoria_mb(d.memoria_compactada_bytes, idioma)));
+            linhas.push(linha_info(idioma, telas::DESEMPENHO_COMPACTADA, memoria_opcional(d.memoria_compactada_bytes, idioma)));
             linhas.push(linha_info(idioma, telas::DESEMPENHO_TOTAL, formatacao::memoria_mb(d.memoria_total_bytes, idioma)));
             if let Some(info_sistema) = info_sistema {
                 let vel = arredondar(info_sistema.memoria_velocidade_mts);
@@ -114,7 +123,7 @@ pub fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
                 };
                 linhas.push(linha_info(idioma, telas::DESEMPENHO_SLOTS_USADOS, slots));
                 linhas.push(linha_info(idioma, telas::DESEMPENHO_FORMATO, info_sistema.memoria_formato.clone()));
-                linhas.push(linha_info(idioma, telas::DESEMPENHO_RESERVADA_HARDWARE, formatacao::memoria_mb(info_sistema.memoria_reservada_hardware, idioma)));
+                linhas.push(linha_info(idioma, telas::DESEMPENHO_RESERVADA_HARDWARE, memoria_opcional(info_sistema.memoria_reservada_hardware, idioma)));
                 linhas.push(linha_info(idioma, telas::TEMP_GRUPO_PLACA_MAE, info_sistema.placa_mae.clone()));
             }
         }
@@ -185,11 +194,14 @@ pub fn informacoes_cartao(est: &EstadoApp, id: usize) -> Vec<LinhaInfo> {
                 )),
                 None => linhas.push(linha_info(idioma, telas::DESEMPENHO_TEMPERATURA, "—")),
             }
+            if let Some(potencia) = sensores
+                .and_then(|s| s.potencia_gpu_w)
+                .or(d.gpu_potencia_w)
+            {
+                let valor = formatacao::decimal(potencia, 1, idioma);
+                linhas.push(linha_info(idioma, telas::DESEMPENHO_POTENCIA, format!("{valor} W")));
+            }
             if let Some(s) = sensores {
-                if let Some(potencia) = s.potencia_gpu_w {
-                    let valor = formatacao::decimal(potencia, 1, idioma);
-                    linhas.push(linha_info(idioma, telas::DESEMPENHO_POTENCIA, format!("{valor} W")));
-                }
                 if let Some(clock) = s.clock_gpu_mhz {
                     let valor = arredondar(clock);
                     linhas.push(linha_info(idioma, telas::DESEMPENHO_CLOCK, format!("{valor} MHz")));

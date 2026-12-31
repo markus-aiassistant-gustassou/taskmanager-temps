@@ -1,0 +1,70 @@
+import { Tema } from "tema.slint";
+
+export component BotaoPrimario inherits Rectangle {
+    in property <string> texto;
+    in property <bool> habilitado: true;
+    callback clicou();
+
+    height: 32px;
+    width: max(88px, rotulo.width + 28px);
+    border-radius: 4px;
+    background: root.habilitado ? Tema.destaque : Tema.desabilitado;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    rotulo := Text {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.destaque-texto;
+    }
+
+    toque := TouchArea {
+        enabled: root.habilitado;
+        clicked => { root.clicou(); }
+    }
+}
+
+export component CaixaDialogo inherits Rectangle {
+    in property <string> texto;
+    in property <bool> marcado: false;
+    callback clicou();
+
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: root.texto;
+
+    Rectangle {
+        x: 0;
+        y: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Tema.controle-borda;
+        background: root.marcado ? Tema.destaque : Tema.controle-fundo;
+
+        Text {
+            text: "✓";
+            font-size: 12px;
+            font-weight: 600;
+            color: Tema.destaque-texto;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+            visible: root.marcado;
+        }
+    }
+
+    Text {
+        x: 26px;
+        y: 5px;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}

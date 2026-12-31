@@ -26,16 +26,21 @@
 | `normalizar_versao` | 85-88 | `texto: &str` | Normaliza uma tag como "v0.7.0" para "0.7.0"; None quando nao e versao valida. |
 | `tem_atualizacao` | 91-96 | `versao_atual: &str, versao_nova: &str` | Verdadeiro quando a versao nova e maior que a atual. |
 | `dados_da_release` | 99-113 | `raiz: &serde_json::Value` | Monta as informacoes basicas de um objeto de release, sem os assets. |
-| `interpretar_release` | 120-153 | `json: &str` | Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida. |
-| `interpretar_releases` | 159-171 | `json: &str` | Interpreta a lista de releases do GitHub, sem rascunhos nem pre-releases. |
-| `limpar_marcacao_inline` | 174-201 | `linha: &str` | Remove marcacao Markdown simples, como links, negrito e codigo inline. |
-| `formatar_notas` | 207-241 | `texto: &str` | Converte as notas Markdown da release em texto legivel pela interface. |
-| `test.normalizar_e_comparar_versoes` | 269-276 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
-| `test.interpretar_release_encontra_setup` | 280-287 | none | A release de teste resolve a versao e o asset do instalador. |
-| `test.interpretar_release_sem_setup` | 291-295 | none | Sem o asset do instalador, a release continua valida sem instalador. |
-| `test.interpretar_releases_ordena_da_mais_nova` | 308-314 | none | A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao. |
-| `test.formatar_notas_limpa_marcacao` | 318-324 | none | As notas viram texto legivel, com marcadores e sem marcacao Markdown. |
-| `test.formatar_notas_corta_secao_sha256` | 328-338 | none | A secao de hashes e verificacao nao entra nas notas mostradas no app. |
+| `digest_sha256` | 116-124 | `texto: &str` | Extrai um SHA-256 valido (prefixo `sha256:` opcional) em 64 digitos hex. |
+| `interpretar_release` | 131-162 | `json: &str` | Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida. |
+| `interpretar_releases` | 168-180 | `json: &str` | Interpreta a lista de releases do GitHub, sem rascunhos nem pre-releases. |
+| `fim_marcacao` | 183-196 | `bytes: &[u8], inicio: usize, abre: u8, fecha: u8` | Acha o fechamento de uma marcacao aberta em `inicio`, respeitando aninhamento. |
+| `limpar_trecho` | 199-232 | `linha: &str` | Remove marcacao inline (links, imagens, destaque e codigo) de um trecho. |
+| `limpar_marcacao_inline` | 235-237 | `linha: &str` | Remove marcacao Markdown simples, como links, imagens, negrito e codigo inline. |
+| `formatar_notas` | 243-277 | `texto: &str` | Converte as notas Markdown da release em texto legivel pela interface. |
+| `test.normalizar_e_comparar_versoes` | 305-312 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
+| `test.interpretar_release_encontra_setup` | 316-326 | none | A release de teste resolve a versao e o asset do instalador. |
+| `test.interpretar_release_sem_setup` | 330-334 | none | Sem o asset do instalador, a release continua valida sem instalador. |
+| `test.interpretar_releases_ordena_da_mais_nova` | 347-353 | none | A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao. |
+| `test.formatar_notas_limpa_marcacao` | 357-363 | none | As notas viram texto legivel, com marcadores e sem marcacao Markdown. |
+| `test.formatar_notas_corta_secao_sha256` | 367-377 | none | A secao de hashes e verificacao nao entra nas notas mostradas no app. |
+| `test.digest_sha256_invalido_nao_oferece_instalador` | 381-392 | none | Digest valido aceita prefixo e caixa; invalido ou com Unicode nao oferece instalador. |
+| `test.formatar_notas_imagem_aninhada` | 396-399 | none | Imagem dentro de link e imagem simples viram apenas o texto alternativo. |
 
 ### `calculos.rs`
 
@@ -63,36 +68,39 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `Configuracao.default` | 65-81 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 86-92 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.caminho_padrao` | 95-101 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 108-110 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 117-124 | `caminho: &std::path::Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 131-133 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 140-147 | `&self, caminho: &std::path::Path` | Grava a configuração em um caminho informado. |
-| `test.padroes_da_versao_anterior` | 156-164 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `test.velocidade_rapida_e_lenta` | 168-176 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `test.ida_e_volta_em_temporario` | 180-199 | none | Configuracao salva e relida do disco mantendo tema e ultimas tarefas. |
-| `test.aceita_bom_utf8` | 203-213 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
-| `test.sem_idioma_usa_sistema` | 217-225 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
+| `criar_temporario` | 13-39 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
+| `Configuracao.default` | 99-115 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 120-126 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.caminho_padrao` | 129-135 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 142-144 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 151-158 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 165-167 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 178-199 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `test.contar_temporarios` | 207-216 | `pasta: &Path, prefixo: &str` | Conta arquivos temporarios com o prefixo informado na pasta. |
+| `test.padroes_da_versao_anterior` | 220-228 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `test.velocidade_rapida_e_lenta` | 232-240 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `test.ida_e_volta_em_temporario` | 244-272 | none | Configuracao salva, trocada por renomeacao e relida sem sobras temporarias. |
+| `test.falha_ao_trocar_preserva_arquivo_anterior` | 277-303 | none | Falha na troca preserva o arquivo anterior e remove o temporario. |
+| `test.aceita_bom_utf8` | 307-317 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
+| `test.sem_idioma_usa_sistema` | 321-329 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
 
 ### `desempenho.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `temperatura_valida` | 119-121 | `valor: f64` | Diz se uma temperatura pode ser exibida. |
-| `temperatura_cpu_exibida` | 124-138 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da CPU para exibir, com o sensor tendo prioridade. |
-| `temperatura_gpu_exibida` | 141-155 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da GPU para exibir, com o sensor tendo prioridade. |
-| `nivel_temperatura` | 158-166 | `celsius: f64` | Nivel de cor da temperatura: 0 normal, 1 media, 2 alta. |
-| `maior_temperatura_dos_discos` | 169-177 | `discos: &[DiscoLeitura]` | Maior temperatura valida entre os discos lidos. |
-| `tipo_disco_de` | 180-194 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
-| `test.tipo_disco` | 203-209 | none | Classificacao de disco segue as regras do C#. |
-| `test.leitura_padrao` | 213-218 | none | Leitura padrao comeca zerada e sem listas. |
-| `test.temperatura_cpu_usa_sensor_e_depois_reserva` | 222-242 | none | Temperatura da CPU usa o sensor e cai na leitura de desempenho. |
-| `test.temperatura_gpu_usa_sensor_e_depois_reserva` | 246-264 | none | Temperatura da GPU usa o sensor e cai na leitura de desempenho. |
-| `test.temperatura_ignora_valor_invalido` | 268-290 | none | Valor zero, negativo ou nao finito e tratado como leitura ausente. |
-| `test.nivel_temperatura_por_faixa` | 294-299 | none | Niveis de cor seguem os limiares da versao C#. |
-| `test.maior_temperatura_dos_discos_considera_so_validos` | 303-329 | none | Maior temperatura de disco ignora discos sem leitura valida. |
+| `temperatura_valida` | 121-123 | `valor: f64` | Diz se uma temperatura pode ser exibida. |
+| `temperatura_cpu_exibida` | 126-140 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da CPU para exibir, com o sensor tendo prioridade. |
+| `temperatura_gpu_exibida` | 143-157 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da GPU para exibir, com o sensor tendo prioridade. |
+| `nivel_temperatura` | 160-168 | `celsius: f64` | Nivel de cor da temperatura: 0 normal, 1 media, 2 alta. |
+| `maior_temperatura_dos_discos` | 171-179 | `discos: &[DiscoLeitura]` | Maior temperatura valida entre os discos lidos. |
+| `tipo_disco_de` | 182-196 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
+| `test.tipo_disco` | 205-211 | none | Classificacao de disco segue as regras do C#. |
+| `test.leitura_padrao` | 215-223 | none | Leitura padrao comeca zerada e sem listas. |
+| `test.temperatura_cpu_usa_sensor_e_depois_reserva` | 227-247 | none | Temperatura da CPU usa o sensor e cai na leitura de desempenho. |
+| `test.temperatura_gpu_usa_sensor_e_depois_reserva` | 251-269 | none | Temperatura da GPU usa o sensor e cai na leitura de desempenho. |
+| `test.temperatura_ignora_valor_invalido` | 273-295 | none | Valor zero, negativo ou nao finito e tratado como leitura ausente. |
+| `test.nivel_temperatura_por_faixa` | 299-304 | none | Niveis de cor seguem os limiares da versao C#. |
+| `test.maior_temperatura_dos_discos_considera_so_validos` | 308-334 | none | Maior temperatura de disco ignora discos sem leitura valida. |
 
 ### `diff.rs`
 
@@ -251,16 +259,16 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `ItemInicializacao.default` | 30-43 | none | Valores iniciais iguais aos da versao C#. |
-| `traduzir_estado_servico` | 118-129 | `estado: u32` | Traduz o estado de um servico do Windows. |
-| `traduzir_tipo_inicio` | 132-147 | `inicio: i32, atraso: i32` | Traduz o tipo de inicio de um servico a partir de Start e DelayedAutostart. |
-| `traduzir_conta` | 150-171 | `conta: Option<&str>` | Traduz a conta de execucao de um servico. |
-| `traduzir_estado_sessao` | 174-187 | `codigo: u32` | Traduz o estado de uma sessao WTS. |
-| `capitalizar_primeira` | 190-200 | `texto: &str` | Deixa a primeira letra maiuscula e o resto como veio. |
-| `nome_usuario_sessao` | 203-208 | `dominio: &str, usuario: &str, nome_completo: bool` | Usuario exibido na pagina Usuarios, curto ou completo conforme a configuracao. |
-| `test.tipo_inicio` | 216-224 | none | Traducoes de tipo de inicio seguem o C#. |
-| `test.contas` | 228-241 | none | Traducoes de conta de servico seguem o C#. |
-| `test.estados` | 245-250 | none | Estados de sessao e de servico seguem o C#. |
-| `test.usuario_exibido` | 254-259 | none | Nome de usuario curto capitaliza a primeira letra. |
+| `traduzir_estado_servico` | 120-131 | `estado: u32` | Traduz o estado de um servico do Windows. |
+| `traduzir_tipo_inicio` | 134-149 | `inicio: i32, atraso: i32` | Traduz o tipo de inicio de um servico a partir de Start e DelayedAutostart. |
+| `traduzir_conta` | 152-173 | `conta: Option<&str>` | Traduz a conta de execucao de um servico. |
+| `traduzir_estado_sessao` | 176-189 | `codigo: u32` | Traduz o estado de uma sessao WTS. |
+| `capitalizar_primeira` | 192-202 | `texto: &str` | Deixa a primeira letra maiuscula e o resto como veio. |
+| `nome_usuario_sessao` | 205-210 | `dominio: &str, usuario: &str, nome_completo: bool` | Usuario exibido na pagina Usuarios, curto ou completo conforme a configuracao. |
+| `test.tipo_inicio` | 218-226 | none | Traducoes de tipo de inicio seguem o C#. |
+| `test.contas` | 230-243 | none | Traducoes de conta de servico seguem o C#. |
+| `test.estados` | 247-252 | none | Estados de sessao e de servico seguem o C#. |
+| `test.usuario_exibido` | 256-261 | none | Nome de usuario curto capitaliza a primeira letra. |
 
 ### `politica.rs`
 
@@ -274,26 +282,35 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProcessoLeitura.cpu_texto` | 68-70 | `&self, idioma: Idioma` | Percentual de CPU formatado para exibição. |
-| `ProcessoLeitura.memoria_texto` | 73-75 | `&self, idioma: Idioma` | Memória formatada para a página Processos. |
-| `ProcessoLeitura.memoria_privada_texto` | 78-80 | `&self, idioma: Idioma` | Memória privada formatada para a página Detalhes. |
-| `ProcessoLeitura.disco_texto` | 83-85 | `&self, idioma: Idioma` | Disco formatado para exibição. |
-| `ProcessoLeitura.rede_texto` | 88-90 | `&self, idioma: Idioma` | Rede formatada para exibição. |
-| `ProcessoLeitura.gpu_memoria_texto` | 93-95 | `&self, idioma: Idioma` | Memória de GPU formatada para exibição. |
-| `ProcessoLeitura.gpu_motor_texto` | 98-100 | `&self, idioma: Idioma` | Motor de GPU formatado para exibição. |
-| `ProcessoLeitura.copiar_de` | 103-105 | `&mut self, outro: &Self` | Copia todos os campos de outra leitura, preservando a identidade da linha. |
-| `ProcessoLeitura.corresponde_busca` | 108-123 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
-| `test.busca_por_pid_e_nome` | 167-178 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
-| `test.busca_por_caminho_usuario_e_grupo` | 182-194 | none | Busca tambem encontra por caminho, usuario e grupo. |
-| `test.textos_e_copia` | 198-212 | none | Textos formatados e copia entre amostras seguem os campos medidos. |
+| `ProcessoLeitura.identidade` | 77-82 | `&self` | Identidade da instancia descrita por esta leitura. |
+| `ProcessoLeitura.tem_identidade` | 85-87 | `&self, identidade: &IdentidadeProcesso` | Verdadeiro quando a leitura pertence a mesma instancia de processo. |
+| `ProcessoLeitura.cpu_texto` | 90-92 | `&self, idioma: Idioma` | Percentual de CPU formatado para exibição. |
+| `ProcessoLeitura.memoria_texto` | 95-97 | `&self, idioma: Idioma` | Memória formatada para a página Processos. |
+| `ProcessoLeitura.memoria_privada_texto` | 100-102 | `&self, idioma: Idioma` | Memória privada formatada para a página Detalhes. |
+| `ProcessoLeitura.disco_texto` | 105-107 | `&self, idioma: Idioma` | Disco formatado para exibição. |
+| `ProcessoLeitura.rede_texto` | 110-112 | `&self, idioma: Idioma` | Rede formatada para exibição. |
+| `ProcessoLeitura.gpu_memoria_texto` | 115-117 | `&self, idioma: Idioma` | Memória de GPU formatada para exibição. |
+| `ProcessoLeitura.gpu_motor_texto` | 120-122 | `&self, idioma: Idioma` | Motor de GPU formatado para exibição. |
+| `ProcessoLeitura.copiar_de` | 125-127 | `&mut self, outro: &Self` | Copia todos os campos de outra leitura, preservando a identidade da linha. |
+| `ProcessoLeitura.corresponde_busca` | 130-145 | `&self, filtro: &str` | Verdadeiro quando o texto da busca encontra este processo. |
+| `test.busca_por_pid_e_nome` | 189-200 | none | Busca encontra por PID e por trecho do nome, sem achar texto ausente. |
+| `test.busca_por_caminho_usuario_e_grupo` | 204-216 | none | Busca tambem encontra por caminho, usuario e grupo. |
+| `test.textos_e_copia` | 220-234 | none | Textos formatados e copia entre amostras seguem os campos medidos. |
 
 ### `sensores.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `LeituraSensor.default` | 53-69 | none | Leitura vazia em graus Celsius, como o padrao da versao C#. |
-| `test.padrao_de_leitura_sensor` | 194-199 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
-| `test.padrao_de_sensores_leitura` | 203-209 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
+| `reserva_paginavel_bytes` | 189-191 | `kernel_paginavel_bytes: i64` | Reserva paginavel em bytes: o `KernelPaged` do Windows ja e essa reserva. |
+| `reserva_hardware_bytes` | 194-197 | `instalada_kb: i64, utilizavel_bytes: i64` | Reserva de hardware: instalada em KB menos a utilizavel em bytes, com piso zero. |
+| `reserva_hardware_disponivel` | 200-207 | `instalada_kb: Option<i64>, utilizavel_bytes: Option<i64>` | Reserva de hardware quando as duas leituras existem e sao positivas. |
+| `test.padrao_de_leitura_sensor` | 215-220 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
+| `test.padrao_de_sensores_leitura` | 224-230 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
+| `test.reserva_de_hardware_indisponivel_vira_none` | 234-243 | none | A reserva de hardware so existe quando instalada e utilizavel respondem. |
+| `test.reserva_de_hardware_desconta_utilizavel_com_piso_zero` | 247-255 | none | Reserva de hardware desconta a memoria utilizavel com piso zero. |
+| `test.reserva_paginavel_nao_subtrai_nao_paginavel` | 259-262 | none | KernelPaged ja e a reserva paginavel, sem subtrair a parte nao paginavel. |
+| `test.info_sistema_padrao_sem_reserva_de_hardware` | 266-269 | none | Informacoes do sistema comecam sem reserva de hardware conhecida. |
 
 ### `tempo.rs`
 
@@ -302,10 +319,11 @@
 | `dias_desde_civil` | 4-12 | `ano: i64, mes: i64, dia: i64` | Dias desde 1970-01-01 para uma data civil (algoritmo de Howard Hinnant). |
 | `civil_desde_dias` | 15-30 | `dias: i64` | Data civil (ano, mes, dia) a partir dos dias desde 1970-01-01. |
 | `unix_para_data_utc` | 52-66 | `segundos: i64` | Converte segundos Unix em data e hora UTC. |
-| `data_utc_para_unix` | 69-77 | `data: &DataUtc` | Converte data e hora UTC em segundos Unix; devolve `None` se a data for invalida. |
-| `validar_data` | 80-101 | `ano: i64, mes: i64, dia: i64` | Confere mes, dia e hora dentro dos limites do calendario gregoriano. |
-| `test.conversoes_conhecidas` | 109-129 | none | Epoch zero e quinta-feira; o exemplo do C# volta igual. |
-| `test.datas_invalidas` | 133-146 | none | Datas impossiveis sao recusadas e a bissexta aceita 29 de fevereiro. |
+| `data_utc_para_unix` | 72-83 | `data: &DataUtc` | Converte data e hora UTC em segundos Unix; devolve `None` se a data ou a hora forem invalidas. |
+| `validar_data` | 86-107 | `ano: i64, mes: i64, dia: i64` | Confere ano, mes e dia dentro dos limites do calendario gregoriano. |
+| `test.conversoes_conhecidas` | 115-135 | none | Epoch zero e quinta-feira; o exemplo do C# volta igual. |
+| `test.datas_invalidas` | 139-152 | none | Datas impossiveis sao recusadas e a bissexta aceita 29 de fevereiro. |
+| `test.horas_invalidas` | 156-175 | none | Horas, minutos e segundos fora da faixa sao recusados sem enganar o cast. |
 <!-- agents-index:end -->
 
 <!-- folder-indexes:begin -->

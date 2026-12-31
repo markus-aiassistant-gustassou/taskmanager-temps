@@ -1,8 +1,42 @@
 //! Configurações do usuário, gravadas em JSON.
 
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
+
+/// Contador de tentativas para nomes temporarios unicos no mesmo processo.
+static CONTADOR_TEMPORARIO: AtomicU64 = AtomicU64::new(0);
+
+/// Cria um arquivo temporario unico ao lado do destino, sem tocar no destino.
+fn criar_temporario(caminho: &Path) -> std::io::Result<(std::fs::File, PathBuf)> {
+    let pai = caminho
+        .parent()
+        .filter(|pasta| !pasta.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let nome = caminho
+        .file_name()
+        .map(|nome| nome.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "configuracoes.json".to_string());
+    for _ in 0..1000 {
+        let sequencia = CONTADOR_TEMPORARIO.fetch_add(1, Ordering::Relaxed);
+        let temporario = pai.join(format!(".{nome}.{}.{sequencia}.tmp", std::process::id()));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporario)
+        {
+            Ok(arquivo) => return Ok((arquivo, temporario)),
+            Err(erro) if erro.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(erro) => return Err(erro),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "nao foi possivel criar arquivo temporario unico",
+    ))
+}
 
 /// Erros possíveis ao ler ou gravar a configuração.
 #[derive(Debug, thiserror::Error)]
@@ -114,7 +148,7 @@ impl Configuracao {
     /// # Errors
     ///
     /// Retorna erro quando o arquivo existe mas não pode ser lido ou não é JSON válido.
-    pub fn carregar_de(caminho: &std::path::Path) -> Result<Self, ErroConfiguracao> {
+    pub fn carregar_de(caminho: &Path) -> Result<Self, ErroConfiguracao> {
         if !caminho.exists() {
             return Ok(Self::default());
         }
@@ -134,15 +168,33 @@ impl Configuracao {
 
     /// Grava a configuração em um caminho informado.
     ///
+    /// Escreve num arquivo temporario unico da mesma pasta, forca a gravacao em
+    /// disco e renomeia sobre o destino, sem truncar o arquivo anterior.
+    ///
     /// # Errors
     ///
-    /// Retorna erro quando não consegue criar a pasta ou escrever o arquivo.
-    pub fn salvar_em(&self, caminho: &std::path::Path) -> Result<(), ErroConfiguracao> {
+    /// Retorna erro quando não consegue criar a pasta, escrever o temporario
+    /// ou renomear sobre o destino.
+    pub fn salvar_em(&self, caminho: &Path) -> Result<(), ErroConfiguracao> {
         if let Some(pai) = caminho.parent() {
-            std::fs::create_dir_all(pai)?;
+            if !pai.as_os_str().is_empty() {
+                std::fs::create_dir_all(pai)?;
+            }
         }
         let texto = serde_json::to_string_pretty(self)?;
-        std::fs::write(caminho, texto)?;
+        let (mut arquivo, temporario) = criar_temporario(caminho)?;
+        let escrita = arquivo
+            .write_all(texto.as_bytes())
+            .and_then(|()| arquivo.sync_all());
+        drop(arquivo);
+        let resultado = match escrita {
+            Ok(()) => std::fs::rename(&temporario, caminho),
+            Err(erro) => Err(erro),
+        };
+        if resultado.is_err() {
+            let _ = std::fs::remove_file(&temporario);
+        }
+        resultado?;
         Ok(())
     }
 }
@@ -150,6 +202,18 @@ impl Configuracao {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    // Conta arquivos temporarios com o prefixo informado na pasta.
+    fn contar_temporarios(pasta: &Path, prefixo: &str) -> usize {
+        std::fs::read_dir(pasta)
+            .map(|entradas| {
+                entradas
+                    .flatten()
+                    .filter(|entrada| entrada.file_name().to_string_lossy().starts_with(prefixo))
+                    .count()
+            })
+            .unwrap_or(0)
+    }
 
     // Padroes batem com a versao anterior e intervalo normal e 1000 ms.
     #[test]
@@ -175,7 +239,7 @@ mod test {
         assert_eq!(cfg.intervalo_ms(), 2_000);
     }
 
-    // Configuracao salva e relida do disco mantendo tema e ultimas tarefas.
+    // Configuracao salva, trocada por renomeacao e relida sem sobras temporarias.
     #[test]
     fn ida_e_volta_em_temporario() {
         let mut caminho = std::env::temp_dir();
@@ -188,14 +252,54 @@ mod test {
         };
         cfg.salvar_em(&caminho).expect("salvar");
         let lida = Configuracao::carregar_de(&caminho).expect("carregar");
+        assert_eq!(lida, cfg);
+        let atualizada = Configuracao {
+            tema: "Claro".to_string(),
+            ..cfg.clone()
+        };
+        atualizada.salvar_em(&caminho).expect("salvar por cima");
+        let relida = Configuracao::carregar_de(&caminho).expect("carregar por cima");
+        let temporarios = contar_temporarios(&std::env::temp_dir(), ".gt-config-teste-");
         let _ = std::fs::remove_file(caminho);
-        assert_eq!(lida.tema, "Escuro");
-        assert_eq!(lida.idioma, "en");
-        assert_eq!(lida.ultimas_tarefas, vec!["notepad.exe"]);
-        let texto = serde_json::to_string(&lida).expect("serializar");
+        assert_eq!(relida.tema, "Claro");
+        assert_eq!(relida.idioma, "en");
+        assert_eq!(relida.ultimas_tarefas, vec!["notepad.exe"]);
+        let texto = serde_json::to_string(&relida).expect("serializar");
         assert!(texto.contains("\"Tema\""));
         assert!(texto.contains("\"Idioma\""));
         assert!(texto.contains("\"UltimasTarefas\""));
+        assert_eq!(temporarios, 0);
+    }
+
+    // Falha na troca preserva o arquivo anterior e remove o temporario.
+    #[cfg(windows)]
+    #[test]
+    fn falha_ao_trocar_preserva_arquivo_anterior() {
+        let mut caminho = std::env::temp_dir();
+        caminho.push(format!("gt-config-falha-{}.json", std::process::id()));
+        let anterior = "{\"Tema\":\"Claro\"}";
+        std::fs::write(&caminho, anterior).expect("gravar anterior");
+        let mut permissoes = std::fs::metadata(&caminho)
+            .expect("metadados")
+            .permissions();
+        permissoes.set_readonly(true);
+        std::fs::set_permissions(&caminho, permissoes).expect("somente leitura");
+        let cfg = Configuracao {
+            tema: "Escuro".to_string(),
+            ..Default::default()
+        };
+        let resultado = cfg.salvar_em(&caminho);
+        let lido = std::fs::read_to_string(&caminho).expect("ler anterior");
+        let temporarios = contar_temporarios(&std::env::temp_dir(), ".gt-config-falha-");
+        let mut permissoes = std::fs::metadata(&caminho)
+            .expect("metadados")
+            .permissions();
+        permissoes.set_readonly(false);
+        let _ = std::fs::set_permissions(&caminho, permissoes);
+        let _ = std::fs::remove_file(&caminho);
+        assert!(resultado.is_err());
+        assert_eq!(lido, anterior);
+        assert_eq!(temporarios, 0);
     }
 
     // O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega.

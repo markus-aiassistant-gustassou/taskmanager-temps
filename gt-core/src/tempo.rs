@@ -65,8 +65,14 @@ pub fn unix_para_data_utc(segundos: i64) -> DataUtc {
     }
 }
 
-/// Converte data e hora UTC em segundos Unix; devolve `None` se a data for invalida.
+/// Converte data e hora UTC em segundos Unix; devolve `None` se a data ou a hora forem invalidas.
+///
+/// Quem converte campos inteiros maiores (como o SRUM) deve recusar valores fora
+/// da faixa antes do cast para `u8`, porque o cast pode enrolar o valor.
 pub fn data_utc_para_unix(data: &DataUtc) -> Option<i64> {
+    if data.hora > 23 || data.minuto > 59 || data.segundo > 59 {
+        return None;
+    }
     validar_data(data.ano as i64, data.mes as i64, data.dia as i64)?;
     let dias = dias_desde_civil(data.ano as i64, data.mes as i64, data.dia as i64);
     let segundos = dias * 86_400
@@ -76,7 +82,7 @@ pub fn data_utc_para_unix(data: &DataUtc) -> Option<i64> {
     Some(segundos)
 }
 
-/// Confere mes, dia e hora dentro dos limites do calendario gregoriano.
+/// Confere ano, mes e dia dentro dos limites do calendario gregoriano.
 fn validar_data(ano: i64, mes: i64, dia: i64) -> Option<()> {
     if !(1..=12).contains(&mes) || !(1..=31).contains(&dia) {
         return None;
@@ -143,5 +149,28 @@ mod test {
         assert_eq!(data_utc_para_unix(&base), None);
         let bissexta = DataUtc { ano: 2024, ..base };
         assert!(data_utc_para_unix(&bissexta).is_some());
+    }
+
+    // Horas, minutos e segundos fora da faixa sao recusados sem enganar o cast.
+    #[test]
+    fn horas_invalidas() {
+        let base = DataUtc {
+            ano: 2026,
+            mes: 12,
+            dia: 28,
+            hora: 10,
+            minuto: 0,
+            segundo: 0,
+            dia_semana: 0,
+        };
+        assert_eq!(data_utc_para_unix(&DataUtc { hora: 24, ..base }), None);
+        assert_eq!(data_utc_para_unix(&DataUtc { minuto: 60, ..base }), None);
+        assert_eq!(data_utc_para_unix(&DataUtc { segundo: 60, ..base }), None);
+        assert_eq!(data_utc_para_unix(&DataUtc { hora: 255, ..base }), None);
+        let limite = DataUtc { hora: 23, minuto: 59, segundo: 59, ..base };
+        let segundos = data_utc_para_unix(&limite).expect("limite valido");
+        assert_eq!(unix_para_data_utc(segundos).hora, 23);
+        assert_eq!(unix_para_data_utc(segundos).minuto, 59);
+        assert_eq!(unix_para_data_utc(segundos).segundo, 59);
     }
 }

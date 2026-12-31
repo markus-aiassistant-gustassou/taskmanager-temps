@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use gt_core::grafico::{
-    AmostraFrequencia, clock_gpu_para_grafico, frequencia_cpu_para_grafico,
+    AmostraFrequencia, caminho_serie, clock_gpu_para_grafico, frequencia_cpu_para_grafico,
     JANELA_GRAFICO_SEGUNDOS,
 };
 
@@ -32,22 +32,16 @@ pub fn registrar_amostra(est: &mut EstadoApp) {
     );
     let clock_gpu = clock_gpu_para_grafico(est.paginas.sen_ultima.as_ref());
     let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
-    for (serie, valor) in [
-        (&mut est.paginas.hist_cpu, cpu),
-        (&mut est.paginas.hist_memoria, memoria),
-        (&mut est.paginas.hist_disco, disco),
-        (&mut est.paginas.hist_rede, rede),
-        (&mut est.paginas.hist_gpu, gpu),
-    ] {
-        serie.push_back(valor);
-        while serie.len() > 60 {
-            serie.pop_front();
-        }
-    }
-    for (serie, valor) in [
+    let percentuais = [
+        (&mut est.paginas.hist_cpu, Some(cpu.max(0.0))),
+        (&mut est.paginas.hist_memoria, Some(memoria.max(0.0))),
+        (&mut est.paginas.hist_disco, Some(disco.max(0.0))),
+        (&mut est.paginas.hist_rede, Some(rede.max(0.0))),
+        (&mut est.paginas.hist_gpu, Some(gpu.max(0.0))),
         (&mut est.paginas.hist_frequencia_cpu, frequencia_cpu),
         (&mut est.paginas.hist_clock_gpu, clock_gpu),
-    ] {
+    ];
+    for (serie, valor) in percentuais {
         serie.push_back(AmostraFrequencia {
             instante: agora,
             valor,
@@ -62,27 +56,42 @@ pub fn registrar_amostra(est: &mut EstadoApp) {
     }
 }
 
-/// Monta comandos de um grafico de linha de 60 pontos.
-pub(crate) fn caminho_grafico(serie: &VecDeque<f64>, maximo: f64) -> String {
-    if serie.is_empty() {
-        return String::new();
-    }
+/// Monta o traco de um cartao usando o instante real de cada amostra.
+pub(crate) fn caminho_grafico(
+    serie: &VecDeque<AmostraFrequencia>,
+    agora: f64,
+    intervalo: f64,
+    maximo: f64,
+) -> String {
+    let dados: Vec<AmostraFrequencia> = serie
+        .iter()
+        .map(|amostra| AmostraFrequencia {
+            instante: amostra.instante,
+            valor: amostra.valor.map(|valor| valor.max(0.0)),
+        })
+        .collect();
     let maximo = if maximo > 0.0 { maximo } else { 1.0 };
-    let total = serie.len();
-    let mut comandos = String::new();
-    for (indice, valor) in serie.iter().enumerate() {
-        let x = if total > 1 {
-            indice as f64 * 60.0 / (total - 1) as f64
-        } else {
-            0.0
-        };
-        let fracao = (valor / maximo).clamp(0.0, 1.0);
-        let y = 100.0 - fracao * 96.0;
-        if indice == 0 {
-            comandos.push_str(&format!("M {x:.2} {y:.2}"));
-        } else {
-            comandos.push_str(&format!(" L {x:.2} {y:.2}"));
-        }
+    caminho_serie(&dados, agora, JANELA_GRAFICO_SEGUNDOS, intervalo, maximo)
+}
+
+#[cfg(test)]
+mod test {
+    use super::caminho_grafico;
+    use gt_core::grafico::AmostraFrequencia;
+    use std::collections::VecDeque;
+
+    // Amostras separadas por mais de um intervalo nao viram linha continua.
+    #[test]
+    fn caminho_respeita_instantes_das_amostras() {
+        let mut serie = VecDeque::new();
+        serie.push_back(AmostraFrequencia { instante: 8.0, valor: Some(50.0) });
+        serie.push_back(AmostraFrequencia { instante: 9.0, valor: Some(50.0) });
+        let perto = caminho_grafico(&serie, 10.0, 1.0, 100.0);
+        assert!(perto.contains(" L "), "{perto}");
+        let mut longe = VecDeque::new();
+        longe.push_back(AmostraFrequencia { instante: 8.0, valor: Some(50.0) });
+        longe.push_back(AmostraFrequencia { instante: 10.0, valor: Some(50.0) });
+        let separado = caminho_grafico(&longe, 11.0, 0.5, 100.0);
+        assert!(!separado.contains(" L "), "{separado}");
     }
-    comandos
 }

@@ -4,13 +4,14 @@ use std::path::Path;
 
 use gt_core::arvore;
 use gt_core::calculos::nome_sem_extensao;
-use gt_core::processo::ProcessoLeitura;
+use gt_core::processo::{IdentidadeProcesso, ProcessoLeitura};
 
 use crate::arquivo_versao;
 use crate::assinatura;
 use crate::linha_comando;
 use crate::processo_nativo;
 use crate::processo_recursos;
+use crate::processo_identidade::identidade_confere;
 use crate::servicos_scm;
 use crate::snapshot;
 
@@ -45,7 +46,17 @@ pub struct ProcessoDetalhes {
 
 /// Le linha de comando, pai, filhos, servicos e assinatura de um processo.
 pub fn ler(pid: u32, inicio_ticks: i64, amostra: &[ProcessoLeitura]) -> Option<ProcessoDetalhes> {
-    let da_amostra = amostra.iter().find(|item| item.pid == pid);
+    let identidade = IdentidadeProcesso { pid, inicio_ticks };
+    if pid != 0 && inicio_ticks != 0 && !identidade_confere(&identidade) {
+        return None;
+    }
+    let da_amostra = amostra.iter().find(|item| {
+        if inicio_ticks != 0 {
+            item.tem_identidade(&identidade)
+        } else {
+            item.pid == pid
+        }
+    });
 
     let mut caminho = da_amostra.map(|i| i.caminho.clone()).unwrap_or_default();
     let mut nome = da_amostra.map(|i| i.nome_amigavel.clone()).unwrap_or_default();
@@ -120,6 +131,9 @@ pub fn ler(pid: u32, inicio_ticks: i64, amostra: &[ProcessoLeitura]) -> Option<P
         publicador = nome_publicador;
     }
 
+    if pid != 0 && inicio_ticks != 0 && !identidade_confere(&identidade) {
+        return None;
+    }
     Some(ProcessoDetalhes {
         pid,
         nome,
@@ -153,5 +167,13 @@ mod test {
     #[test]
     fn detalhes_de_pid_inexistente() {
         assert!(ler(999_999, 0, &[]).is_none());
+    }
+
+    // Inicio diferente do processo atual recusa os detalhes antes de ler dados.
+    #[test]
+    fn identidade_errada_recusa_detalhes() {
+        let pid = std::process::id();
+        let (inicio, _) = processo_recursos::obter_tempos(pid).expect("tempo do processo");
+        assert!(ler(pid, inicio + 1, &[]).is_none());
     }
 }

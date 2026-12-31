@@ -150,28 +150,43 @@ pub fn ler_sessoes() -> Vec<SessaoWindows> {
     ler_todas()
 }
 
+/// Normaliza um nome de conta para comparacao: sem espacos nas pontas e em minusculas Unicode.
+fn normalizar_conta(texto: &str) -> String {
+    texto.trim().to_lowercase()
+}
+
+/// Verdadeiro quando o texto esperado identifica a conta crua da sessao.
+///
+/// Aceita o usuario bruto sozinho (`usuario`) ou com dominio (`dominio\usuario`),
+/// sem diferenciar maiusculas e minusculas Unicode e sem usar o nome exibido.
+fn identidade_confere(dominio: &str, usuario: &str, esperado: &str) -> bool {
+    let esperado = normalizar_conta(esperado);
+    let usuario = normalizar_conta(usuario);
+    if esperado.is_empty() || usuario.is_empty() {
+        return false;
+    }
+    if esperado == usuario {
+        return true;
+    }
+    let dominio = normalizar_conta(dominio);
+    !dominio.is_empty() && esperado == format!(r"{dominio}\{usuario}")
+}
+
 /// Verdadeiro quando a sessao existe e pertence ao usuario esperado.
 fn sessao_confere(sessao_id: u32, usuario_esperado: &str) -> bool {
-    let esperado = usuario_esperado.trim();
-    if esperado.is_empty() {
+    if usuario_esperado.trim().is_empty() {
         return false;
     }
     for sessao in ler_todas() {
         if sessao.id != sessao_id {
             continue;
         }
-        let completo = if sessao.dominio.is_empty() {
-            sessao.usuario.clone()
-        } else {
-            format!(r"{}\{}", sessao.dominio, sessao.usuario)
-        };
-        return completo.eq_ignore_ascii_case(esperado)
-            || sessao.usuario.eq_ignore_ascii_case(esperado);
+        return identidade_confere(&sessao.dominio, &sessao.usuario, usuario_esperado);
     }
     false
 }
 
-/// Desconecta uma sessao depois de conferir o usuario esperado.
+/// Desconecta uma sessao depois de conferir o usuario bruto esperado (`usuario` ou `dominio\usuario`).
 pub fn desconectar(sessao_id: u32, usuario_esperado: &str) -> bool {
     if !sessao_confere(sessao_id, usuario_esperado) {
         return false;
@@ -186,7 +201,7 @@ pub fn desconectar(sessao_id: u32, usuario_esperado: &str) -> bool {
     }
 }
 
-/// Faz logoff de uma sessao depois de conferir o usuario esperado.
+/// Faz logoff de uma sessao depois de conferir o usuario bruto esperado (`usuario` ou `dominio\usuario`).
 pub fn fazer_logoff(sessao_id: u32, usuario_esperado: &str) -> bool {
     if !sessao_confere(sessao_id, usuario_esperado) {
         return false;
@@ -205,9 +220,11 @@ pub fn fazer_logoff(sessao_id: u32, usuario_esperado: &str) -> bool {
 pub fn ler_sessoes_para_ui(nome_completo: bool) -> Vec<SessaoUsuario> {
     let mut resultado: Vec<SessaoUsuario> = Vec::new();
     for sessao in ler_sessoes() {
+        let exibido = nome_usuario_sessao(&sessao.dominio, &sessao.usuario, nome_completo);
         resultado.push(SessaoUsuario {
             sessao_id: sessao.id as i32,
-            usuario: nome_usuario_sessao(&sessao.dominio, &sessao.usuario, nome_completo),
+            usuario: exibido,
+            usuario_bruto: sessao.usuario,
             dominio: sessao.dominio,
             status: traduzir_estado_sessao(sessao.estado_codigo).to_string(),
             estado_codigo: sessao.estado_codigo,
@@ -218,9 +235,11 @@ pub fn ler_sessoes_para_ui(nome_completo: bool) -> Vec<SessaoUsuario> {
     if resultado.is_empty() {
         let usuario = std::env::var("USERNAME").unwrap_or_default();
         let dominio = std::env::var("USERDOMAIN").unwrap_or_default();
+        let exibido = nome_usuario_sessao(&dominio, &usuario, nome_completo);
         resultado.push(SessaoUsuario {
             sessao_id: obter_sessao(std::process::id()) as i32,
-            usuario: nome_usuario_sessao(&dominio, &usuario, nome_completo),
+            usuario: exibido,
+            usuario_bruto: usuario,
             dominio,
             status: "Em execução".to_string(),
             estado_codigo: 0,
@@ -253,5 +272,21 @@ mod test {
     fn acoes_recusam_sessao_inexistente() {
         assert!(!desconectar(999_999, "ninguem"));
         assert!(!fazer_logoff(999_999, "ninguem"));
+    }
+
+    // Comparacao usa a identidade crua, sem caixa, com dominio opcional e conta de sistema.
+    #[test]
+    fn identidade_crua_compara_sem_depender_do_nome_exibido() {
+        assert!(identidade_confere("", "éder", "ÉDER"));
+        assert!(identidade_confere("", "Éder", "éder"));
+        assert!(identidade_confere("DESKTOP-X", "éder", r"desktop-x\ÉDER"));
+        assert!(identidade_confere("DESKTOP-X", "éder", "éder"));
+        assert!(!identidade_confere("DESKTOP-X", "éder", "eder"));
+        assert!(!identidade_confere("DESKTOP-X", "éder", r"OUTRO\éder"));
+        assert!(!identidade_confere("DESKTOP-X", "éder", ""));
+        assert!(!identidade_confere("", "", "éder"));
+        assert!(identidade_confere("NT AUTHORITY", "SYSTEM", r"nt authority\system"));
+        assert!(identidade_confere("NT AUTHORITY", "SYSTEM", "SYSTEM"));
+        assert!(!identidade_confere("NT AUTHORITY", "SYSTEM", "Sistema local"));
     }
 }

@@ -4,6 +4,7 @@ use std::ffi::OsStr;
 use std::io::Read;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -28,25 +29,27 @@ pub fn executar(caminho: &str, argumentos: &str, tempo_limite_ms: u32) -> Option
     let mut filho = cmd.spawn().ok()?;
 
     let mut stdout = filho.stdout.take()?;
-    let leitura_saida = thread::spawn(move || {
+    let (envio_saida, recebe_saida) = mpsc::channel::<Vec<u8>>();
+    thread::spawn(move || {
         let mut dados = Vec::new();
         let _ = stdout.read_to_end(&mut dados);
-        dados
+        let _ = envio_saida.send(dados);
     });
     let mut stderr = filho.stderr.take()?;
-    let leitura_erro = thread::spawn(move || {
+    let (envio_erro, recebe_erro) = mpsc::channel::<Vec<u8>>();
+    thread::spawn(move || {
         let mut dados = Vec::new();
         let _ = stderr.read_to_end(&mut dados);
-        dados
+        let _ = envio_erro.send(dados);
     });
 
     let inicio = Instant::now();
-    let limite = Duration::from_millis(tempo_limite_ms as u64);
+    let prazo = Duration::from_millis(tempo_limite_ms as u64);
     loop {
         match filho.try_wait() {
             Ok(Some(_status)) => break,
             Ok(None) => {
-                if inicio.elapsed() >= limite {
+                if inicio.elapsed() >= prazo {
                     let _ = filho.kill();
                     let _ = filho.wait();
                     // Nao aguardar as leitoras: um neto do processo pode ter
@@ -55,12 +58,33 @@ pub fn executar(caminho: &str, argumentos: &str, tempo_limite_ms: u32) -> Option
                 }
                 thread::sleep(Duration::from_millis(10));
             }
-            Err(_) => return None,
+            Err(_) => {
+                let _ = filho.kill();
+                let _ = filho.wait();
+                return None;
+            }
         }
     }
 
-    let dados = leitura_saida.join().ok()?;
-    let _ = leitura_erro.join();
+    // Espera as leitoras somente ate o prazo restante, sem join sem limite.
+    let restante = prazo.saturating_sub(inicio.elapsed());
+    let dados = match recebe_saida.recv_timeout(restante) {
+        Ok(dados) => dados,
+        Err(_) => {
+            let _ = filho.kill();
+            let _ = filho.wait();
+            return None;
+        }
+    };
+    let restante = prazo.saturating_sub(inicio.elapsed());
+    match recebe_erro.recv_timeout(restante) {
+        Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => {}
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            let _ = filho.kill();
+            let _ = filho.wait();
+            return None;
+        }
+    }
     Some(String::from_utf8_lossy(&dados).trim().to_string())
 }
 
@@ -113,6 +137,16 @@ mod test {
         let saida = executar("cmd", "/c ping -n 6 127.0.0.1 >nul", 600);
         assert_eq!(saida, None);
         assert!(inicio.elapsed() < Duration::from_secs(3));
+    }
+
+    // Um neto que herdou os pipes nao segura a funcao alem do prazo; o ping
+    // em segundo plano termina sozinho em cerca de 5 segundos.
+    #[test]
+    fn neto_com_pipes_nao_ultrapassa_prazo() {
+        let inicio = std::time::Instant::now();
+        let saida = executar("cmd", "/c start /b ping -n 6 127.0.0.1", 500);
+        assert_eq!(saida, None);
+        assert!(inicio.elapsed() < Duration::from_secs(2));
     }
 
     // A divisao de comando respeita aspas e espacos.

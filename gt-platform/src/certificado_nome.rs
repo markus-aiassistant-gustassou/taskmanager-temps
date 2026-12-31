@@ -2,9 +2,10 @@
 
 use std::ffi::c_void;
 
-use crate::certificado::{CertContext, PoliticaCadeia};
+use crate::certificado::{CertContext, PoliticaCadeia, UsoCertificado, UsoChaveAvancado};
 
-const CERT_NAME_SIMPLE_DISPLAY_TYPE: u32 = 3;
+const CERT_NAME_ATTR_TYPE: u32 = 3;
+const CERT_NAME_SIMPLE_DISPLAY_TYPE: u32 = 4;
 
 #[link(name = "crypt32")]
 unsafe extern "system" {
@@ -23,7 +24,7 @@ unsafe extern "system" {
         flags: u32,
         tipo_para: *const c_void,
         buffer: *mut u16,
-        tamanho: *mut u32,
+        tamanho: u32,
     ) -> u32;
     fn CertGetCertificateChain(
         motor: *mut c_void,
@@ -61,15 +62,8 @@ pub(crate) fn selecionar_certificado_assinante(armazenado: *mut c_void) -> *cons
         }
         anterior = atual;
     }
-    if anterior.is_null() && duplicados.is_empty() {
-        return std::ptr::null();
-    }
-    if !anterior.is_null() {
-        // SAFETY: ultimo contexto enumerado, ainda nao liberado.
-        unsafe {
-            CertFreeCertificateContext(anterior);
-        }
-    }
+    // CertEnumCertificatesInStore liberta o contexto anterior em cada chamada,
+    // inclusive na que devolve nulo; nao ha outro contexto para libertar aqui.
     if duplicados.is_empty() {
         return std::ptr::null();
     }
@@ -78,7 +72,7 @@ pub(crate) fn selecionar_certificado_assinante(armazenado: *mut c_void) -> *cons
     }
     let assuntos: Vec<String> = duplicados
         .iter()
-        .map(|cert| nome_com_tipo(*cert, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0))
+        .map(|cert| nome_com_tipo(*cert, CERT_NAME_SIMPLE_DISPLAY_TYPE, std::ptr::null()))
         .collect();
     let emissores: Vec<String> = duplicados
         .iter()
@@ -114,7 +108,7 @@ fn nome_emissor(certificado: *const CertContext, armazenado: *mut c_void) -> Str
     if emissor.is_null() {
         return String::new();
     }
-    let nome = nome_com_tipo(emissor, CERT_NAME_SIMPLE_DISPLAY_TYPE, 0);
+    let nome = nome_com_tipo(emissor, CERT_NAME_SIMPLE_DISPLAY_TYPE, std::ptr::null());
     // SAFETY: contexto do emissor recem-obtido e liberado uma unica vez.
     unsafe {
         CertFreeCertificateContext(emissor);
@@ -124,11 +118,9 @@ fn nome_emissor(certificado: *const CertContext, armazenado: *mut c_void) -> Str
 
 /// Nome simples do assunto do certificado, como a_CN_.
 pub(crate) fn nome_simples_assunto(certificado: *const CertContext) -> String {
-    for flags in [0u32, 2u32] {
-        let nome = nome_simples_com_flags(certificado, flags);
-        if !nome.is_empty() {
-            return nome;
-        }
+    let nome = nome_com_tipo(certificado, CERT_NAME_SIMPLE_DISPLAY_TYPE, std::ptr::null());
+    if !nome.is_empty() {
+        return nome;
     }
     for oid in ["2.5.4.3", "2.5.4.10"] {
         let nome = nome_rdn(certificado, oid);
@@ -139,40 +131,33 @@ pub(crate) fn nome_simples_assunto(certificado: *const CertContext) -> String {
     String::new()
 }
 
-/// Nome simples do assunto com as flags informadas.
-fn nome_simples_com_flags(certificado: *const CertContext, flags: u32) -> String {
-    nome_com_tipo(certificado, CERT_NAME_SIMPLE_DISPLAY_TYPE, flags)
-}
-
-/// Nome do certificado num tipo informado (assunto ou emissor), com flags.
-fn nome_com_tipo(certificado: *const CertContext, tipo: u32, flags: u32) -> String {
-    let mut tamanho: u32 = 0;
-    // SAFETY: certificado valido do nosso armazenado; buffer nulo mede o texto.
+/// Nome do certificado num tipo informado, com o parametro do tipo quando houver.
+fn nome_com_tipo(certificado: *const CertContext, tipo: u32, tipo_para: *const c_void) -> String {
+    // SAFETY: certificado valido do nosso armazenado; buffer nulo e tamanho
+    // zero medem o texto, incluindo o terminador.
     let necessario = unsafe {
         CertGetNameStringW(
             certificado,
             tipo,
-            flags,
-            std::ptr::null(),
+            0,
+            tipo_para,
             std::ptr::null_mut(),
-            &mut tamanho,
+            0,
         )
     };
-    let dimensao = if tamanho > 0 { tamanho } else { necessario };
-    if dimensao == 0 {
+    if necessario == 0 {
         return String::new();
     }
-    let mut buffer = vec![0u16; dimensao as usize];
-    let mut total = buffer.len() as u32;
-    // SAFETY: o buffer tem o tamanho medido acima.
+    let mut buffer = vec![0u16; necessario as usize];
+    // SAFETY: o buffer tem o tamanho medido acima, incluindo o terminador.
     let escritos = unsafe {
         CertGetNameStringW(
             certificado,
             tipo,
-            flags,
-            std::ptr::null(),
+            0,
+            tipo_para,
             buffer.as_mut_ptr(),
-            &mut total,
+            buffer.len() as u32,
         )
     };
     if escritos == 0 {
@@ -188,53 +173,37 @@ fn nome_com_tipo(certificado: *const CertContext, tipo: u32, flags: u32) -> Stri
 
 /// Valor de um atributo RDN do assunto pelo OID em texto, como reserva.
 pub(crate) fn nome_rdn(certificado: *const CertContext, oid: &str) -> String {
-    let oid_bytes = std::ffi::CString::new(oid).unwrap_or_default();
-    let mut tamanho: u32 = 0;
-    // SAFETY: certificado valido e OID ANSI terminado em zero.
-    let necessario = unsafe {
-        CertGetNameStringW(
-            certificado,
-            2,
-            0,
-            oid_bytes.as_ptr() as *const c_void,
-            std::ptr::null_mut(),
-            &mut tamanho,
-        )
-    };
-    let dimensao = if tamanho > 0 { tamanho } else { necessario };
-    if dimensao == 0 {
+    let Ok(oid_bytes) = std::ffi::CString::new(oid) else {
         return String::new();
-    }
-    let mut buffer = vec![0u16; dimensao as usize];
-    let mut total = buffer.len() as u32;
-    // SAFETY: o buffer tem o tamanho medido acima.
-    let escritos = unsafe {
-        CertGetNameStringW(
-            certificado,
-            2,
-            0,
-            oid_bytes.as_ptr() as *const c_void,
-            buffer.as_mut_ptr(),
-            &mut total,
-        )
     };
-    if escritos == 0 {
-        return String::new();
-    }
-    let limite = (escritos as usize).min(buffer.len());
-    let fim = buffer[..limite]
-        .iter()
-        .position(|u| *u == 0)
-        .unwrap_or(limite);
-    String::from_utf16_lossy(&buffer[..fim])
+    nome_com_tipo(
+        certificado,
+        CERT_NAME_ATTR_TYPE,
+        oid_bytes.as_ptr() as *const c_void,
+    )
 }
 
 /// Verdadeiro quando a cadeia do certificado monta sem erro de confianca.
 pub(crate) fn cadeia_confiavel(certificado: *const CertContext) -> bool {
+    let sem_uso = UsoCertificado {
+        tipo: 0,
+        uso: UsoChaveAvancado {
+            quantidade: 0,
+            identificadores: std::ptr::null(),
+        },
+    };
     let politica = PoliticaCadeia {
         tamanho: std::mem::size_of::<PoliticaCadeia>() as u32,
-        flags: 0,
-        extra: std::ptr::null(),
+        uso_pedido: sem_uso,
+        politica_emissao_pedida: sem_uso,
+        tempo_busca_url: 0,
+        conferir_validade_revogacao: 0,
+        tempo_validade_revogacao: 0,
+        reservado1: 0,
+        sincronizar_cache: std::ptr::null(),
+        parametros_assinatura_forte: std::ptr::null(),
+        flags_assinatura_forte: 0,
+        reservado2: 0,
     };
     let mut cadeia: *mut c_void = std::ptr::null_mut();
     // SAFETY: certificado valido e politica com o tamanho declarado; tempo

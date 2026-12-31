@@ -195,10 +195,11 @@ pub fn memoria(estruturas: &[EstruturaSmbios]) -> MemoriaSmbios {
         if velocidade > resultado.velocidade_mts {
             resultado.velocidade_mts = velocidade;
         }
-        // Formato bruto do SMBIOS: 09h = DIMM, 0Bh = SODIMM.
+        // Formato bruto do SMBIOS: 09h = DIMM, 0Bh = Row of chips, 0Dh = SODIMM.
         match modulo.u8_em(0x0A) {
             0x09 => resultado.formato = "DIMM".to_string(),
-            0x0B => resultado.formato = "SODIMM".to_string(),
+            0x0B => resultado.formato = "Row of chips".to_string(),
+            0x0D => resultado.formato = "SODIMM".to_string(),
             _ => {}
         }
     }
@@ -276,6 +277,33 @@ mod test {
         assert_eq!(memoria.slots_usados, 1);
         assert_eq!(memoria.velocidade_mts, 2666.0);
         assert_eq!(memoria.formato, "DIMM");
+    }
+
+    // Monta uma tabela crua com um unico modulo de memoria do formato informado.
+    fn tabela_com_modulo(formato: u8) -> Vec<u8> {
+        let mut tabela: Vec<u8> = Vec::new();
+        let mut modulo = vec![17u8, 4 + 0x23, 0, 0];
+        modulo.resize(4 + 0x23, 0);
+        modulo[0x0D] = 0x20;
+        modulo[0x0E] = formato;
+        tabela.extend_from_slice(&modulo);
+        tabela.extend_from_slice(&[0, 0]);
+        tabela.extend_from_slice(&[127u8, 4, 0, 0, 0, 0]);
+        let mut bruto = vec![0, 2, 8, 0];
+        bruto.extend_from_slice(&(tabela.len() as u32).to_le_bytes());
+        bruto.extend_from_slice(&tabela);
+        bruto
+    }
+
+    // O codigo 0x0D do SMBIOS e SODIMM; 0x0B e Row of chips, nunca SODIMM.
+    #[test]
+    fn formato_sodimm_usa_codigo_correto() {
+        let sodimm = memoria(&interpretar(&tabela_com_modulo(0x0D)));
+        assert_eq!(sodimm.formato, "SODIMM");
+        assert_eq!(sodimm.slots_usados, 1);
+        let fileira = memoria(&interpretar(&tabela_com_modulo(0x0B)));
+        assert_ne!(fileira.formato, "SODIMM");
+        assert_eq!(fileira.formato, "Row of chips");
     }
 
     // A tabela real do computador de referencia traz placa e memoria.

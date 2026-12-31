@@ -265,3 +265,23 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   configuração continuam iguais. Textos fornecidos pelo Windows e o conteúdo
   das notas publicadas no GitHub não são traduzidos pelo aplicativo.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.12.0 (correções de coleta e interface)
+
+- O `nvidia-smi` passou a usar os campos na ordem correta da consulta e a
+  descartar valores antigos quando a leitura falha ou falta um campo.
+- A topologia da CPU usa os núcleos físicos e processadores lógicos reais do
+  Windows, e a tensão lida do MSR usa os bits corretos. A reserva paginável
+  não desconta mais a memória não paginável.
+- Memória confirmada, compactada e reservada para hardware só aparecem quando
+  há leitura confiável; sem ela, a interface mostra indisponível em vez de um
+  número inventado. A potência da GPU pode vir do `nvidia-smi` quando o NVAPI
+  não a fornece.
+- A lista de processos preenche o título da janela também no caminho que usa
+  o retrato único do sistema.
+- A sessão ETW de rede é encerrada quando a janela fica oculta, a atualização
+  é pausada ou a página não mostra processos; ela é recriada ao voltar. O
+  encerramento normal confirma a parada da sessão.
+- Os gráficos guardam o instante de cada amostra e desenham a janela real de
+  60 segundos, quebrando o traço em lacunas. A data do Histórico usa o fuso
+  local do Windows, com UTC como reserva.

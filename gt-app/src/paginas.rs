@@ -3,15 +3,18 @@
 use std::time::{Duration, Instant};
 
 use gt_core::idioma;
-use gt_platform::diagnostico;
 use slint::{ComponentHandle, SharedString};
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::PedidoSensores;
-use crate::modelos_desempenho;
+use crate::estado_paginas::{PedidoProcessos, PedidoSensores};
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::modelos_temperaturas;
+use crate::paginas_respostas::{
+    limpar_pendencias_mortas, receber_desempenho, receber_detalhes, receber_historico,
+    receber_inicializacao, receber_pawnio, receber_processos, receber_sensores, receber_servicos,
+    receber_sessoes,
+};
 use crate::{Dados, MainWindow};
 /// Converte um texto comum em texto compartilhado da interface.
 pub(crate) fn texto(valor: impl Into<String>) -> SharedString {
@@ -42,6 +45,7 @@ pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
 
 /// Processa respostas, prazos e pedidos de coleta.
 pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
+    limpar_pendencias_mortas(est);
     receber_processos(ui, est);
     receber_desempenho(ui, est);
     receber_sensores(ui, est);
@@ -51,7 +55,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     receber_sessoes(ui, est);
     receber_detalhes(ui, est);
     receber_pawnio(ui, est);
-    crate::callbacks::receber_atualizacao(ui, est);
+    crate::callbacks_atualizacao::receber_atualizacao(ui, est);
     crate::notas::receber(ui, est);
     let agora = Instant::now();
     let pagina = est.pagina;
@@ -103,15 +107,22 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
         let intervalo = Duration::from_millis(est.config.intervalo_ms());
         match pagina {
             0 | 5 | 6 => {
-                if !est.paginas.proc_pendente && agora >= est.paginas.proc_proxima {
+                if !est.paginas.proc_pendente
+                    && est.paginas.proc_worker.vivo()
+                    && agora >= est.paginas.proc_proxima
+                {
                     est.paginas.proc_pendente = true;
+                    est.paginas.rede_pausada = false;
                     est.paginas.proc_proxima = agora + intervalo;
-                    est.paginas
-                        .proc_worker
-                        .pedir(est.config.mostrar_nome_completo_da_conta);
+                    if !est.paginas.proc_worker.pedir(PedidoProcessos::Amostrar(
+                        est.config.mostrar_nome_completo_da_conta,
+                    )) {
+                        est.paginas.proc_pendente = false;
+                    }
                 }
                 if pagina == 5
                     && !est.paginas.ses_pendente
+                    && est.paginas.ses_worker.vivo()
                     && agora >= est.paginas.ses_proxima
                 {
                     est.paginas.ses_pendente = true;
@@ -120,35 +131,20 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                         .ses_worker
                         .pedir(est.config.mostrar_nome_completo_da_conta);
                 }
-                if pagina == 6
-                    && !est.paginas.det_pendente
-                    && est.paginas.selecionado_pid != 0
-                    && est.paginas.det_pid != est.paginas.selecionado_pid
-                {
-                    if let Some(item) = est
-                        .paginas
-                        .proc_ultima
-                        .iter()
-                        .find(|p| p.pid == est.paginas.selecionado_pid)
-                    {
-                        est.paginas.det_pendente = true;
-                        est.paginas.det_pid = item.pid;
-                        let pedido = (
-                            item.pid,
-                            item.inicio_ticks,
-                            est.paginas.proc_ultima.clone(),
-                        );
-                        est.paginas.det_worker.pedir(pedido);
-                    }
-                }
             }
             1 | 2 => {
-                if !est.paginas.des_pendente && agora >= est.paginas.des_proxima {
+                if !est.paginas.des_pendente
+                    && est.paginas.des_worker.vivo()
+                    && agora >= est.paginas.des_proxima
+                {
                     est.paginas.des_pendente = true;
                     est.paginas.des_proxima = agora + intervalo;
                     est.paginas.des_worker.pedir(());
                 }
-                if !est.paginas.sen_pendente && agora >= est.paginas.sen_proxima {
+                if !est.paginas.sen_pendente
+                    && est.paginas.sen_worker.vivo()
+                    && agora >= est.paginas.sen_proxima
+                {
                     est.paginas.sen_pendente = true;
                     est.paginas.sen_proxima = agora + intervalo;
                     est.paginas
@@ -158,6 +154,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             }
             3 => {
                 if !est.paginas.hist_pendente
+                    && est.paginas.hist_worker.vivo()
                     && (!est.paginas.hist_carregado || agora >= est.paginas.hist_proxima)
                 {
                     est.paginas.hist_pendente = true;
@@ -167,13 +164,19 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                 }
             }
             4 => {
-                if !est.paginas.ini_pendente && !est.paginas.ini_carregada {
+                if !est.paginas.ini_pendente
+                    && est.paginas.ini_worker.vivo()
+                    && !est.paginas.ini_carregada
+                {
                     est.paginas.ini_pendente = true;
                     est.paginas.ini_worker.pedir(());
                 }
             }
             7 => {
-                if !est.paginas.srv_pendente && agora >= est.paginas.srv_proxima {
+                if !est.paginas.srv_pendente
+                    && est.paginas.srv_worker.vivo()
+                    && agora >= est.paginas.srv_proxima
+                {
                     est.paginas.srv_pendente = true;
                     est.paginas.srv_proxima = agora + intervalo;
                     est.paginas.srv_worker.pedir(());
@@ -182,190 +185,38 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             _ => {}
         }
     }
-    est.forcar = false;
-    crate::acoes_paginas::atualizar_botoes(ui, est);
-}
-
-/// Aplica a resposta do trabalhador de processos na tela atual.
-fn receber_processos(ui: &MainWindow, est: &mut EstadoApp) {
-    let mut recebeu = false;
-    while let Some((itens, totais)) = est.paginas.proc_worker.tentar_receber() {
-        est.paginas.proc_pendente = false;
-        est.paginas.proc_ultima = itens;
-        est.paginas.proc_totais = totais;
-        recebeu = true;
-    }
-    if !recebeu {
-        return;
-    }
-    match est.pagina {
-        0 => modelos_listas::definir_processos(ui, est),
-        5 => modelos_listas::definir_usuarios(ui, est),
-        6 => modelos_listas::definir_detalhes(ui, est),
-        _ => {}
-    }
-}
-
-/// Aplica a resposta do trabalhador de desempenho e registra a amostra.
-fn receber_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
-    let mut recebeu = false;
-    while let Some((leitura, info)) = est.paginas.des_worker.tentar_receber() {
-        est.paginas.des_pendente = false;
-        est.paginas.des_ultima = Some(leitura);
-        est.paginas.des_info = Some(info);
-        modelos_desempenho::registrar_amostra(est);
-        recebeu = true;
-    }
-    if recebeu && est.pagina == 1 {
-        modelos_desempenho_cartoes::definir_desempenho(ui, est);
-    }
-}
-
-/// Aplica a resposta do trabalhador de sensores na tela atual.
-fn receber_sensores(ui: &MainWindow, est: &mut EstadoApp) {
-    let mut recebeu = false;
-    while let Some(leitura) = est.paginas.sen_worker.tentar_receber() {
-        est.paginas.sen_pendente = false;
-        est.paginas.sen_ultima = Some(leitura);
-        recebeu = true;
-    }
-    if recebeu {
-        match est.pagina {
-            2 => modelos_temperaturas::definir_temperaturas(ui, est),
-            1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
-            _ => {}
-        }
-        if est.pagina == 2
-            && !est.paginas.pawn_perguntado
-            && !est.paginas.pawn_pendente
-            && ui.global::<Dados>().get_dialogo_tipo().is_empty()
-        {
-            est.paginas.pawn_perguntado = true;
-            crate::dialogos::perguntar_pawnio(ui, est);
+    let quer_rede = est.ativa && !est.pausado && matches!(pagina, 0 | 5 | 6);
+    if !quer_rede && !est.paginas.rede_pausada {
+        est.paginas.rede_pausada = true;
+        if !est.paginas.proc_worker.pedir(PedidoProcessos::PausarRede) {
+            est.paginas.rede_pausada = false;
         }
     }
-}
-
-/// Aplica o resultado da instalacao do PawnIO e pede nova leitura.
-fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
-    while let Some(resultado) = est.paginas.pawn_worker.tentar_receber() {
-        est.paginas.pawn_pendente = false;
-        match resultado {
-            Ok(codigo) => {
-                let instalado = est
-                    .paginas
-                    .sen_ultima
-                    .as_ref()
-                    .map(|leitura| leitura.pawnio_instalado)
-                    .unwrap_or(false);
-                if codigo != 0 && !instalado {
-                    let mensagem = idioma::texto(
-                        est.idioma,
-                        gt_core::idioma::erros::ERRO_PAWNIO_INSTALACAO_INESPERADA,
-                    );
-                    crate::dialogos::abrir_aviso(ui, est, "PawnIO", mensagem);
+    if est.ativa
+        && pagina == 6
+        && !est.paginas.det_pendente
+        && est.paginas.det_worker.vivo()
+        && est.paginas.selecionado.is_some()
+        && est.paginas.det_identidade != est.paginas.selecionado
+    {
+        if let Some(identidade) = est.paginas.selecionado {
+            let encontrado = est
+                .paginas
+                .proc_ultima
+                .iter()
+                .find(|p| p.tem_identidade(&identidade))
+                .map(|p| (p.pid, p.inicio_ticks));
+            if let Some((pid, inicio_ticks)) = encontrado {
+                est.paginas.det_pendente = true;
+                est.paginas.det_identidade = Some(identidade);
+                let pedido = (pid, inicio_ticks, est.paginas.proc_ultima.clone());
+                if !est.paginas.det_worker.pedir(pedido) {
+                    est.paginas.det_pendente = false;
+                    est.paginas.det_identidade = None;
                 }
             }
-            Err(erro) => {
-                diagnostico::registrar("PawnIO.Instalar", &erro.to_string());
-                let mensagem = erro.mensagem(est.idioma);
-                crate::dialogos::abrir_aviso(ui, est, "PawnIO", &mensagem);
-            }
-        }
-        est.paginas.sen_proxima = Instant::now();
-        if !est.paginas.sen_pendente {
-            est.paginas.sen_worker.pedir(PedidoSensores::Recarregar);
-            est.paginas.sen_pendente = true;
         }
     }
-}
-
-/// Aplica a resposta do trabalhador de histórico SRUM.
-fn receber_historico(ui: &MainWindow, est: &mut EstadoApp) {
-    while let Some(resultado) = est.paginas.hist_worker.tentar_receber() {
-        est.paginas.hist_pendente = false;
-        est.paginas.hist_carregado = true;
-        match resultado {
-            Ok(leitura) => {
-                est.paginas.hist_erro = false;
-                est.paginas.hist_ultima = Some(leitura);
-            }
-            Err(erro) => {
-                est.paginas.hist_erro = true;
-                est.paginas.hist_ultima = None;
-                diagnostico::registrar("Historico", &erro.to_string());
-            }
-        }
-        if est.pagina == 3 {
-            modelos_listas::definir_historico(ui, est);
-        }
-    }
-}
-
-/// Aplica a resposta do trabalhador de inicialização.
-fn receber_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
-    while let Some(itens) = est.paginas.ini_worker.tentar_receber() {
-        est.paginas.ini_pendente = false;
-        est.paginas.ini_ultima = itens;
-        est.paginas.ini_carregada = true;
-        if est.pagina == 4 {
-            modelos_listas::definir_inicializacao(ui, est);
-        }
-    }
-}
-
-/// Aplica a resposta do trabalhador de serviços.
-fn receber_servicos(ui: &MainWindow, est: &mut EstadoApp) {
-    let mut recebeu = false;
-    while let Some(itens) = est.paginas.srv_worker.tentar_receber() {
-        est.paginas.srv_pendente = false;
-        est.paginas.srv_ultima = itens;
-        recebeu = true;
-    }
-    if recebeu && est.pagina == 7 {
-        modelos_listas::definir_servicos(ui, est);
-    }
-}
-
-/// Aplica a resposta do trabalhador de sessões na página Usuários.
-fn receber_sessoes(ui: &MainWindow, est: &mut EstadoApp) {
-    let mut recebeu = false;
-    while let Some(itens) = est.paginas.ses_worker.tentar_receber() {
-        est.paginas.ses_pendente = false;
-        est.paginas.ses_ultima = itens;
-        recebeu = true;
-    }
-    if recebeu && est.pagina == 5 {
-        modelos_listas::definir_usuarios(ui, est);
-    }
-}
-
-/// Aplica a resposta do trabalhador de detalhes do processo escolhido.
-fn receber_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
-    while let Some(resultado) = est.paginas.det_worker.tentar_receber() {
-        est.paginas.det_pendente = false;
-        if let Some(detalhe) = &resultado {
-            if detalhe.pid == est.paginas.selecionado_pid {
-                est.paginas.det_ultimo = Some(detalhe.clone());
-            }
-        } else if est.paginas.det_pid == est.paginas.selecionado_pid {
-            est.paginas.det_ultimo = None;
-        }
-        if est.pagina == 6 {
-            modelos_listas::definir_detalhes(ui, est);
-        }
-    }
-}
-
-/// Reconstroi os modelos visiveis depois de mudar a busca.
-pub fn ao_buscar(ui: &MainWindow, est: &mut EstadoApp) {
-    match est.pagina {
-        0 => modelos_listas::definir_processos(ui, est),
-        3 => modelos_listas::definir_historico(ui, est),
-        4 => modelos_listas::definir_inicializacao(ui, est),
-        5 => modelos_listas::definir_usuarios(ui, est),
-        6 => modelos_listas::definir_detalhes(ui, est),
-        7 => modelos_listas::definir_servicos(ui, est),
-        _ => {}
-    }
+    est.forcar = false;
+    crate::acoes_paginas::atualizar_botoes(ui, est);
 }

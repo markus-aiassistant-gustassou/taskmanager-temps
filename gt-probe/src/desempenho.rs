@@ -57,7 +57,7 @@ pub fn sondar() {
             dec(d.memoria_percentual),
             dec(d.memoria_em_uso_bytes as f64 / 1_048_576.0),
             dec(d.memoria_total_bytes as f64 / 1_048_576.0),
-            dec(d.memoria_confirmada_bytes as f64 / 1_048_576.0),
+            dec(d.memoria_confirmada_bytes.unwrap_or(0) as f64 / 1_048_576.0),
             dec(d.memoria_em_cache_bytes as f64 / 1_048_576.0),
             dec(d.memoria_reservada_paginavel as f64 / 1_048_576.0),
             dec(d.memoria_reservada_nao_paginavel as f64 / 1_048_576.0)

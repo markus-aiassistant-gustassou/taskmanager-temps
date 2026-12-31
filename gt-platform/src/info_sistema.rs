@@ -4,7 +4,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gt_core::sensores::InfoSistema;
+use gt_core::sensores::{reserva_hardware_disponivel, reserva_paginavel_bytes, InfoSistema};
 
 use crate::processo_recursos;
 use crate::registro::ChaveRegistro;
@@ -169,6 +169,20 @@ fn versao_windows() -> String {
     format!("{nome} build {build}").trim().to_string()
 }
 
+/// Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes.
+fn aplicar_performance(
+    info: &mut InfoSistema,
+    performance: Option<processo_recursos::PerformanceSistema>,
+) {
+    let Some(pi) = performance else {
+        return;
+    };
+    info.memoria_confirmada_bytes = pi.commit_total_bytes;
+    info.memoria_em_cache_bytes = pi.cache_sistema_bytes;
+    info.memoria_reservada_nao_paginavel = pi.kernel_nao_paginavel_bytes.max(0);
+    info.memoria_reservada_paginavel = reserva_paginavel_bytes(pi.kernel_paginavel_bytes);
+}
+
 /// Le todas as informacoes estaticas do sistema.
 pub fn ler() -> InfoSistema {
     let mut info = InfoSistema::default();
@@ -212,13 +226,11 @@ pub fn ler() -> InfoSistema {
     let (total, em_uso) = processo_recursos::totais_memoria_fisica();
     info.memoria_total_bytes = total;
     info.memoria_disponivel_bytes = (total - em_uso).max(0);
-    if let Some(pi) = processo_recursos::performance_sistema() {
-        info.memoria_confirmada_bytes = pi.commit_total_bytes;
-        info.memoria_em_cache_bytes = pi.cache_sistema_bytes;
-        info.memoria_reservada_nao_paginavel = pi.kernel_nao_paginavel_bytes;
-        info.memoria_reservada_paginavel =
-            (pi.kernel_paginavel_bytes - pi.kernel_nao_paginavel_bytes).max(0);
-    }
+    aplicar_performance(&mut info, processo_recursos::performance_sistema());
+    info.memoria_reservada_hardware = reserva_hardware_disponivel(
+        processo_recursos::memoria_instalada_kb(),
+        Some(total),
+    );
 
     let (gpu, driver) = adaptador_video();
     info.nome_gpu = gpu;
@@ -230,6 +242,8 @@ pub fn ler() -> InfoSistema {
 #[cfg(test)]
 mod test {
     use super::*;
+    use crate::processo_recursos;
+    use gt_core::sensores::InfoSistema;
 
     // Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia.
     #[test]
@@ -244,5 +258,37 @@ mod test {
         assert!(!info.placa_mae.is_empty(), "sem placa mae");
         assert!(info.memoria_slots_totais > 0, "sem slots");
         assert!(!info.virtualizacao.is_empty());
+    }
+
+    // Sem contadores de performance a memoria fica zerada e sem inventar reserva.
+    #[test]
+    fn performance_ausente_nao_inventa_memoria() {
+        let mut info = InfoSistema::default();
+        aplicar_performance(&mut info, None);
+        assert_eq!(info.memoria_confirmada_bytes, 0);
+        assert_eq!(info.memoria_em_cache_bytes, 0);
+        assert_eq!(info.memoria_reservada_paginavel, 0);
+        assert_eq!(info.memoria_reservada_nao_paginavel, 0);
+        assert_eq!(info.memoria_reservada_hardware, None);
+    }
+
+    // KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged.
+    #[test]
+    fn performance_paginavel_nao_subtrai_nao_paginavel() {
+        let mut info = InfoSistema::default();
+        let performance = processo_recursos::PerformanceSistema {
+            commit_total_bytes: 8_000,
+            cache_sistema_bytes: 1_000,
+            kernel_paginavel_bytes: 500,
+            kernel_nao_paginavel_bytes: 300,
+            handles: 1,
+            processos: 2,
+            threads: 3,
+        };
+        aplicar_performance(&mut info, Some(performance));
+        assert_eq!(info.memoria_confirmada_bytes, 8_000);
+        assert_eq!(info.memoria_em_cache_bytes, 1_000);
+        assert_eq!(info.memoria_reservada_paginavel, 500);
+        assert_eq!(info.memoria_reservada_nao_paginavel, 300);
     }
 }

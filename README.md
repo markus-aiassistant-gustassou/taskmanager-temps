@@ -23,7 +23,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar, e o arquivo `taskmanager-temps-licencas.zip` com os avisos e as licenças dos drivers de terceiros usados pelo executável.
 
-Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
+Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app com nome temporário aleatório, confere tamanho e SHA-256 enquanto o arquivo fica travado e instala fechando e reabrindo o programa. Se a instalação registrada for por usuário, a atualização usa `/CURRENTUSER`. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
 
 Nomes, descrições e outras informações fornecidas pelo Windows (processos, serviços, arquivos e hardware) aparecem no idioma do sistema operacional. O texto das notas de atualização continua vindo do GitHub no idioma em que foi publicado, normalmente português; os botões e títulos da janela de notas são traduzidos.
 
@@ -68,7 +68,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.11.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.12.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

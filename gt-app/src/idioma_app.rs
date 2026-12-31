@@ -90,10 +90,12 @@ pub fn aplicar_textos_gerais(ui: &MainWindow, est: &EstadoApp) {
     let preferencia = idioma::normalizar_preferencia(&est.config.idioma);
     dados.set_config_idioma(texto(preferencia));
     dados.set_fonte_interface(texto(est.idioma.fonte()));
-    dados.set_detalhe_titulo(texto(idioma::texto(
-        est.idioma,
-        telas::DETALHE_TITULO_INICIAL,
-    )));
+    if est.paginas.selecionado.is_none() {
+        dados.set_detalhe_titulo(texto(idioma::texto(
+            est.idioma,
+            telas::DETALHE_TITULO_INICIAL,
+        )));
+    }
     let versao = idioma::formatar(
         est.idioma,
         config::CONFIG_VERSAO_INSTALADA,
@@ -121,8 +123,14 @@ fn reaplicar_pagina(ui: &MainWindow, est: &mut EstadoApp) {
 
 /// Salva a preferencia e aplica o novo idioma sem reiniciar.
 pub fn definir_idioma(ui: &MainWindow, est: &mut EstadoApp, preferencia: &str) {
+    if !ui.global::<Dados>().get_dialogo_tipo().is_empty() {
+        crate::dialogos::fechar_dialogo(ui, est);
+    }
+    if ui.global::<Dados>().get_menu_visivel() {
+        crate::dialogos::fechar_menu(ui, est);
+    }
     est.config.idioma = idioma::normalizar_preferencia(preferencia);
-    crate::callbacks::salvar_config(est);
+    crate::callbacks_atualizacao::salvar_config(est);
     let tag_sistema = gt_platform::idioma_sistema::tag_do_idioma_do_windows();
     let novo = idioma::resolver(&est.config.idioma, &tag_sistema);
     let mudou = novo != est.idioma;

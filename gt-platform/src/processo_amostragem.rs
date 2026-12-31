@@ -15,6 +15,23 @@ use crate::retrato::{self, RegistroRetrato};
 use crate::servicos_scm;
 use crate::snapshot::{self, ProcessoSnapshot};
 
+/// Preenche janela, titulo e estado de travada a partir do mapa de janelas.
+fn aplicar_janelas(
+    janelas: &HashMap<u32, usize>,
+    pid: u32,
+    janela: &mut usize,
+    titulo_janela: &mut String,
+    status: &mut String,
+) {
+    if let Some(encontrada) = janelas.get(&pid) {
+        *janela = *encontrada;
+        *titulo_janela = snapshot::texto_janela(*encontrada);
+        if snapshot::janela_travada(*encontrada) {
+            *status = "Não respondendo".to_string();
+        }
+    }
+}
+
 impl ProcessoSampler {
     /// Leitura completa dos processos e dos totais do sistema.
     pub fn amostrar(&mut self, nome_completo: bool) -> (Vec<ProcessoLeitura>, TotaisSistema) {
@@ -130,12 +147,13 @@ impl ProcessoSampler {
                 threads = reg.threads;
                 identificadores = reg.identificadores;
                 sessao = reg.sessao_id;
-                if let Some(janela_mapa) = janelas.get(&pid) {
-                    janela = *janela_mapa;
-                    if snapshot::janela_travada(janela) {
-                        status = "Não respondendo".to_string();
-                    }
-                }
+                aplicar_janelas(
+                    &janelas,
+                    pid,
+                    &mut janela,
+                    &mut titulo_janela,
+                    &mut status,
+                );
                 prioridade_texto = prioridade_texto_base(reg.prioridade_base).to_string();
                 eficiencia = reg.prioridade_base <= 4;
             } else {
@@ -184,13 +202,13 @@ impl ProcessoSampler {
                     prioridade_texto = texto.to_string();
                     eficiencia = modo;
                 }
-                if let Some(janela_mapa) = janelas.get(&pid) {
-                    janela = *janela_mapa;
-                    titulo_janela = snapshot::texto_janela(janela);
-                    if snapshot::janela_travada(janela) {
-                        status = "Não respondendo".to_string();
-                    }
-                }
+                aplicar_janelas(
+                    &janelas,
+                    pid,
+                    &mut janela,
+                    &mut titulo_janela,
+                    &mut status,
+                );
                 if memoria == 0 && memoria_privada == 0 {
                     let (ws, privada) = processo_recursos::obter_memorias(pid);
                     memoria = ws;
@@ -298,3 +316,7 @@ impl ProcessoSampler {
     }
 
 }
+
+#[cfg(test)]
+#[path = "processo_amostragem_testes.rs"]
+mod test;

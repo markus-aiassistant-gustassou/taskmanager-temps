@@ -126,10 +126,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         .paginas
         .hist_rede
         .iter()
-        .cloned()
+        .filter_map(|amostra| amostra.valor)
         .fold(0.0f64, f64::max)
         .max(1.0)
         * 1.1;
+    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
+    let intervalo = est.config.intervalo_ms() as f64 / 1000.0;
     let escolhido = if est.paginas.cartao > 4 { 0 } else { est.paginas.cartao };
     let sensores = est.paginas.sen_ultima.as_ref();
     let (temp_cpu, nivel_cpu) =
@@ -183,7 +185,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             detalhe: texto(cpu_detalhe),
             temperatura: texto(temp_cpu),
             temperatura_nivel: nivel_cpu,
-            grafico: texto(caminho_grafico(&est.paginas.hist_cpu, 100.0)),
+            grafico: texto(caminho_grafico(
+                &est.paginas.hist_cpu,
+                agora,
+                intervalo,
+                100.0,
+            )),
             selecionado: escolhido == 0,
         },
         CartaoDesempenho {
@@ -193,7 +200,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             detalhe: texto(memoria_detalhe),
             temperatura: texto(""),
             temperatura_nivel: 0,
-            grafico: texto(caminho_grafico(&est.paginas.hist_memoria, 100.0)),
+            grafico: texto(caminho_grafico(
+                &est.paginas.hist_memoria,
+                agora,
+                intervalo,
+                100.0,
+            )),
             selecionado: escolhido == 1,
         },
         CartaoDesempenho {
@@ -203,7 +215,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             detalhe: texto(disco_detalhe),
             temperatura: texto(temp_disco),
             temperatura_nivel: nivel_disco,
-            grafico: texto(caminho_grafico(&est.paginas.hist_disco, 100.0)),
+            grafico: texto(caminho_grafico(
+                &est.paginas.hist_disco,
+                agora,
+                intervalo,
+                100.0,
+            )),
             selecionado: escolhido == 2,
         },
         CartaoDesempenho {
@@ -216,7 +233,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             detalhe: texto(rede_detalhe),
             temperatura: texto(""),
             temperatura_nivel: 0,
-            grafico: texto(caminho_grafico(&est.paginas.hist_rede, rede_maxima)),
+            grafico: texto(caminho_grafico(
+                &est.paginas.hist_rede,
+                agora,
+                intervalo,
+                rede_maxima,
+            )),
             selecionado: escolhido == 3,
         },
         CartaoDesempenho {
@@ -230,7 +252,12 @@ pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
             }),
             temperatura: texto(temp_gpu),
             temperatura_nivel: nivel_gpu,
-            grafico: texto(caminho_grafico(&est.paginas.hist_gpu, 100.0)),
+            grafico: texto(caminho_grafico(
+                &est.paginas.hist_gpu,
+                agora,
+                intervalo,
+                100.0,
+            )),
             selecionado: escolhido == 4,
         },
     ];

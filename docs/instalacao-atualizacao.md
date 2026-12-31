@@ -17,16 +17,16 @@
 
 1. Abra o programa instalado e, na página Configurações, no cartão Atualizações, clique em Verificar atualizações.
 2. Se houver versão nova, o status mostra a versão disponível e o botão Baixar e instalar aparece.
-3. Ao clicar, o programa pergunta antes, baixa o instalador mostrando a porcentagem, confere tamanho e SHA-256 publicados no GitHub e, se conferir, fecha, instala em silêncio e reabre já atualizado. Se o arquivo não conferir, ele é apagado e nada é instalado.
+3. Ao clicar, o programa pergunta antes, baixa o instalador com nome aleatório na pasta temporária mostrando a porcentagem e mantém o arquivo aberto e travado durante a conferência. Ele compara tamanho e SHA-256 com o digest publicado no asset da release no GitHub e, se conferir, fecha, instala em silêncio e reabre já atualizado. Se o arquivo não conferir, ele é apagado e nada é instalado. Release sem digest SHA-256 válido no asset do instalador faz o app informar que a release ainda não tem instalador, em vez de baixar sem conferência.
 4. Nenhuma verificação acontece sozinha: só há consulta ao GitHub quando você clica em Verificar atualizações ou Notas de atualização.
 
 Argumentos usados na atualização silenciosa:
 
 ```
-/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS /LOG="%TEMP%\taskmanager-temps-update.log"
+/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS
 ```
 
-Se a atualização falhar sem abrir o instalador, o detalhe técnico fica em `%LOCALAPPDATA%\GerenciadorTemperaturas\diagnostico.log` e o log do instalador em `%TEMP%\taskmanager-temps-update.log`.
+O app acrescenta `/LOG="%TEMP%\taskmanager-temps-update-<código aleatório>.log"` e, quando a instalação registrada está em HKCU (por usuário), acrescenta também `/CURRENTUSER`. O instalador baixado fica em `%TEMP%\taskmanager-temps-setup-<código aleatório>.exe`. Se a atualização falhar sem abrir o instalador, o detalhe técnico fica em `%LOCALAPPDATA%\GerenciadorTemperaturas\diagnostico.log`; quando o instalador chega a criar o log, ele é o arquivo aleatório em `%TEMP%`.
 
 ## Para quem compila releases
 
@@ -38,11 +38,11 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.11.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.12.0 installer\taskmanager-temps.iss
 ```
 
 O instalador declara os quatro idiomas em `[Languages]` no próprio `.iss` e as mensagens próprias em `[CustomMessages]`. Inglês usa `Default.isl` do Inno Setup, português do Brasil e espanhol vêm de `Languages\BrazilianPortuguese.isl` e `Languages\Spanish.isl`, e o chinês simplificado usa `installer/idiomas/ChineseSimplified.isl`, cópia do arquivo oficial do repositório `jrsoftware/issrc` (commit `6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2`) salva em UTF-8 com BOM, apenas sem os e-mails de contato que constavam nos comentários e na nota do tradutor. O arquivo `.iss` também precisa ficar em UTF-8 com BOM para o chinês ser lido corretamente. O AppId e a pasta padrão não mudam entre idiomas.
 
-A saída é `installer\dist\taskmanager-temps-setup.exe`, e o portátil é o mesmo executável da build, como `taskmanager-temps.exe`. O `HAWK.sys` deve ser o arquivo oficial 1.0.1 do BlackSharp.Driver, com SHA-256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0` e assinatura Microsoft válida. A versão passada ao Inno Setup precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release. O AppId fixo no `.iss` e a constante `APP_ID_INSTALADOR` do atualizador Rust (`gt-core/src/atualizacao.rs`, usada pela detecção de instalação em `gt-platform/src/atualizador.rs`) garantem que a atualização substitua a instalação anterior, inclusive a versão C# 0.8.1.
+A saída é `installer\dist\taskmanager-temps-setup.exe`, e o portátil é o mesmo executável da build, como `taskmanager-temps.exe`. O `HAWK.sys` deve ser o arquivo oficial 1.0.1 do BlackSharp.Driver, com SHA-256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0` e assinatura Microsoft válida. A versão passada ao Inno Setup precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release. O AppId fixo no `.iss` e a constante `APP_ID_INSTALADOR` do atualizador Rust (`gt-core/src/atualizacao.rs`, usada pela detecção de instalação em `gt-platform/src/atualizador.rs`) garantem que a atualização substitua a instalação anterior, inclusive a versão C# 0.8.1. A detecção lê as chaves HKLM, WOW6432Node e HKCU e escolhe a pasta correspondente ao executável em uso; para uma instalação por usuário, a atualização acrescenta `/CURRENTUSER`.
 
 Ensaio de atualização sem publicar release: compile uma cópia do app com a versão rebaixada para 0.6.0 no `gt-app/Cargo.toml`, gere um instalador dela com `/DMyAppVersion=0.6.0 /DMyOutputBaseFilename=taskmanager-temps-setup-0.6.0-ensaio /DMyAppExeSource=app-ensaio\taskmanager-temps.exe`, instale essa cópia e atualize pelo app até a versão publicada no GitHub.

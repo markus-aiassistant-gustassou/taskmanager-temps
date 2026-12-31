@@ -4,6 +4,7 @@ catalogo! {
     DIALOGO_CRIAR_NOVA_TAREFA: "Criar nova tarefa" | "Create new task" | "Crear nueva tarea" | "创建新任务",
     DIALOGO_NOVA_TAREFA_DESC: "Digite o nome de um programa, pasta, documento ou recurso da Internet e o Windows o abrirá para você." | "Type the name of a program, folder, document, or Internet resource, and Windows will open it for you." | "Escriba el nombre de un programa, carpeta, documento o recurso de Internet y Windows lo abrirá." | "键入程序、文件夹、文档或 Internet 资源的名称，Windows 将为您打开它。",
     DIALOGO_ABRIR: "Abrir:" | "Open:" | "Abrir:" | "打开：",
+    DIALOGO_HISTORICO: "Recentes" | "Recent" | "Recientes" | "最近",
     DIALOGO_NOVA_TAREFA_ADMIN: "Criar esta tarefa com privilégios administrativos" | "Create this task with administrative privileges" | "Crear esta tarea con privilegios administrativos" | "使用管理权限创建此任务",
     DIALOGO_PROCURAR: "Procurar..." | "Browse..." | "Examinar..." | "浏览...",
     DIALOGO_PROCURAR_TITULO: "Procurar" | "Browse" | "Examinar" | "浏览",

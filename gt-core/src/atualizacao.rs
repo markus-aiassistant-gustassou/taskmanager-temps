@@ -112,6 +112,17 @@ fn dados_da_release(raiz: &serde_json::Value) -> Option<InfoAtualizacao> {
     })
 }
 
+/// Extrai um SHA-256 valido (prefixo `sha256:` opcional) em 64 digitos hex.
+fn digest_sha256(texto: &str) -> Option<String> {
+    let texto = texto.trim();
+    let hex = match texto.get(..7) {
+        Some(prefixo) if prefixo.eq_ignore_ascii_case("sha256:") => texto.get(7..)?,
+        _ => texto,
+    };
+    (hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .then(|| hex.to_string())
+}
+
 /// Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida.
 ///
 /// # Errors
@@ -135,17 +146,15 @@ pub fn interpretar_release(json: &str) -> Option<InfoAtualizacao> {
             continue;
         }
         let digest = asset.get("digest").and_then(|v| v.as_str()).unwrap_or("");
-        let sha256 = if digest.len() >= 7 && digest[..7].eq_ignore_ascii_case("sha256:") {
-            &digest[7..]
-        } else {
-            digest
+        let Some(sha256) = digest_sha256(digest) else {
+            continue;
         };
         let tamanho = asset.get("size").and_then(|v| v.as_i64()).unwrap_or(0);
         info.instalador = Some(InstaladorDisponivel {
             nome: nome.to_string(),
             url: url.to_string(),
             tamanho_bytes: tamanho,
-            sha256: sha256.trim().to_string(),
+            sha256,
         });
         break;
     }
@@ -170,34 +179,61 @@ pub fn interpretar_releases(json: &str) -> Option<Vec<InfoAtualizacao>> {
     Some(notas)
 }
 
-/// Remove marcacao Markdown simples, como links, negrito e codigo inline.
-fn limpar_marcacao_inline(linha: &str) -> String {
-    let mut sem_links = String::new();
-    let mut resto = linha;
-    while let Some(inicio) = resto.find('[') {
-        let apos_inicio = &resto[inicio + 1..];
-        let Some(fim_texto) = apos_inicio.find("](") else {
-            sem_links.push_str(&resto[..inicio + 1]);
-            resto = apos_inicio;
-            continue;
-        };
-        let depois = &apos_inicio[fim_texto + 2..];
-        let Some(fim_url) = depois.find(')') else {
-            sem_links.push_str(&resto[..inicio + 1]);
-            resto = apos_inicio;
-            continue;
-        };
-        sem_links.push_str(&resto[..inicio]);
-        sem_links.push_str(&apos_inicio[..fim_texto]);
-        resto = &depois[fim_url + 1..];
+/// Acha o fechamento de uma marcacao aberta em `inicio`, respeitando aninhamento.
+fn fim_marcacao(bytes: &[u8], inicio: usize, abre: u8, fecha: u8) -> Option<usize> {
+    let mut nivel = 1usize;
+    for (pos, byte) in bytes.iter().enumerate().skip(inicio) {
+        if *byte == abre {
+            nivel += 1;
+        } else if *byte == fecha {
+            nivel -= 1;
+            if nivel == 0 {
+                return Some(pos);
+            }
+        }
     }
-    sem_links.push_str(resto);
-    sem_links
-        .replace("**", "")
-        .replace("__", "")
-        .replace('`', "")
-        .trim()
-        .to_string()
+    None
+}
+
+/// Remove marcacao inline (links, imagens, destaque e codigo) de um trecho.
+fn limpar_trecho(linha: &str) -> String {
+    let bytes = linha.as_bytes();
+    let mut saida = String::with_capacity(linha.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let imagem = bytes[i] == b'!' && bytes.get(i + 1) == Some(&b'[');
+        if imagem || bytes[i] == b'[' {
+            let abre_texto = if imagem { i + 2 } else { i + 1 };
+            if let Some(fim_texto) = fim_marcacao(bytes, abre_texto, b'[', b']') {
+                if bytes.get(fim_texto + 1) == Some(&b'(') {
+                    if let Some(fim_url) = fim_marcacao(bytes, fim_texto + 2, b'(', b')') {
+                        saida.push_str(&limpar_trecho(&linha[abre_texto..fim_texto]));
+                        i = fim_url + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        if bytes[i..].starts_with(b"**") || bytes[i..].starts_with(b"__") {
+            i += 2;
+            continue;
+        }
+        if bytes[i] == b'`' {
+            i += 1;
+            continue;
+        }
+        let Some(caractere) = linha[i..].chars().next() else {
+            break;
+        };
+        saida.push(caractere);
+        i += caractere.len_utf8();
+    }
+    saida
+}
+
+/// Remove marcacao Markdown simples, como links, imagens, negrito e codigo inline.
+fn limpar_marcacao_inline(linha: &str) -> String {
+    limpar_trecho(linha).trim().to_string()
 }
 
 /// Converte as notas Markdown da release em texto legivel pela interface.
@@ -259,7 +295,7 @@ mod test {
           "name": "taskmanager-temps-setup.exe",
           "browser_download_url": "https://github.com/markus-aiassistant-gustassou/taskmanager-temps/releases/download/v0.9.0/taskmanager-temps-setup.exe",
           "size": 12345,
-          "digest": "sha256:ABC123def"
+          "digest": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
         }
       ]
     }"#;
@@ -283,7 +319,10 @@ mod test {
         let instalador = info.instalador.expect("instalador presente");
         assert_eq!(instalador.nome, "taskmanager-temps-setup.exe");
         assert_eq!(instalador.tamanho_bytes, 12345);
-        assert!(instalador.sha256.eq_ignore_ascii_case("ABC123def"));
+        assert_eq!(
+            instalador.sha256,
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        );
     }
 
     // Sem o asset do instalador, a release continua valida sem instalador.
@@ -335,5 +374,27 @@ mod test {
             formatar_notas("Menciona SHA-256, mas continua.\n"),
             "Menciona SHA-256, mas continua."
         );
+    }
+
+    // Digest valido aceita prefixo e caixa; invalido ou com Unicode nao oferece instalador.
+    #[test]
+    fn digest_sha256_invalido_nao_oferece_instalador() {
+        let antigo = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let hex = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        let valido = JSON_RELEASE.replace(antigo, &format!("SHA256:{hex}"));
+        let info = interpretar_release(&valido).expect("release valida");
+        assert!(info.instalador.expect("instalador").sha256.eq_ignore_ascii_case(hex));
+        for digest in ["sha256:abc123", "", "123456ç"] {
+            let json = JSON_RELEASE.replace(antigo, digest);
+            let info = interpretar_release(&json).expect("release valida");
+            assert!(info.instalador.is_none(), "{digest}");
+        }
+    }
+
+    // Imagem dentro de link e imagem simples viram apenas o texto alternativo.
+    #[test]
+    fn formatar_notas_imagem_aninhada() {
+        let texto = "- [![Build](badge.svg)](https://ci)\n- ![Logo](logo.svg) e [texto](https://x)\n- [**negrito**](https://y)\n";
+        assert_eq!(formatar_notas(texto), "• Build\n• Logo e texto\n• negrito");
     }
 }

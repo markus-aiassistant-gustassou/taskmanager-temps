@@ -69,16 +69,16 @@ pub struct DesempenhoLeitura {
     pub memoria_total_bytes: i64,
     /// Memoria disponivel em bytes.
     pub memoria_disponivel_bytes: i64,
-    /// Memoria confirmada em bytes.
-    pub memoria_confirmada_bytes: i64,
+    /// Memoria confirmada em bytes, quando `GetPerformanceInfo` respondeu.
+    pub memoria_confirmada_bytes: Option<i64>,
     /// Memoria em cache em bytes.
     pub memoria_em_cache_bytes: i64,
     /// Reserva paginavel em bytes.
     pub memoria_reservada_paginavel: i64,
     /// Reserva nao paginavel em bytes.
     pub memoria_reservada_nao_paginavel: i64,
-    /// Memoria compactada em bytes.
-    pub memoria_compactada_bytes: i64,
+    /// Memoria compactada em bytes, quando houver leitura confiavel.
+    pub memoria_compactada_bytes: Option<i64>,
     /// Uso total de GPU em percentual.
     pub gpu_percentual: f64,
     /// Motor 3D da GPU em percentual.
@@ -101,6 +101,8 @@ pub struct DesempenhoLeitura {
     pub gpu_temperatura: f64,
     /// Verdadeiro quando a temperatura da GPU esta disponivel.
     pub gpu_tem_temperatura: bool,
+    /// Potencia da GPU em watts, quando lida pelo nvidia-smi.
+    pub gpu_potencia_w: Option<f64>,
     /// Temperatura da CPU em graus Celsius.
     pub cpu_temperatura: f64,
     /// Verdadeiro quando a temperatura da CPU esta disponivel.
@@ -215,6 +217,9 @@ mod test {
         assert!(leitura.discos.is_empty());
         assert!(leitura.redes.is_empty());
         assert!(!leitura.gpu_tem_temperatura);
+        assert_eq!(leitura.memoria_confirmada_bytes, None);
+        assert_eq!(leitura.memoria_compactada_bytes, None);
+        assert_eq!(leitura.gpu_potencia_w, None);
     }
 
     // Temperatura da CPU usa o sensor e cai na leitura de desempenho.

@@ -73,7 +73,7 @@ export component ItemNav inherits Rectangle {
         viewbox-width: 16;
         viewbox-height: 16;
         commands: root.caminho;
-        stroke: Tema.texto-primario;
+        stroke: (root.selecionado || toque.has-hover) ? Tema.texto-selecionado : Tema.texto-primario;
         stroke-width: 1.3px;
         fill: transparent;
     }
@@ -84,7 +84,7 @@ export component ItemNav inherits Rectangle {
         text: root.icone;
         font-family: "Segoe Fluent Icons";
         font-size: 16px;
-        color: Tema.texto-primario;
+        color: (root.selecionado || toque.has-hover) ? Tema.texto-selecionado : Tema.texto-primario;
     }
 
     if !root.recolhido: Text {
@@ -92,7 +92,7 @@ export component ItemNav inherits Rectangle {
         y: (parent.height - self.height) / 2;
         text: root.titulo;
         font-size: 14px;
-        color: Tema.texto-primario;
+        color: (root.selecionado || toque.has-hover) ? Tema.texto-selecionado : Tema.texto-primario;
     }
 
     toque := TouchArea {

@@ -104,10 +104,9 @@ pub fn registrar_callbacks_dialogos(ui: &MainWindow, estado: &Rc<RefCell<EstadoA
     dados.on_procurar_arquivo(move || {
         let idioma = estado_cb.borrow().idioma;
         let titulo = idioma::texto(idioma, dialogo::DIALOGO_PROCURAR_TITULO);
-        let filtro = format!(
-            "{}\0{}\0*.exe\0",
+        let filtro = montar_filtro_arquivos(
             idioma::texto(idioma, dialogo::ARQUIVO_FILTRO_TODOS),
-            idioma::texto(idioma, dialogo::ARQUIVO_FILTRO_PROGRAMAS)
+            idioma::texto(idioma, dialogo::ARQUIVO_FILTRO_PROGRAMAS),
         );
         let Some(caminho) = acoes_shell::procurar_arquivo(titulo, &filtro) else {
             return;
@@ -118,4 +117,24 @@ pub fn registrar_callbacks_dialogos(ui: &MainWindow, estado: &Rc<RefCell<EstadoA
         ui.global::<Dados>()
             .set_nova_tarefa_texto(texto(format!("\"{caminho}\"")));
     });
+}
+
+/// Monta os pares descricao e padrao exigidos por `GetOpenFileNameW`.
+fn montar_filtro_arquivos(todos: &str, programas: &str) -> String {
+    format!("{todos}\0*.*\0{programas}\0*.exe\0")
+}
+
+#[cfg(test)]
+mod test {
+    use super::montar_filtro_arquivos;
+
+    // O filtro precisa alternar descricao e padrao, terminando com zero duplo.
+    #[test]
+    fn filtro_tem_pares_de_descricao_e_padrao() {
+        let filtro = montar_filtro_arquivos("Todos os arquivos", "Programas (*.exe)");
+        assert_eq!(
+            filtro,
+            "Todos os arquivos\0*.*\0Programas (*.exe)\0*.exe\0"
+        );
+    }
 }

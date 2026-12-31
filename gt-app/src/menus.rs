@@ -3,28 +3,30 @@
 use std::path::Path;
 
 use gt_core::idioma::{self, base};
-use gt_platform::acoes::{self, ClassePrioridade};
+use gt_core::processo::IdentidadeProcesso;
 use slint::{ComponentHandle, SharedString};
 
-use crate::dialogos::{abrir_menu, nome_processo, processo_por_pid};
+use crate::dialogos::{abrir_menu, nome_processo};
 use crate::estado::EstadoApp;
 use crate::estado_paginas::AcaoPendente;
+use crate::menus_processos::{montar_detalhe, montar_processo};
 use crate::modelos_listas;
+use crate::modelos_selecao;
 use crate::{Dados, LinhaMenu, MainWindow};
 
 /// Converte um texto comum em texto compartilhado da interface.
-fn texto(valor: impl Into<String>) -> SharedString {
+pub(crate) fn texto(valor: impl Into<String>) -> SharedString {
     SharedString::from(valor.into())
 }
 
 /// Acumula itens e acoes correspondentes do menu sendo montado.
-struct Montador {
+pub(crate) struct Montador {
     itens: Vec<LinhaMenu>,
     acoes: Vec<AcaoPendente>,
 }
 
 /// Linha de menu simples, habilitada ou nao.
-fn linha(rotulo: &str, habilitado: bool, acao: AcaoPendente) -> (LinhaMenu, AcaoPendente) {
+pub(crate) fn linha(rotulo: &str, habilitado: bool, acao: AcaoPendente) -> (LinhaMenu, AcaoPendente) {
     (
         LinhaMenu {
             rotulo: texto(rotulo.to_string()),
@@ -37,7 +39,7 @@ fn linha(rotulo: &str, habilitado: bool, acao: AcaoPendente) -> (LinhaMenu, Acao
 }
 
 /// Linha de menu marcavel, com a marca atual.
-fn linha_marcada(
+pub(crate) fn linha_marcada(
     rotulo: &str,
     habilitado: bool,
     marcado: bool,
@@ -55,7 +57,7 @@ fn linha_marcada(
 }
 
 /// Separador horizontal do menu.
-fn separador() -> (LinhaMenu, AcaoPendente) {
+pub(crate) fn separador() -> (LinhaMenu, AcaoPendente) {
     (
         LinhaMenu {
             rotulo: texto(""),
@@ -69,7 +71,7 @@ fn separador() -> (LinhaMenu, AcaoPendente) {
 
 impl Montador {
     /// Comeca um menu vazio.
-    fn novo() -> Self {
+    pub(crate) fn novo() -> Self {
         Self {
             itens: Vec::new(),
             acoes: Vec::new(),
@@ -77,174 +79,10 @@ impl Montador {
     }
 
     /// Acrescenta um par item e acao.
-    fn empurrar(&mut self, par: (LinhaMenu, AcaoPendente)) {
+    pub(crate) fn empurrar(&mut self, par: (LinhaMenu, AcaoPendente)) {
         self.itens.push(par.0);
         self.acoes.push(par.1);
     }
-}
-
-/// Menu da pagina Processos para a linha clicada.
-fn montar_processo(est: &EstadoApp, pid: u32) -> Montador {
-    let mut menu = Montador::novo();
-    let idioma = est.idioma;
-    let Some(item) = processo_por_pid(est, pid) else {
-        return menu;
-    };
-    let editavel = pid > 4;
-    let com_caminho = !item.caminho.trim().is_empty();
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_VER_DETALHES),
-        true,
-        AcaoPendente::VerDetalhes(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_ALTERNAR_PARA),
-        item.janela_principal.unwrap_or(0) != 0,
-        AcaoPendente::AlternarPara(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
-        editavel,
-        AcaoPendente::Finalizar(pid, false, true),
-    ));
-    menu.empurrar(separador());
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::COLUNA_MEMORIA_GPU),
-        true,
-        est.paginas.mostrar_gpu_memoria,
-        AcaoPendente::GpuMemoria(!est.paginas.mostrar_gpu_memoria),
-    ));
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::COLUNA_MOTOR_GPU),
-        true,
-        est.paginas.mostrar_gpu_motor,
-        AcaoPendente::GpuMotor(!est.paginas.mostrar_gpu_motor),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_SELECIONAR_COLUNAS),
-        true,
-        AcaoPendente::SelecionarColunas,
-    ));
-    menu.empurrar(separador());
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
-        editavel,
-        item.modo_eficiencia,
-        AcaoPendente::Eficiencia(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_DEPURAR),
-        editavel,
-        AcaoPendente::Depurar(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_CRIAR_DESPEJO),
-        editavel,
-        AcaoPendente::Despejo(pid),
-    ));
-    menu.empurrar(separador());
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_IR_DETALHES),
-        true,
-        AcaoPendente::VerDetalhes(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
-        com_caminho,
-        AcaoPendente::AbrirLocal(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
-        true,
-        AcaoPendente::Pesquisar(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
-        com_caminho,
-        AcaoPendente::Propriedades(pid),
-    ));
-    menu
-}
-
-/// Menu da pagina Detalhes para a linha clicada.
-fn montar_detalhe(est: &EstadoApp, pid: u32) -> Montador {
-    let mut menu = Montador::novo();
-    let idioma = est.idioma;
-    let Some(item) = processo_por_pid(est, pid) else {
-        return menu;
-    };
-    let editavel = pid > 4;
-    let com_caminho = !item.caminho.trim().is_empty();
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_VER_DETALHES),
-        true,
-        AcaoPendente::VerDetalhes(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
-        editavel,
-        AcaoPendente::Finalizar(pid, false, false),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_ARVORE),
-        editavel,
-        AcaoPendente::Finalizar(pid, true, true),
-    ));
-    menu.empurrar(separador());
-    let prioridade_atual = acoes::obter_prioridade(pid);
-    for (rotulo, classe) in [
-        ("Baixa", ClassePrioridade::Baixa),
-        ("Abaixo do normal", ClassePrioridade::AbaixoDoNormal),
-        ("Normal", ClassePrioridade::Normal),
-        ("Acima do normal", ClassePrioridade::AcimaDoNormal),
-        ("Alta", ClassePrioridade::Alta),
-        ("Tempo real", ClassePrioridade::TempoReal),
-    ] {
-        menu.empurrar(linha_marcada(
-            &crate::textos::prioridade(idioma, rotulo),
-            editavel,
-            prioridade_atual == Some(classe),
-            AcaoPendente::Prioridade(pid, classe),
-        ));
-    }
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_DEFINIR_AFINIDADE),
-        editavel,
-        AcaoPendente::AbrirAfinidade(pid),
-    ));
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
-        editavel,
-        item.modo_eficiencia,
-        AcaoPendente::Eficiencia(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_DEPURAR),
-        editavel,
-        AcaoPendente::Depurar(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_CRIAR_DESPEJO),
-        editavel,
-        AcaoPendente::Despejo(pid),
-    ));
-    menu.empurrar(separador());
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
-        com_caminho,
-        AcaoPendente::AbrirLocal(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
-        true,
-        AcaoPendente::Pesquisar(pid),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
-        com_caminho,
-        AcaoPendente::Propriedades(pid),
-    ));
-    menu
 }
 
 /// Abre o menu de contexto da pagina pedida na posicao do clique direito.
@@ -261,23 +99,30 @@ pub fn abrir_menu_contexto(
     let menu = match tipo {
         "processo" => {
             let pid = id.max(0) as u32;
-            est.paginas.selecionado_pid = pid;
+            let Some(identidade) = modelos_selecao::identidade_por_pid(est, pid) else {
+                return;
+            };
+            est.paginas.selecionado = Some(identidade);
             dados.set_processo_selecionado(pid as i32);
-            montar_processo(est, pid)
+            montar_processo(est, identidade)
         }
         "detalhe" => {
             let pid = id.max(0) as u32;
-            est.paginas.selecionado_pid = pid;
-            est.paginas.det_pid = 0;
+            let Some(identidade) = modelos_selecao::identidade_por_pid(est, pid) else {
+                return;
+            };
+            est.paginas.selecionado = Some(identidade);
+            est.paginas.det_identidade = None;
             est.paginas.det_ultimo = None;
+            dados.set_processo_selecionado(pid as i32);
             modelos_listas::definir_detalhes(ui, est);
-            montar_detalhe(est, pid)
+            montar_detalhe(est, identidade)
         }
         "inicializacao" => {
-            est.paginas.inicializacao_selecionada = id;
-            dados.set_inicializacao_selecionado(id);
             let mut menu = Montador::novo();
             if let Some(item) = crate::modelos_selecao::item_inicializacao_at(est, id) {
+                est.paginas.inicializacao_selecionada = Some(item.chave.clone());
+                dados.set_inicializacao_selecionado(id);
                 let existe = !item.caminho.trim().is_empty() && Path::new(&item.caminho).exists();
                 menu.empurrar(linha(
                     if item.habilitado {
@@ -286,35 +131,39 @@ pub fn abrir_menu_contexto(
                         idioma::texto(idioma, base::ACAO_HABILITAR)
                     },
                     true,
-                    AcaoPendente::IniAlternar(id),
+                    AcaoPendente::IniAlternar(item.chave.clone()),
                 ));
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_PROPRIEDADES),
                     existe,
-                    AcaoPendente::IniPropriedades(id),
+                    AcaoPendente::IniPropriedades(item.chave.clone()),
                 ));
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
                     existe,
-                    AcaoPendente::IniAbrirLocal(id),
+                    AcaoPendente::IniAbrirLocal(item.chave),
                 ));
+            } else {
+                est.paginas.inicializacao_selecionada = None;
+                dados.set_inicializacao_selecionado(-1);
             }
             menu
         }
         "usuario" => {
-            est.paginas.usuario_selecionado = id;
-            dados.set_usuarios_selecionado(id);
             let mut menu = Montador::novo();
             if let Some(sessao) = crate::modelos_selecao::usuario_at(est, id) {
+                let sessao_id = sessao.sessao_id.max(0) as u32;
+                est.paginas.usuario_selecionado = Some(sessao_id);
+                dados.set_usuarios_selecionado(id);
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_DESCONECTAR),
                     !sessao.atual && sessao.estado_codigo == 0,
-                    AcaoPendente::UsuarioDesconectar(id),
+                    AcaoPendente::UsuarioDesconectar(sessao_id),
                 ));
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_LOGOFF),
                     true,
-                    AcaoPendente::UsuarioLogoff(id),
+                    AcaoPendente::UsuarioLogoff(sessao_id),
                 ));
                 menu.empurrar(separador());
                 menu.empurrar(linha(
@@ -322,14 +171,17 @@ pub fn abrir_menu_contexto(
                     true,
                     AcaoPendente::AbrirGerenciarContas,
                 ));
+            } else {
+                est.paginas.usuario_selecionado = None;
+                dados.set_usuarios_selecionado(-1);
             }
             menu
         }
         "servico" => {
-            est.paginas.servico_selecionado = id;
-            dados.set_servicos_selecionado(id);
             let mut menu = Montador::novo();
             if let Some(servico) = crate::modelos_selecao::servico_at(est, id) {
+                est.paginas.servico_selecionado = Some(servico.nome.clone());
+                dados.set_servicos_selecionado(id);
                 let exibicao = if servico.nome_exibicao.is_empty() {
                     servico.nome.clone()
                 } else {
@@ -368,6 +220,9 @@ pub fn abrir_menu_contexto(
                     true,
                     AcaoPendente::AbrirServicosMsc,
                 ));
+            } else {
+                est.paginas.servico_selecionado = None;
+                dados.set_servicos_selecionado(-1);
             }
             menu
         }
@@ -379,8 +234,8 @@ pub fn abrir_menu_contexto(
 }
 
 /// Nome do processo escolhido, para textos de confirmacao.
-pub(crate) fn nome_do_pid(est: &EstadoApp, pid: u32) -> String {
-    processo_por_pid(est, pid)
+pub(crate) fn nome_do_pid(est: &EstadoApp, identidade: IdentidadeProcesso) -> String {
+    modelos_selecao::processo_por_identidade(est, Some(identidade))
         .map(|item| nome_processo(&item))
-        .unwrap_or_else(|| pid.to_string())
+        .unwrap_or_else(|| identidade.pid.to_string())
 }

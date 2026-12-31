@@ -117,7 +117,7 @@ export global Dados {
     in-out property <string> processos-disco-total: "—";
     in-out property <string> processos-rede-total: "—";
     in-out property <string> processos-estado: "";
-    in-out property <int> processo-selecionado: 0;
+    in-out property <int> processo-selecionado: -1;
     in-out property <bool> mostrar-gpu-memoria: false;
     in-out property <bool> mostrar-gpu-motor: false;
 
@@ -151,12 +151,14 @@ export global Dados {
     in-out property <[LinhaDetalhe]> detalhes: [];
     in-out property <string> detalhe-titulo: "";
     in-out property <[LinhaInfo]> detalhe-info: [];
-    in-out property <int> detalhe-selecionado: 0;
+    in-out property <int> detalhe-selecionado: -1;
     in-out property <string> detalhes-estado: "";
 
     in-out property <[LinhaServico]> servicos: [];
     in-out property <string> servicos-estado: "";
     in-out property <int> servicos-selecionado: -1;
+    in-out property <length> rolagem-processos: 0px;
+    in-out property <length> rolagem-detalhes: 0px;
 
     in-out property <bool> acao-finalizar-hab: false;
     in-out property <bool> acao-eficiencia-hab: false;

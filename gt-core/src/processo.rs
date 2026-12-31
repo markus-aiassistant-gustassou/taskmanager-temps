@@ -4,6 +4,15 @@ use serde::{Deserialize, Serialize};
 
 use crate::idioma::Idioma;
 
+/// Identidade de uma instancia de processo, imune a reutilizacao de PID.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct IdentidadeProcesso {
+    /// Identificador do processo.
+    pub pid: u32,
+    /// Inicio do processo em ticks de 100 ns, ou zero quando desconhecido.
+    pub inicio_ticks: i64,
+}
+
 /// Uma linha de processo com todos os valores medidos em um instante.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProcessoLeitura {
@@ -64,6 +73,19 @@ pub struct ProcessoLeitura {
 }
 
 impl ProcessoLeitura {
+    /// Identidade da instancia descrita por esta leitura.
+    pub fn identidade(&self) -> IdentidadeProcesso {
+        IdentidadeProcesso {
+            pid: self.pid,
+            inicio_ticks: self.inicio_ticks,
+        }
+    }
+
+    /// Verdadeiro quando a leitura pertence a mesma instancia de processo.
+    pub fn tem_identidade(&self, identidade: &IdentidadeProcesso) -> bool {
+        self.pid == identidade.pid && self.inicio_ticks == identidade.inicio_ticks
+    }
+
     /// Percentual de CPU formatado para exibição.
     pub fn cpu_texto(&self, idioma: Idioma) -> String {
         crate::formatacao::percentual_processo(self.cpu_percentual, idioma)

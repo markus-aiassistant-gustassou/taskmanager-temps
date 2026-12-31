@@ -9,7 +9,7 @@ use crate::certificado_nome::{cadeia_confiavel, nome_rdn, nome_simples_assunto, 
 const CERT_QUERY_OBJECT_FILE: u32 = 1;
 const CERT_QUERY_CONTENT_FLAG_ALL: u32 = 0x7FFF;
 const CERT_QUERY_FORMAT_FLAG_ALL: u32 = 0x003F;
-const CERT_NAME_SIMPLE_DISPLAY_TYPE: u32 = 3;
+const CERT_NAME_SIMPLE_DISPLAY_TYPE: u32 = 4;
 const CMSG_ENCODING_FLAG: u32 = 0x0001_0001;
 
 unsafe extern "system" {
@@ -39,7 +39,7 @@ unsafe extern "system" {
         flags: u32,
         tipo_para: *const c_void,
         buffer: *mut u16,
-        tamanho: *mut u32,
+        tamanho: u32,
     ) -> u32;
     fn CertCloseStore(armazenado: *mut c_void, flags: u32) -> i32;
     fn CryptMsgClose(mensagem: *mut c_void) -> i32;
@@ -51,11 +51,36 @@ pub(crate) struct CertContext {
 }
 
 #[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct UsoChaveAvancado {
+    pub(crate) quantidade: u32,
+    pub(crate) identificadores: *const *const u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(crate) struct UsoCertificado {
+    pub(crate) tipo: u32,
+    pub(crate) uso: UsoChaveAvancado,
+}
+
+/// Layout completo de CERT_CHAIN_PARA no x64, com os usos zerados.
+#[repr(C)]
 pub(crate) struct PoliticaCadeia {
     pub(crate) tamanho: u32,
-    pub(crate) flags: u32,
-    pub(crate) extra: *const c_void,
+    pub(crate) uso_pedido: UsoCertificado,
+    pub(crate) politica_emissao_pedida: UsoCertificado,
+    pub(crate) tempo_busca_url: u32,
+    pub(crate) conferir_validade_revogacao: i32,
+    pub(crate) tempo_validade_revogacao: u32,
+    pub(crate) reservado1: u32,
+    pub(crate) sincronizar_cache: *const c_void,
+    pub(crate) parametros_assinatura_forte: *const c_void,
+    pub(crate) flags_assinatura_forte: u32,
+    pub(crate) reservado2: u32,
 }
+
+const _: () = assert!(std::mem::size_of::<PoliticaCadeia>() == 96);
 
 /// Pacote aberto de certificado assinante, liberado ao sair de escopo.
 pub(crate) struct PacoteCertificado {
@@ -165,32 +190,68 @@ pub fn diagnostico(caminho: &str) -> String {
                 // SAFETY: enumeracao do armazenado aberto pelo pacote.
                 let certificado = unsafe { CertEnumCertificatesInStore(pacote.armazenado, atual) };
                 if certificado.is_null() {
+                    // A chamada acima ja libertou o contexto anterior.
+                    atual = std::ptr::null();
                     break;
                 }
                 assuntos.push(nome_simples_assunto(certificado));
                 atual = certificado;
-                // Os contextos enumerados compartilham o armazenado; o
-                // PacoteCertificado libera o primeiro ao sair de escopo.
-                let _ = certificado;
             }
-            let mut tamanho_debug: u32 = 0;
-            // SAFETY: diagnostico do primeiro certificado com buffer nulo.
-            let retorno_debug = unsafe {
+            if !atual.is_null() {
+                // SAFETY: a parada pelo limite de 6 deixou o ultimo contexto
+                // enumerado ainda aberto.
+                unsafe {
+                    CertFreeCertificateContext(atual);
+                }
+            }
+            // SAFETY: diagnostico do primeiro certificado com buffer nulo e
+            // tamanho zero para medir o texto.
+            let necessario_debug = unsafe {
                 CertGetNameStringW(
                     pacote.certificado,
                     CERT_NAME_SIMPLE_DISPLAY_TYPE,
                     0,
                     std::ptr::null(),
                     std::ptr::null_mut(),
-                    &mut tamanho_debug,
+                    0,
                 )
             };
             // SAFETY: apenas le o ultimo erro da thread.
             let erro_debug = unsafe { GetLastError() };
+            let mut buffer_debug = vec![0u16; necessario_debug as usize];
+            let escrito_debug = if necessario_debug > 0 {
+                // SAFETY: o buffer tem o tamanho medido acima.
+                unsafe {
+                    CertGetNameStringW(
+                        pacote.certificado,
+                        CERT_NAME_SIMPLE_DISPLAY_TYPE,
+                        0,
+                        std::ptr::null(),
+                        buffer_debug.as_mut_ptr(),
+                        necessario_debug,
+                    )
+                }
+            } else {
+                0
+            };
             let rdn_cn = nome_rdn(pacote.certificado, "2.5.4.3");
             format!(
-                "codigo=0x{codigo:08X} assunto={assunto:?} cadeia={cadeia} assuntos={assuntos:?} nomeRetorno={retorno_debug} nomeTamanho={tamanho_debug} nomeErro={erro_debug} rdnCn={rdn_cn:?}"
+                "codigo=0x{codigo:08X} assunto={assunto:?} cadeia={cadeia} assuntos={assuntos:?} nomeRetorno={necessario_debug} nomeTamanho={escrito_debug} nomeErro={erro_debug} rdnCn={rdn_cn:?}"
             )
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::certificado_nome::{cadeia_confiavel, nome_simples_assunto};
+
+    // A cadeia do certificado de um binario assinado do sistema monta sem erro.
+    #[test]
+    fn cadeia_de_kernel32_e_confiavel() {
+        let pacote = abrir_certificado(r"C:\Windows\System32\kernel32.dll").expect("certificado");
+        assert!(cadeia_confiavel(pacote.certificado));
+        assert_eq!(nome_simples_assunto(pacote.certificado), "Microsoft Windows");
     }
 }

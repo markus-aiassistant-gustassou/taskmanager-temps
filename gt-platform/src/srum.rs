@@ -109,6 +109,8 @@ type FnQuery = unsafe extern "system" fn(
 ) -> u32;
 type FnFree = unsafe extern "system" fn(*mut ConjuntoRegistrosSrum);
 
+const LOAD_LIBRARY_SEARCH_SYSTEM32: u32 = 0x0000_0800;
+
 /// API do SRUM carregada dinamicamente, para tolerar Windows sem a DLL.
 struct SrumApi {
     modulo: *mut c_void,
@@ -122,9 +124,80 @@ unsafe impl Send for SrumApi {}
 unsafe impl Sync for SrumApi {}
 
 unsafe extern "system" {
-    fn LoadLibraryW(nome: *const u16) -> *mut c_void;
+    fn LoadLibraryExW(nome: *const u16, arquivo: *mut c_void, flags: u32) -> *mut c_void;
     fn GetProcAddress(modulo: *mut c_void, nome: *const u8) -> *mut c_void;
     fn FreeLibrary(modulo: *mut c_void) -> i32;
+    fn GetModuleFileNameW(modulo: *mut c_void, nome: *mut u16, tamanho: u32) -> u32;
+    fn GetSystemDirectoryW(buffer: *mut u16, tamanho: u32) -> u32;
+}
+
+/// Normaliza uma pasta para comparacao sem caixa, sem barra final e sem prefixo verbatim.
+fn normalizar_pasta(texto: &str) -> String {
+    let sem_prefixo = texto.strip_prefix(r"\\?\").unwrap_or(texto);
+    sem_prefixo
+        .trim_end_matches(['\\', '/'])
+        .replace('/', "\\")
+        .to_lowercase()
+}
+
+/// Verdadeiro quando o caminho do modulo fica diretamente dentro da pasta informada.
+fn modulo_na_pasta(caminho_modulo: &str, pasta_sistema: &str) -> bool {
+    let modulo = caminho_modulo
+        .strip_prefix(r"\\?\")
+        .unwrap_or(caminho_modulo)
+        .replace('/', "\\");
+    let Some((pai, arquivo)) = modulo.rsplit_once('\\') else {
+        return false;
+    };
+    !arquivo.is_empty() && normalizar_pasta(pai) == normalizar_pasta(pasta_sistema)
+}
+
+/// Caminho completo do modulo carregado, quando o Windows informa.
+fn caminho_do_modulo(modulo: *mut c_void) -> Option<String> {
+    let mut buffer = vec![0u16; 1024];
+    loop {
+        // SAFETY: o buffer tem espaco para o nome do modulo carregado.
+        let escrito = unsafe { GetModuleFileNameW(modulo, buffer.as_mut_ptr(), buffer.len() as u32) };
+        if escrito == 0 {
+            return None;
+        }
+        let escrito = escrito as usize;
+        if escrito < buffer.len() {
+            return Some(String::from_utf16_lossy(&buffer[..escrito]));
+        }
+        if buffer.len() >= 32768 {
+            return None;
+        }
+        buffer = vec![0u16; buffer.len() * 2];
+    }
+}
+
+/// Pasta System32 informada pelo Windows, sem barra final.
+fn pasta_sistema() -> Option<String> {
+    let mut buffer = vec![0u16; 260];
+    loop {
+        // SAFETY: o buffer tem espaco para o caminho do diretorio de sistema.
+        let escrito = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32) };
+        if escrito == 0 {
+            return None;
+        }
+        let escrito = escrito as usize;
+        if escrito < buffer.len() {
+            return Some(String::from_utf16_lossy(&buffer[..escrito]));
+        }
+        buffer = vec![0u16; escrito + 1];
+    }
+}
+
+/// Confere que o modulo carregado fica dentro da pasta System32 do Windows.
+fn modulo_na_system32(modulo: *mut c_void) -> bool {
+    let Some(caminho) = caminho_do_modulo(modulo) else {
+        return false;
+    };
+    let Some(pasta) = pasta_sistema() else {
+        return false;
+    };
+    modulo_na_pasta(&caminho, &pasta)
 }
 
 /// Carrega a srumapi.dll uma unica vez por processo.
@@ -132,9 +205,22 @@ fn carregar_api() -> Option<&'static SrumApi> {
     static API: OnceLock<Option<SrumApi>> = OnceLock::new();
     API.get_or_init(|| {
         let nome = para_wide("srumapi.dll");
-        // SAFETY: o nome termina em zero; a DLL reside no System32.
-        let modulo = unsafe { LoadLibraryW(nome.as_ptr()) };
+        // SAFETY: o nome termina em zero e a busca fica restrita ao System32.
+        let modulo = unsafe {
+            LoadLibraryExW(
+                nome.as_ptr(),
+                std::ptr::null_mut(),
+                LOAD_LIBRARY_SEARCH_SYSTEM32,
+            )
+        };
         if modulo.is_null() {
+            return None;
+        }
+        if !modulo_na_system32(modulo) {
+            // SAFETY: modulo carregado acima e descartado por nao estar no System32.
+            unsafe {
+                FreeLibrary(modulo);
+            }
             return None;
         }
         let nome_query = CString::new("SruQueryStats").ok()?;
@@ -162,7 +248,7 @@ impl Drop for SrumApi {
     /// Descarrega a DLL ao fim da vida da API estatica.
     fn drop(&mut self) {
         if !self.modulo.is_null() {
-            // SAFETY: modulo carregado por LoadLibraryW nesta estrutura.
+            // SAFETY: modulo carregado por LoadLibraryExW nesta estrutura.
             unsafe {
                 FreeLibrary(self.modulo);
             }
@@ -259,5 +345,21 @@ mod test {
         let t = SystemTimeSrum::de_unix(1_795_380_000);
         let volta = t.para_unix().expect("data valida");
         assert_eq!(volta, 1_795_380_000);
+    }
+
+    // DLL em pasta temporaria e recusada pelo caminho, sem carregar a biblioteca.
+    #[test]
+    fn dll_em_pasta_temporaria_e_recusada() {
+        let pasta = std::env::temp_dir().join(format!("gt-srum-{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&pasta);
+        let dll = pasta.join("srumapi.dll");
+        let _ = std::fs::write(&dll, b"nao e uma dll");
+        let caminho = dll.to_string_lossy();
+        let sistema = r"C:\Windows\System32";
+        assert!(!modulo_na_pasta(&caminho, sistema));
+        assert!(!modulo_na_pasta(r"C:\Temp\Windows\System32\srumapi.dll", sistema));
+        assert!(modulo_na_pasta(r"C:\Windows\System32\srumapi.dll", r"c:\windows\system32\"));
+        assert!(modulo_na_pasta(r"\\?\C:\Windows\System32\srumapi.dll", sistema));
+        let _ = std::fs::remove_dir_all(&pasta);
     }
 }

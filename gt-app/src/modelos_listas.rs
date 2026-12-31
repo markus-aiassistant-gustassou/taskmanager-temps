@@ -2,6 +2,7 @@
 use std::collections::HashMap;
 
 use gt_core::formatacao;
+use gt_core::historico_aplicativos::{ItemHistoricoAplicativo, TipoAplicativoHistorico};
 use gt_core::idioma::{self, erros, telas};
 use gt_core::tempo;
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -14,11 +15,22 @@ use crate::{Dados, LinhaHistorico, LinhaInicializacao, LinhaServico, LinhaUsuari
 pub(crate) use crate::modelos_comum::contem;
 pub use crate::modelos_processos::{definir_detalhes, definir_processos};
 
+/// Verdadeiro quando o historico aparece com o filtro e a busca atuais.
+fn historico_visivel(
+    item: &ItemHistoricoAplicativo,
+    mostrar_todos: bool,
+    busca: &str,
+) -> bool {
+    (mostrar_todos || item.tipo == TipoAplicativoHistorico::Pacote)
+        && (contem(&item.nome_exibicao, busca) || contem(&item.nome, busca))
+}
+
 /// Atualiza o historico de aplicativos filtrado pela busca.
 pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
     let busca = est.busca.clone();
+    let mostrar_todos = est.config.mostrar_historico_todos;
     let Some(leitura) = est.paginas.hist_ultima.as_ref() else {
         dados.set_historico(ModelRc::new(VecModel::from(Vec::<LinhaHistorico>::new())));
         dados.set_historico_resumo(texto(""));
@@ -33,7 +45,7 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     let mut itens: Vec<&gt_core::historico_aplicativos::ItemHistoricoAplicativo> = leitura
         .itens
         .iter()
-        .filter(|item| contem(&item.nome_exibicao, &busca) || contem(&item.nome, &busca))
+        .filter(|item| historico_visivel(item, mostrar_todos, &busca))
         .collect();
     itens.sort_by(|a, b| b.cpu_segundos.total_cmp(&a.cpu_segundos));
     let linhas: Vec<LinhaHistorico> = itens
@@ -49,8 +61,12 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
             notificacoes: texto(formatacao::uso_mb(item.bytes_notificacoes, idioma)),
         })
         .collect();
-    let data = tempo::unix_para_data_utc(leitura.desde_unix);
-    let data_texto = formatacao::data(data.dia, data.mes, data.ano, idioma);
+    let (dia, mes, ano) = gt_platform::tempo_local::data_local_de_unix(leitura.desde_unix)
+        .unwrap_or_else(|| {
+            let data = tempo::unix_para_data_utc(leitura.desde_unix);
+            (data.dia, data.mes, data.ano)
+        });
+    let data_texto = formatacao::data(dia, mes, ano, idioma);
     let contagem = linhas.len().to_string();
     let chave = if linhas.len() == 1 {
         telas::HISTORICO_RESUMO_UM
@@ -76,23 +92,8 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
 pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
-    let mut itens: Vec<&gt_core::paginas::ItemInicializacao> = est
-        .paginas
-        .ini_ultima
-        .iter()
-        .filter(|item| {
-            contem(&item.nome, &busca)
-                || contem(&item.fornecedor, &busca)
-                || contem(&item.status, &busca)
-                || contem(&item.origem, &busca)
-                || contem(&textos::habilitado(idioma, &item.status), &busca)
-                || contem(&textos::impacto_inicio(idioma, &item.impacto), &busca)
-        })
-        .collect();
-    itens.sort_by(|a, b| a.nome.to_lowercase().cmp(&b.nome.to_lowercase()));
-    let linhas: Vec<LinhaInicializacao> = itens
-        .iter()
+    let linhas: Vec<LinhaInicializacao> = crate::modelos_selecao::inicializacoes_exibidas(est)
+        .into_iter()
         .map(|item| LinhaInicializacao {
             nome: texto(item.nome.clone()),
             fornecedor: texto(item.fornecedor.clone()),
@@ -100,10 +101,21 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
             impacto: texto(textos::impacto_inicio(idioma, &item.impacto)),
         })
         .collect();
+    let total_exibido = linhas.len();
+    let indice = est
+        .paginas
+        .inicializacao_selecionada
+        .as_deref()
+        .map(|chave| crate::modelos_selecao::indice_inicializacao(est, chave))
+        .unwrap_or(-1);
+    if indice < 0 {
+        est.paginas.inicializacao_selecionada = None;
+    }
+    dados.set_inicializacao_selecionado(indice);
     dados.set_inicializacao(ModelRc::new(VecModel::from(linhas)));
     let estado = if est.paginas.ini_pendente && est.paginas.ini_ultima.is_empty() {
         idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO)
-    } else if itens.is_empty() {
+    } else if total_exibido == 0 {
         idioma::texto(idioma, telas::ESTADO_INI_VAZIO)
     } else {
         ""
@@ -115,7 +127,6 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
 pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
     let mut agregados: HashMap<i32, (i32, f64, i64, f64, f64)> = HashMap::new();
     for item in &est.paginas.proc_ultima {
         let entrada = agregados
@@ -127,15 +138,8 @@ pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
         entrada.3 += item.disco_bytes_por_segundo;
         entrada.4 += item.rede_bytes_por_segundo;
     }
-    let linhas: Vec<LinhaUsuario> = est
-        .paginas
-        .ses_ultima
-        .iter()
-        .filter(|sessao| {
-            contem(&sessao.usuario, &busca)
-                || contem(&sessao.status, &busca)
-                || contem(&textos::status_sessao(idioma, &sessao.status), &busca)
-        })
+    let linhas: Vec<LinhaUsuario> = crate::modelos_selecao::usuarios_exibidos(est)
+        .into_iter()
         .map(|sessao| {
             let (quantidade, cpu, memoria, disco, rede) = agregados
                 .get(&sessao.sessao_id)
@@ -155,6 +159,15 @@ pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
             }
         })
         .collect();
+    let indice = est
+        .paginas
+        .usuario_selecionado
+        .map(|id| crate::modelos_selecao::indice_usuario(est, id))
+        .unwrap_or(-1);
+    if indice < 0 {
+        est.paginas.usuario_selecionado = None;
+    }
+    dados.set_usuarios_selecionado(indice);
     let vazio = linhas.is_empty();
     dados.set_usuarios(ModelRc::new(VecModel::from(linhas)));
     let estado = if est.paginas.ses_ultima.is_empty() {
@@ -175,26 +188,8 @@ pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
 pub fn definir_servicos(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
-    let mut itens: Vec<&gt_core::paginas::ItemServico> = est
-        .paginas
-        .srv_ultima
-        .iter()
-        .filter(|item| {
-            contem(&item.nome, &busca)
-                || contem(&item.descricao, &busca)
-                || contem(&item.status, &busca)
-                || contem(&item.tipo_inicio, &busca)
-                || contem(&item.conta, &busca)
-                || contem(&item.grupo, &busca)
-                || contem(&textos::status_servico(idioma, &item.status), &busca)
-                || contem(&textos::tipo_inicio(idioma, &item.tipo_inicio), &busca)
-                || contem(&textos::conta(idioma, &item.conta), &busca)
-        })
-        .collect();
-    itens.sort_by(|a, b| a.nome.to_lowercase().cmp(&b.nome.to_lowercase()));
-    let linhas: Vec<LinhaServico> = itens
-        .iter()
+    let linhas: Vec<LinhaServico> = crate::modelos_selecao::servicos_exibidos(est)
+        .into_iter()
         .map(|item| LinhaServico {
             nome: texto(item.nome.clone()),
             pid: texto(if item.pid > 0 {
@@ -209,6 +204,17 @@ pub fn definir_servicos(ui: &MainWindow, est: &mut EstadoApp) {
             grupo: texto(item.grupo.clone()),
         })
         .collect();
+    let total_exibido = linhas.len();
+    let indice = est
+        .paginas
+        .servico_selecionado
+        .as_deref()
+        .map(|nome| crate::modelos_selecao::indice_servico(est, nome))
+        .unwrap_or(-1);
+    if indice < 0 {
+        est.paginas.servico_selecionado = None;
+    }
+    dados.set_servicos_selecionado(indice);
     dados.set_servicos(ModelRc::new(VecModel::from(linhas)));
     let estado = if est.paginas.srv_ultima.is_empty() {
         if est.paginas.srv_pendente {
@@ -216,10 +222,14 @@ pub fn definir_servicos(ui: &MainWindow, est: &mut EstadoApp) {
         } else {
             idioma::texto(idioma, telas::ESTADO_SERVICOS_VAZIO)
         }
-    } else if itens.is_empty() {
+    } else if total_exibido == 0 {
         idioma::texto(idioma, telas::ESTADO_SERVICOS_SEM_BUSCA)
     } else {
         ""
     };
     dados.set_servicos_estado(texto(estado));
 }
+
+#[cfg(test)]
+#[path = "modelos_listas_testes.rs"]
+mod test;

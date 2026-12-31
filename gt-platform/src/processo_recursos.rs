@@ -119,6 +119,7 @@ unsafe extern "system" {
     fn FileTimeToLocalFileTime(entrada: *const FileTime, saida: *mut FileTime) -> i32;
     fn FileTimeToSystemTime(entrada: *const FileTime, saida: *mut SystemTime) -> i32;
     fn GetLocalTime(saida: *mut SystemTime);
+    fn GetPhysicallyInstalledSystemMemory(total_kb: *mut u64) -> i32;
 }
 
 #[link(name = "psapi")]
@@ -274,6 +275,17 @@ pub fn performance_sistema() -> Option<PerformanceSistema> {
         processos: pi.process_count,
         threads: pi.thread_count,
     })
+}
+
+/// Memoria fisica instalada em KB informada pelo firmware, quando disponivel.
+pub fn memoria_instalada_kb() -> Option<i64> {
+    let mut kb: u64 = 0;
+    // SAFETY: a variavel local recebe a memoria instalada em kilobytes.
+    let ok = unsafe { GetPhysicallyInstalledSystemMemory(&mut kb) };
+    if ok == 0 || kb == 0 {
+        return None;
+    }
+    i64::try_from(kb).ok()
 }
 
 /// Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo.

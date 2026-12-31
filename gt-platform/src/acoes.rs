@@ -4,16 +4,17 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::c_void;
 use std::path::PathBuf;
 
-use gt_core::processo::ProcessoLeitura;
+use gt_core::arvore::pai_valido;
+use gt_core::processo::{IdentidadeProcesso, ProcessoLeitura};
 
 use crate::processo_nativo::{abrir_processo, PROCESS_QUERY_INFORMATION};
 use crate::processo_recursos::{componentes_agora_local, obter_classe_prioridade};
+use crate::processo_identidade::{abrir_identificado, identidade_confere};
 use crate::acoes_shell::caminho_area_trabalho;
-use crate::snapshot;
+use crate::{processo_recursos, retrato, snapshot};
 
 const PROCESS_TERMINATE: u32 = 0x0001;
 const PROCESS_SET_INFORMATION: u32 = 0x0200;
-const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
 
 unsafe extern "system" {
     fn TerminateProcess(handle: *mut c_void, codigo_saida: u32) -> i32;
@@ -106,40 +107,93 @@ pub fn obter_descendentes(todos: &[ProcessoLeitura], pid_raiz: u32) -> Vec<u32> 
     resultado
 }
 
-/// Finaliza um processo, e a arvore inteira quando pedido.
-pub fn finalizar(pid: u32, arvore_completa: bool) -> bool {
-    if arvore_completa {
-        let todos = snapshot::listar_processos()
-            .into_iter()
-            .map(|p| ProcessoLeitura {
+/// Monta uma amostra com PID, pai e inicio para conferir a arvore.
+fn processos_com_inicio() -> Vec<ProcessoLeitura> {
+    let retratos = retrato::tentar_ler();
+    snapshot::listar_processos()
+        .into_iter()
+        .map(|p| {
+            let inicio_ticks = retratos
+                .as_ref()
+                .and_then(|mapa| mapa.get(&p.pid))
+                .map(|registro| registro.inicio_ticks)
+                .or_else(|| processo_recursos::obter_tempos(p.pid).map(|(inicio, _)| inicio))
+                .unwrap_or(0);
+            ProcessoLeitura {
                 pid: p.pid,
                 parent_pid: p.pid_pai,
+                inicio_ticks,
                 ..Default::default()
-            })
-            .collect::<Vec<ProcessoLeitura>>();
-        for descendente in obter_descendentes(&todos, pid) {
-            terminar_um(descendente);
-        }
-    }
-    terminar_um(pid)
+            }
+        })
+        .collect()
 }
 
-/// Termina um processo pelo PID.
-fn terminar_um(pid: u32) -> bool {
-    let Some(handle) = abrir_processo(pid, PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION) else {
+/// Descendentes validados pela identidade e pelo instante de inicio.
+fn descendentes_identificados(
+    todos: &[ProcessoLeitura],
+    raiz: &IdentidadeProcesso,
+) -> Vec<IdentidadeProcesso> {
+    let por_pid: HashMap<u32, &ProcessoLeitura> =
+        todos.iter().map(|item| (item.pid, item)).collect();
+    let mut filhos: HashMap<u32, Vec<&ProcessoLeitura>> = HashMap::new();
+    for item in todos {
+        if let Some(pai) = por_pid.get(&item.parent_pid) {
+            if pai_valido(item, pai) {
+                filhos.entry(pai.pid).or_default().push(item);
+            }
+        }
+    }
+    let mut vistos: HashSet<u32> = HashSet::new();
+    vistos.insert(raiz.pid);
+    let mut fila: VecDeque<u32> = VecDeque::new();
+    fila.push_back(raiz.pid);
+    let mut resultado: Vec<IdentidadeProcesso> = Vec::new();
+    while let Some(pid) = fila.pop_front() {
+        if let Some(lista) = filhos.get(&pid) {
+            for filho in lista {
+                if vistos.insert(filho.pid) {
+                    resultado.push(filho.identidade());
+                    fila.push_back(filho.pid);
+                }
+            }
+        }
+    }
+    resultado
+}
+
+/// Finaliza um processo, e a arvore inteira quando pedido.
+pub fn finalizar(identidade: &IdentidadeProcesso, arvore_completa: bool) -> bool {
+    if arvore_completa {
+        let todos = processos_com_inicio();
+        if !todos.iter().any(|item| item.tem_identidade(identidade))
+            || identidade.inicio_ticks == 0
+        {
+            return false;
+        }
+        for descendente in descendentes_identificados(&todos, identidade) {
+            terminar_um(&descendente);
+        }
+    }
+    terminar_um(identidade)
+}
+
+/// Termina um processo depois de conferir a identidade no handle aberto.
+fn terminar_um(identidade: &IdentidadeProcesso) -> bool {
+    let Some(handle) = abrir_identificado(identidade, PROCESS_TERMINATE) else {
         return false;
     };
-    // SAFETY: handle aberto com acesso de encerramento neste processo.
+    // SAFETY: handle aberto e conferido, com acesso de encerramento.
     let ok = unsafe { TerminateProcess(handle.bruto(), 1) };
     ok != 0
 }
 
 /// Define a prioridade de um processo.
-pub fn definir_prioridade(pid: u32, classe: ClassePrioridade) -> bool {
-    let Some(handle) = abrir_processo(pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION) else {
+pub fn definir_prioridade(identidade: &IdentidadeProcesso, classe: ClassePrioridade) -> bool {
+    let Some(handle) = abrir_identificado(identidade, PROCESS_SET_INFORMATION) else {
         return false;
     };
-    // SAFETY: handle aberto com acesso de definicao de informacao.
+    // SAFETY: handle conferido, aberto com acesso de definicao de informacao.
     let ok = unsafe { SetPriorityClass(handle.bruto(), classe.codigo()) };
     ok != 0
 }
@@ -152,11 +206,22 @@ pub fn obter_prioridade(pid: u32) -> Option<ClassePrioridade> {
 /// Mascara de afinidade atual de um processo.
 pub fn obter_afinidade(pid: u32) -> Option<usize> {
     let handle = abrir_processo(pid, PROCESS_QUERY_INFORMATION)?;
+    mascarar_afinidade(handle.bruto())
+}
+
+/// Mascara de afinidade de um processo da identidade informada.
+pub fn obter_afinidade_identidade(identidade: &IdentidadeProcesso) -> Option<usize> {
+    let handle = abrir_identificado(identidade, 0)?;
+    mascarar_afinidade(handle.bruto())
+}
+
+/// Le a mascara de afinidade de um handle aberto.
+fn mascarar_afinidade(handle: *mut c_void) -> Option<usize> {
     let mut mascara_processo: usize = 0;
     let mut mascara_sistema: usize = 0;
-    // SAFETY: as duas variaveis recebem as mascaras do processo aberto.
+    // SAFETY: as duas variaveis recebem as mascaras do processo aberto e sao locais.
     let ok = unsafe {
-        GetProcessAffinityMask(handle.bruto(), &mut mascara_processo, &mut mascara_sistema)
+        GetProcessAffinityMask(handle, &mut mascara_processo, &mut mascara_sistema)
     };
     let _ = mascara_sistema;
     if ok == 0 {
@@ -166,12 +231,12 @@ pub fn obter_afinidade(pid: u32) -> Option<usize> {
     }
 }
 
-/// Define a mascara de afinidade de um processo.
-pub fn definir_afinidade(pid: u32, mascara: usize) -> bool {
-    let Some(handle) = abrir_processo(pid, PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION) else {
+/// Define a mascara de afinidade de um processo depois de conferir a identidade.
+pub fn definir_afinidade(identidade: &IdentidadeProcesso, mascara: usize) -> bool {
+    let Some(handle) = abrir_identificado(identidade, PROCESS_SET_INFORMATION) else {
         return false;
     };
-    // SAFETY: handle aberto com acesso de definicao de informacao.
+    // SAFETY: handle conferido, aberto com acesso de definicao de informacao.
     let ok = unsafe { SetProcessAffinityMask(handle.bruto(), mascara) };
     ok != 0
 }
@@ -183,7 +248,7 @@ pub fn alternar_modo_eficiencia(item: &ProcessoLeitura) -> bool {
     } else {
         ClassePrioridade::Baixa
     };
-    definir_prioridade(item.pid, nova)
+    definir_prioridade(&item.identidade(), nova)
 }
 
 /// Nome seguro de despejo, trocando caracteres invalidos por sublinhado.
@@ -203,7 +268,7 @@ fn nome_seguro_despejo(nome_executavel: &str) -> String {
 
 /// Cria o despejo de memoria completo na Area de Trabalho e devolve o caminho.
 pub fn criar_despejo_memoria(item: &ProcessoLeitura) -> Option<PathBuf> {
-    let handle = abrir_processo(item.pid, PROCESS_QUERY_INFORMATION | 0x0010)?;
+    let handle = abrir_identificado(&item.identidade(), PROCESS_QUERY_INFORMATION | 0x0010)?;
     let nome_seguro = nome_seguro_despejo(&item.nome_executavel);
     let (ano, mes, dia, hora, minuto, segundo) = componentes_agora_local();
     let caminho = caminho_area_trabalho().join(format!(
@@ -232,6 +297,17 @@ pub fn criar_despejo_memoria(item: &ProcessoLeitura) -> Option<PathBuf> {
         return None;
     }
     Some(caminho)
+}
+
+/// Abre o Visual Studio para depurar o processo, depois de conferir a identidade.
+pub fn depurar_processo(identidade: &IdentidadeProcesso) -> bool {
+    if !identidade_confere(identidade) {
+        return false;
+    }
+    std::process::Command::new("devenv.exe")
+        .arg(format!("/p {}", identidade.pid))
+        .spawn()
+        .is_ok()
 }
 
 #[cfg(test)]
@@ -274,5 +350,32 @@ mod test {
         ];
         assert_eq!(obter_descendentes(&todos, 1), vec![2, 4, 3]);
         assert!(obter_descendentes(&todos, 99).is_empty());
+    }
+
+    // Identidade com inicio errado nao pode finalizar outro processo do mesmo PID.
+    #[test]
+    fn inicio_errado_nao_encerra_filho() {
+        let mut filho = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .expect("filho de teste");
+        let pid = filho.id();
+        let (inicio, _) = processo_recursos::obter_tempos(pid).expect("tempo do filho");
+        let correta = IdentidadeProcesso {
+            pid,
+            inicio_ticks: inicio,
+        };
+        let errada = IdentidadeProcesso {
+            pid,
+            inicio_ticks: inicio + 1,
+        };
+        assert!(identidade_confere(&correta));
+        assert!(!identidade_confere(&errada));
+        assert!(!finalizar(&errada, false));
+        assert!(filho.try_wait().expect("estado do filho").is_none());
+        assert!(finalizar(&correta, false));
+        let _ = filho.wait();
     }
 }

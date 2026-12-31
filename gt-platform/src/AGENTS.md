@@ -7,44 +7,53 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `caminho_area_trabalho` | 53-58 | none | Pasta da Area de Trabalho do usuario atual. |
-| `executar_shell` | 61-111 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
-| `abrir_local_do_arquivo` | 114-122 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
-| `abrir_propriedades` | 125-130 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
-| `codificar_consulta` | 133-144 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
-| `pesquisar_online` | 147-155 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
-| `alternar_para` | 158-170 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
-| `depurar` | 173-181 | `pid: u32` | Abre o Visual Studio para depurar o processo, como o menu Depurar do C#. |
-| `procurar_arquivo` | 216-260 | `titulo: &str, filtro_texto: &str` | Abre o seletor de arquivos do Windows e devolve o caminho escolhido. |
-| `abrir_programa_sistema` | 263-268 | `nome: &str` | Abre um programa do sistema pelo Shell, como services.msc ou netplwiz. |
-| `pasta_de_trabalho` | 271-280 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
-| `quotar_se_precisar` | 283-292 | `texto: &str` | Junta os argumentos com aspas quando preciso, como no C#. |
-| `ErroNovaTarefa.mensagem` | 309-322 | `&self, idioma: Idioma` | Texto para a interface no idioma pedido. |
-| `ErroNovaTarefa.fmt` | 327-329 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos. |
-| `executar_nova_tarefa` | 335-369 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
-| `test.quotar_argumentos` | 378-382 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
-| `test.nova_tarefa_vazia_recusa` | 385-387 | none | Comando vazio e recusado sem tocar no Shell. |
-| `test.depurar_pid_zero_recusa` | 391-393 | none | Depurar o PID zero e recusado sem abrir programa algum. |
-| `test.programa_sistema_vazio_recusa` | 396-399 | none | Programa do sistema vazio e recusado sem tocar no Shell. |
+| `caminho_area_trabalho` | 33-38 | none | Pasta da Area de Trabalho do usuario atual. |
+| `executar_shell` | 41-72 | `verbo: Option<&str>, arquivo: &str, parametros: Option<&str>, pasta: Option<&str>` | Executa o ShellExecute com verbo, arquivo, parametros e pasta opcionais. |
+| `abrir_local_do_arquivo` | 75-83 | `caminho: &str` | Abre o Explorer mostrando o arquivo selecionado. |
+| `abrir_propriedades` | 86-88 | `caminho: &str` | Abre a janela Propriedades do arquivo. |
+| `codificar_consulta` | 91-102 | `texto: &str` | Codifica um texto para consulta em URL (percentual em UTF-8). |
+| `pesquisar_online` | 105-113 | `item: &ProcessoLeitura` | Pesquisa o processo no Bing e abre no navegador padrao. |
+| `alternar_para` | 116-126 | `janela: usize` | Restaura e traz para frente a janela principal do processo. |
+| `depurar` | 129-137 | `pid: u32` | Abre o Visual Studio para depurar o processo, como o menu Depurar do C#. |
+| `procurar_arquivo` | 154-184 | `titulo: &str, filtro_texto: &str` | Abre o seletor de arquivos do Windows e devolve o caminho escolhido. |
+| `abrir_programa_sistema` | 187-189 | `nome: &str` | Abre um programa do sistema pelo Shell, como services.msc ou netplwiz. |
+| `pasta_de_trabalho` | 192-199 | `arquivo: &str` | Pasta de trabalho derivada do arquivo pedido, ou a Area de Trabalho. |
+| `quotar_se_precisar` | 205-233 | `texto: &str` | Junta os argumentos com aspas quando preciso, seguindo as regras do Windows. |
+| `ErroNovaTarefa.mensagem` | 250-263 | `&self, idioma: Idioma` | Texto para a interface no idioma pedido. |
+| `ErroNovaTarefa.fmt` | 268-270 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos. |
+| `executar_nova_tarefa` | 276-310 | `comando: &str, como_administrador: bool` | Executa uma nova tarefa pelo Shell, alta ou nao conforme o pedido. |
+| `test.argumentos_windows` | 325-347 | `linha: &str` | Interpreta a linha com o mesmo parser de argumentos do Windows. |
+| `test.ida_e_volta` | 350-355 | `argumento: &str` | Monta uma linha com executavel falso na frente e confere o argumento devolvido. |
+| `test.quotar_argumentos` | 359-366 | none | Argumento com espaco ganha aspas e meio vazio vira aspas vazias. |
+| `test.quotar_e_interpretado_pelo_windows` | 370-378 | none | A ida e volta pelo parser do Windows cobre barra final, aspas internas e espacos. |
+| `test.nova_tarefa_vazia_recusa` | 382-384 | none | Comando vazio e recusado sem tocar no Shell. |
+| `test.depurar_pid_zero_recusa` | 387-389 | none | Depurar o PID zero e recusado sem abrir programa algum. |
+| `test.programa_sistema_vazio_recusa` | 392-395 | none | Programa do sistema vazio e recusado sem tocar no Shell. |
 
 ### `acoes.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ClassePrioridade.codigo` | 57-66 | `&self` | Codigo da classe no Windows. |
-| `ClassePrioridade.do_codigo` | 69-79 | `codigo: u32` | Classe a partir do codigo do Windows, quando reconhecida. |
-| `obter_descendentes` | 83-107 | `todos: &[ProcessoLeitura], pid_raiz: u32` | Descendentes de uma raiz na amostra, em ordem de travessia. |
-| `finalizar` | 110-125 | `pid: u32, arvore_completa: bool` | Finaliza um processo, e a arvore inteira quando pedido. |
-| `terminar_um` | 128-135 | `pid: u32` | Termina um processo pelo PID. |
-| `definir_prioridade` | 138-145 | `pid: u32, classe: ClassePrioridade` | Define a prioridade de um processo. |
-| `obter_prioridade` | 148-150 | `pid: u32` | Prioridade atual de um processo, quando legivel. |
-| `obter_afinidade` | 153-167 | `pid: u32` | Mascara de afinidade atual de um processo. |
-| `definir_afinidade` | 170-177 | `pid: u32, mascara: usize` | Define a mascara de afinidade de um processo. |
-| `alternar_modo_eficiencia` | 180-187 | `item: &ProcessoLeitura` | Alterna entre o modo de eficiencia e a prioridade normal. |
-| `nome_seguro_despejo` | 190-202 | `nome_executavel: &str` | Nome seguro de despejo, trocando caracteres invalidos por sublinhado. |
-| `criar_despejo_memoria` | 205-235 | `item: &ProcessoLeitura` | Cria o despejo de memoria completo na Area de Trabalho e devolve o caminho. |
-| `test.nome_seguro_de_despejo` | 243-248 | none | Nome de despejo troca invalidos e cai no padrao quando fica vazio. |
-| `test.descendentes_da_amostra` | 252-277 | none | Descendentes seguem a arvore da amostra e ignoram a raiz repetida. |
+| `ClassePrioridade.codigo` | 58-67 | `&self` | Codigo da classe no Windows. |
+| `ClassePrioridade.do_codigo` | 70-80 | `codigo: u32` | Classe a partir do codigo do Windows, quando reconhecida. |
+| `obter_descendentes` | 84-108 | `todos: &[ProcessoLeitura], pid_raiz: u32` | Descendentes de uma raiz na amostra, em ordem de travessia. |
+| `processos_com_inicio` | 111-130 | none | Monta uma amostra com PID, pai e inicio para conferir a arvore. |
+| `descendentes_identificados` | 133-163 | `todos: &[ProcessoLeitura], raiz: &IdentidadeProcesso` | Descendentes validados pela identidade e pelo instante de inicio. |
+| `finalizar` | 166-179 | `identidade: &IdentidadeProcesso, arvore_completa: bool` | Finaliza um processo, e a arvore inteira quando pedido. |
+| `terminar_um` | 182-189 | `identidade: &IdentidadeProcesso` | Termina um processo depois de conferir a identidade no handle aberto. |
+| `definir_prioridade` | 192-199 | `identidade: &IdentidadeProcesso, classe: ClassePrioridade` | Define a prioridade de um processo. |
+| `obter_prioridade` | 202-204 | `pid: u32` | Prioridade atual de um processo, quando legivel. |
+| `obter_afinidade` | 207-210 | `pid: u32` | Mascara de afinidade atual de um processo. |
+| `obter_afinidade_identidade` | 213-216 | `identidade: &IdentidadeProcesso` | Mascara de afinidade de um processo da identidade informada. |
+| `mascarar_afinidade` | 219-232 | `handle: *mut c_void` | Le a mascara de afinidade de um handle aberto. |
+| `definir_afinidade` | 235-242 | `identidade: &IdentidadeProcesso, mascara: usize` | Define a mascara de afinidade de um processo depois de conferir a identidade. |
+| `alternar_modo_eficiencia` | 245-252 | `item: &ProcessoLeitura` | Alterna entre o modo de eficiencia e a prioridade normal. |
+| `nome_seguro_despejo` | 255-267 | `nome_executavel: &str` | Nome seguro de despejo, trocando caracteres invalidos por sublinhado. |
+| `criar_despejo_memoria` | 270-300 | `item: &ProcessoLeitura` | Cria o despejo de memoria completo na Area de Trabalho e devolve o caminho. |
+| `depurar_processo` | 303-311 | `identidade: &IdentidadeProcesso` | Abre o Visual Studio para depurar o processo, depois de conferir a identidade. |
+| `test.nome_seguro_de_despejo` | 319-324 | none | Nome de despejo troca invalidos e cai no padrao quando fica vazio. |
+| `test.descendentes_da_amostra` | 328-353 | none | Descendentes seguem a arvore da amostra e ignoram a raiz repetida. |
+| `test.inicio_errado_nao_encerra_filho` | 357-380 | none | Identidade com inicio errado nao pode finalizar outro processo do mesmo PID. |
 
 ### `arquivo_versao.rs`
 
@@ -61,15 +70,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `cache_assinatura` | 38-41 | none | Cache de assinaturas por caminho, tamanho e data do arquivo. |
-| `escrever_u32` | 44-46 | `buffer: &mut [u8], deslocamento: usize, valor: u32` | Escreve um inteiro sem sinal de 32 bits num buffer zerado. |
-| `escrever_ponteiro` | 49-51 | `buffer: &mut [u8], deslocamento: usize, valor: usize` | Escreve um ponteiro num buffer zerado (x64). |
-| `verificar_assinatura_arquivo` | 54-70 | `caminho: &str` | Resultado cru do `WinVerifyTrust` para um arquivo (0 = assinatura valida). |
-| `nome_do_publicador` | 73-81 | `assunto: &str` | Extrai o CN do assunto do certificado, ou o assunto inteiro quando nao ha CN. |
-| `verificar_assinatura` | 84-130 | `caminho: &str` | Estado da assinatura digital do arquivo e nome do publicador, com cache. |
-| `test.publicador_do_assunto` | 138-144 | none | O CN do assunto vira o publicador; sem CN volta o assunto aparado. |
-| `test.kernel32_tem_assinatura_valida` | 148-152 | none | Arquivo do sistema tem assinatura valida e publicador na maquina de referencia. |
-| `test.inexistente_nao_disponivel` | 156-160 | none | Arquivo inexistente nao esta disponivel. |
+| `cache_assinatura` | 69-72 | none | Cache de assinaturas por caminho, tamanho e data do arquivo. |
+| `verificar_assinatura_arquivo` | 75-120 | `caminho: &str` | Resultado cru do `WinVerifyTrust` para um arquivo (0 = assinatura valida). |
+| `nome_do_publicador` | 123-134 | `assunto: &str` | Extrai o CN do assunto do certificado, ou o assunto inteiro quando nao ha CN. |
+| `verificar_assinatura` | 137-181 | `caminho: &str` | Estado da assinatura digital do arquivo e nome do publicador, com cache. |
+| `test.publicador_do_assunto` | 189-195 | none | O CN do assunto vira o publicador; sem CN volta o assunto aparado. |
+| `test.publicador_com_acentos_e_cirilico` | 199-205 | none | Assunto acentuado, cirilico ou curto demais nao pode ser cortado no meio. |
+| `test.kernel32_tem_assinatura_valida` | 209-213 | none | Arquivo do sistema tem assinatura valida e publicador na maquina de referencia. |
+| `test.inexistente_nao_disponivel` | 217-221 | none | Arquivo inexistente nao esta disponivel. |
 
 ### `atalhos.rs`
 
@@ -85,98 +93,132 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `erro_download_conexao` | 14-16 | none | Erro de download quando a conexao ou a escrita falham. |
-| `erro_download_http` | 19-21 | `codigo: u16` | Erro de download quando o GitHub responde fora de 2xx. |
-| `apagar_se_existir` | 24-26 | `caminho: &Path` | Apaga o arquivo baixado quando a atualizacao falha. |
-| `copiar_fluxo` | 29-52 | `caminho: &Path, corpo: &mut R, total: u64, progresso: Option<&dyn Fn(u32)>` | Copia o fluxo para o arquivo avisando a porcentagem quando ha total. |
-| `sha256_arquivo` | 55-72 | `caminho: &Path` | SHA-256 do arquivo em hexadecimal maiusculo. |
-| `baixar_instalador` | 80-131 | `info: &InfoAtualizacao, destino: Option<&Path>, progresso: Option<&dyn Fn(u32)>` | Baixa o instalador conferindo tamanho e SHA-256; apaga o arquivo se nao conferir. |
+| `sufixo_aleatorio` | 54-75 | none | Sufixo hexadecimal aleatorio de 16 bytes, ou None quando o gerador falha. |
+| `erro_download_conexao` | 78-80 | none | Erro de download quando a conexao ou a escrita falham. |
+| `erro_download_http` | 83-85 | `codigo: u16` | Erro de download quando o GitHub responde fora de 2xx. |
+| `apagar_se_existir` | 88-90 | `caminho: &Path` | Apaga o arquivo baixado quando a atualizacao falha. |
+| `sha256_do_digest` | 93-104 | `texto: &str` | Extrai um SHA-256 valido (prefixo `sha256:` opcional) em 64 digitos hex. |
+| `abrir_novo` | 107-124 | `caminho: &Path` | Abre um arquivo novo com leitura e escrita, sem escrita nem exclusao alheias. |
+| `criar_arquivo` | 127-146 | `destino: Option<&Path>` | Cria o arquivo do instalador com nome aleatorio na pasta temporaria. |
+| `copiar_fluxo` | 149-171 | `arquivo: &mut File, corpo: &mut R, total: u64, progresso: Option<&dyn Fn(u32)>` | Copia o fluxo para o arquivo avisando a porcentagem quando ha total. |
+| `sha256_arquivo` | 174-191 | `arquivo: &mut File` | SHA-256 do arquivo aberto, em hexadecimal maiusculo, relendo desde o inicio. |
+| `reabrir_somente_leitura` | 199-223 | `arquivo: File` | Reabre o mesmo arquivo por handle, somente para leitura, com compartilhamento de leitura. |
+| `conferir_arquivo` | 226-263 | `caminho: PathBuf, mut arquivo: File, tamanho_bytes: i64, sha256_esperado: &str` | Confere tamanho e hash do arquivo aberto e devolve o handle somente leitura. |
+| `baixar_instalador` | 271-311 | `info: &InfoAtualizacao, destino: Option<&Path>, progresso: Option<&dyn Fn(u32)>` | Baixa o instalador conferindo tamanho e SHA-256; apaga o arquivo se nao conferir. |
+| `test.valida_digest_sha256` | 319-328 | none | Digests validos aceitam prefixo e qualquer caixa; ausentes ou invalidos sao recusados. |
+| `test.sufixo_aleatorio_e_hexadecimal` | 332-336 | none | Gerador do sistema devolve sufixo hexadecimal de 32 digitos. |
 
 ### `atualizador_testes.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `servidor` | 28-40 | `resposta: Vec<u8>` | Sobe um servidor local que responde uma unica requisicao. |
-| `resposta_200` | 43-51 | `corpo: &[u8]` | Monta uma resposta HTTP 200 com corpo binario. |
-| `destino_temporario` | 54-60 | `nome: &str` | Caminho temporario unico para o arquivo de teste. |
-| `info_para` | 63-76 | `url: &str, tamanho: i64, sha256: &str` | Monta a informacao da release apontando para o servidor local. |
-| `verificar_encontra_versao_nova` | 80-88 | none | Verificar encontra versao maior no JSON devolvido pelo servidor local. |
-| `verificar_mesma_versao_nao_anuncia` | 92-98 | none | Versao atual igual a publicada nao anuncia atualizacao. |
-| `verificar_http_404` | 102-113 | none | Resposta HTTP de erro vira mensagem com o codigo. |
-| `verificar_json_invalido` | 117-126 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
-| `listar_notas_ordena_da_mais_nova` | 135-143 | none | A lista de notas vem da mais nova para a mais antiga. |
-| `listar_notas_http_404` | 147-158 | none | Erro HTTP ao carregar notas usa a mensagem propria com o codigo. |
-| `baixar_confere_hash_e_progresso` | 162-181 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
-| `baixar_hash_errado_apaga` | 185-198 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
-| `baixar_tamanho_errado_apaga` | 202-216 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
-| `baixar_http_erro` | 220-234 | none | Erro HTTP no download usa a mensagem com codigo. |
-| `baixar_sem_instalador` | 238-246 | none | Release sem instalador recusa o download antes da rede. |
-| `compara_pastas_do_instalador` | 250-253 | none | Comparacao de pastas ignora caixa e barra final. |
-| `iniciar_instalador_inexistente` | 257-260 | none | Caminho inexistente nao inicia instalador. |
-| `sha256_arquivo_de` | 263-270 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
+| `servidor` | 38-50 | `resposta: Vec<u8>` | Sobe um servidor local que responde uma unica requisicao. |
+| `resposta_200` | 53-61 | `corpo: &[u8]` | Monta uma resposta HTTP 200 com corpo binario. |
+| `destino_temporario` | 64-70 | `nome: &str` | Caminho temporario unico para o arquivo de teste. |
+| `info_para` | 73-86 | `url: &str, tamanho: i64, sha256: &str` | Monta a informacao da release apontando para o servidor local. |
+| `verificar_encontra_versao_nova` | 90-98 | none | Verificar encontra versao maior no JSON devolvido pelo servidor local. |
+| `verificar_mesma_versao_nao_anuncia` | 102-108 | none | Versao atual igual a publicada nao anuncia atualizacao. |
+| `verificar_http_404` | 112-123 | none | Resposta HTTP de erro vira mensagem com o codigo. |
+| `verificar_json_invalido` | 127-136 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
+| `listar_notas_ordena_da_mais_nova` | 145-153 | none | A lista de notas vem da mais nova para a mais antiga. |
+| `listar_notas_http_404` | 157-168 | none | Erro HTTP ao carregar notas usa a mensagem propria com o codigo. |
+| `baixar_confere_hash_e_progresso` | 172-192 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
+| `baixar_mantem_arquivo_travado` | 196-209 | none | Enquanto o instalador conferido esta aberto, outro nao pode escrever nem apagar. |
+| `baixar_sem_destino_usa_nome_aleatorio` | 213-231 | none | Sem destino informado, o arquivo baixado recebe nome aleatorio na pasta temporaria. |
+| `baixar_hash_errado_apaga` | 235-248 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
+| `baixar_tamanho_errado_apaga` | 252-266 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
+| `baixar_http_erro` | 270-284 | none | Erro HTTP no download usa a mensagem com codigo. |
+| `baixar_sem_instalador` | 288-299 | none | Release sem instalador recusa o download antes da rede. |
+| `compara_pastas_do_instalador` | 303-306 | none | Comparacao de pastas ignora caixa e barra final. |
+| `verificar_digest_invalido_vira_sem_instalador` | 310-316 | none | Release com digest invalido deixa de oferecer instalador verificavel. |
+| `iniciar_instalador_inexistente` | 320-330 | none | Caminho inexistente ou vazio nao inicia instalador. |
+| `escolhe_registro_conforme_pasta_do_executavel` | 334-348 | none | Escolhe o registro cuja pasta corresponde ao executavel e preserva o modo por usuario. |
+| `ChaveTemporaria.drop` | 357-363 | `&mut self` | Apaga a arvore temporaria de HKCU ao fim do teste. |
+| `definir_texto` | 367-375 | `chave: &ChaveRegistro, nome: &str, valor: &str` | Grava um valor REG_SZ na chave aberta, para o teste de HKCU. |
+| `detecta_instalacao_por_usuario_em_hkcu_temporaria` | 379-390 | none | Leitura de uma chave temporaria em HKCU devolve pasta e modo por usuario. |
+| `sha256_arquivo_de` | 393-400 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
 
 ### `atualizador.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ErroAtualizacao.mensagem` | 54-82 | `&self, idioma: Idioma` | Texto da falha no idioma pedido, como mostrado na interface. |
-| `ErroAtualizacao.fmt` | 87-89 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos e testes. |
-| `erro_verificar_conexao` | 95-97 | none | Erro de verificacao quando a conexao ou o JSON falham. |
-| `erro_verificar_http` | 100-102 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
-| `url_api_ultima_release` | 105-107 | none | URL da ultima release publicada. |
-| `url_api_releases` | 110-112 | none | URL da lista de releases publicadas. |
-| `erro_notas_conexao` | 115-117 | none | Erro ao carregar as notas quando a conexao falha. |
-| `erro_notas_http` | 120-122 | `codigo: u16` | Erro ao carregar as notas quando o GitHub responde fora de 2xx. |
-| `versao_atual` | 125-131 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
-| `obter_texto` | 134-150 | `url: &str` | Faz um GET na API do GitHub e devolve o corpo como texto. |
-| `verificar_em` | 153-174 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
-| `verificar` | 182-184 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
-| `listar_notas_em` | 187-197 | `url: &str` | Busca a lista de releases com notas e devolve a mais nova primeiro. |
-| `listar_notas` | 205-207 | none | Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao. |
-| `mesma_pasta` | 210-218 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
-| `pasta_instalada` | 221-238 | none | Pasta de instalacao registrada no Windows, quando existir. |
-| `esta_instalado` | 241-252 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
-| `iniciar_instalador` | 255-265 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
+| `ErroAtualizacao.mensagem` | 55-83 | `&self, idioma: Idioma` | Texto da falha no idioma pedido, como mostrado na interface. |
+| `ErroAtualizacao.fmt` | 88-90 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a mensagem em portugues para diagnosticos e testes. |
+| `InstalacaoRegistrada.modo` | 106-112 | `&self` | Modo de instalacao correspondente a origem do registro. |
+| `InstalacaoRegistrada.fmt` | 117-119 | `&self, saida: &mut fmt::Formatter<'_>` | Mostra a pasta registrada, como texto para diagnosticos. |
+| `erro_verificar_conexao` | 132-134 | none | Erro de verificacao quando a conexao ou o JSON falham. |
+| `erro_verificar_http` | 137-139 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
+| `url_api_ultima_release` | 142-144 | none | URL da ultima release publicada. |
+| `url_api_releases` | 147-149 | none | URL da lista de releases publicadas. |
+| `erro_notas_conexao` | 152-154 | none | Erro ao carregar as notas quando a conexao falha. |
+| `erro_notas_http` | 157-159 | `codigo: u16` | Erro ao carregar as notas quando o GitHub responde fora de 2xx. |
+| `versao_atual` | 162-168 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
+| `obter_texto` | 171-187 | `url: &str` | Faz um GET na API do GitHub e devolve o corpo como texto. |
+| `verificar_em` | 190-211 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
+| `verificar` | 219-221 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
+| `listar_notas_em` | 224-234 | `url: &str` | Busca a lista de releases com notas e devolve a mais nova primeiro. |
+| `listar_notas` | 242-244 | none | Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao. |
+| `mesma_pasta` | 247-255 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
+| `pasta_da_chave` | 258-272 | `raiz: RaizRegistro, subchave: &str, por_usuario: bool` | Le a pasta registrada numa chave da lista de programas instalados. |
+| `pasta_do_executavel` | 275-279 | none | Pasta que contem o executavel em execucao, como texto. |
+| `escolher_instalacao` | 282-291 | `registros: &[InstalacaoRegistrada], pasta_exe: &str` | Escolhe o registro cuja pasta corresponde a do executavel, ou o primeiro. |
+| `pasta_instalada` | 294-314 | none | Pasta de instalacao registrada no Windows, quando existir. |
+| `esta_instalado` | 317-325 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
+| `caminho_log_instalador` | 328-331 | none | Nome aleatorio do log do instalador dentro da pasta temporaria. |
+| `iniciar_instalador` | 334-367 | `instalador: &InstaladorVerificado, modo: ModoInstalacao` | Inicia o instalador em modo silencioso usando o arquivo ainda travado. |
+
+### `bandeja_janela.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `EstadoBandeja.novo` | 23-30 | `remetente: Sender<ComandoBandeja>` | Cria o estado inicial da bandeja. |
+| `EstadoBandeja.definir_rotulos` | 33-38 | `&self, abrir: &str, sair: &str, dica: &str` | Guarda os textos do menu e da dica. |
+| `EstadoBandeja.esta_visivel` | 41-43 | `&self` | Diz se o icone esta registrado na barra de tarefas. |
+| `EstadoBandeja.marcar_visivel` | 46-48 | `&self, visivel: bool` | Atualiza a visibilidade usada no procedimento da janela. |
+| `EstadoBandeja.definir_icone` | 51-53 | `&self, icone: *mut c_void` | Registra o manipulador de icone que sera reaplicado no TaskbarCreated. |
+| `mensagem_taskbar_criada` | 57-64 | none | Mensagem registrada pelo Windows quando o Explorer recria a barra de tarefas. |
+| `nome_classe` | 67-70 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
+| `mostrar_menu` | 73-107 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
+| `procedimento_janela` | 110-163 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
+| `registrar_classe` | 166-187 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
+| `carregar_icone` | 190-215 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
+| `dados_icone` | 218-248 | `janela: *mut c_void, icone: *mut c_void, estado: &EstadoBandeja` | Monta a estrutura de icone da bandeja com os textos atuais. |
 
 ### `bandeja.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `comando_do_id` | 23-29 | `id: u32` | Traduz o id do item de menu para a acao correspondente. |
-| `nome_classe` | 78-81 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
-| `mostrar_menu` | 84-118 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
-| `procedimento_janela` | 121-163 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
-| `registrar_classe` | 166-187 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
-| `carregar_icone` | 190-215 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
-| `Bandeja.nova` | 229-273 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
-| `Bandeja.definir_textos` | 276-291 | `&self, abrir: &str, sair: &str, dica: &str` | Define os textos do menu e da dica no idioma atual. |
-| `Bandeja.dados` | 294-325 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
-| `Bandeja.mostrar` | 328-336 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
-| `Bandeja.ocultar` | 338-344 | `&self` | Esconde o icone da bandeja. |
-| `Bandeja.tentar_comando` | 346-348 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
-| `Bandeja.drop` | 352-376 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
-| `test.comando_do_menu` | 383-387 | none | Os ids do menu viram as duas acoes da bandeja. |
-| `test.cria_mostra_e_destroi` | 390-399 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
+| `comando_do_id` | 21-27 | `id: u32` | Traduz o id do item de menu para a acao correspondente. |
+| `Bandeja.nova` | 81-125 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
+| `Bandeja.estado` | 128-131 | `&self` | Estado vivo da bandeja. |
+| `Bandeja.definir_textos` | 134-143 | `&self, abrir: &str, sair: &str, dica: &str` | Define os textos do menu e da dica no idioma atual. |
+| `Bandeja.dados` | 146-148 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
+| `Bandeja.mostrar` | 151-159 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
+| `Bandeja.ocultar` | 162-168 | `&self` | Esconde o icone da bandeja. |
+| `Bandeja.tentar_comando` | 171-173 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
+| `Bandeja.drop` | 178-202 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
+| `test.comando_do_menu` | 210-214 | none | Os ids do menu viram as duas acoes da bandeja. |
+| `test.cria_mostra_e_destroi` | 217-226 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
 
 ### `certificado_nome.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `selecionar_certificado_assinante` | 46-100 | `armazenado: *mut c_void` | Escolhe o certificado assinante (folha) entre os do armazenado. |
-| `nome_emissor` | 103-123 | `certificado: *const CertContext, armazenado: *mut c_void` | Nome do assunto do certificado emissor deste certificado, quando no pacote. |
-| `nome_simples_assunto` | 126-140 | `certificado: *const CertContext` | Nome simples do assunto do certificado, como a_CN_. |
-| `nome_simples_com_flags` | 143-145 | `certificado: *const CertContext, flags: u32` | Nome simples do assunto com as flags informadas. |
-| `nome_com_tipo` | 148-187 | `certificado: *const CertContext, tipo: u32, flags: u32` | Nome do certificado num tipo informado (assunto ou emissor), com flags. |
-| `nome_rdn` | 190-230 | `certificado: *const CertContext, oid: &str` | Valor de um atributo RDN do assunto pelo OID em texto, como reserva. |
-| `cadeia_confiavel` | 233-269 | `certificado: *const CertContext` | Verdadeiro quando a cadeia do certificado monta sem erro de confianca. |
+| `selecionar_certificado_assinante` | 47-94 | `armazenado: *mut c_void` | Escolhe o certificado assinante (folha) entre os do armazenado. |
+| `nome_emissor` | 97-117 | `certificado: *const CertContext, armazenado: *mut c_void` | Nome do assunto do certificado emissor deste certificado, quando no pacote. |
+| `nome_simples_assunto` | 120-132 | `certificado: *const CertContext` | Nome simples do assunto do certificado, como a_CN_. |
+| `nome_com_tipo` | 135-172 | `certificado: *const CertContext, tipo: u32, tipo_para: *const c_void` | Nome do certificado num tipo informado, com o parametro do tipo quando houver. |
+| `nome_rdn` | 175-184 | `certificado: *const CertContext, oid: &str` | Valor de um atributo RDN do assunto pelo OID em texto, como reserva. |
+| `cadeia_confiavel` | 187-238 | `certificado: *const CertContext` | Verdadeiro quando a cadeia do certificado monta sem erro de confianca. |
 
 ### `certificado.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `PacoteCertificado.drop` | 69-88 | `&mut self` | Libera certificado, mensagem e armazenado abertos. |
-| `abrir_certificado` | 92-152 | `caminho: &str` | Abre o primeiro certificado do arquivo assinado, quando existir. |
-| `diagnostico` | 155-196 | `caminho: &str` | Diagnostico curto de assinatura para sondas: codigo, assunto e cadeia. |
+| `PacoteCertificado.drop` | 94-113 | `&mut self` | Libera certificado, mensagem e armazenado abertos. |
+| `abrir_certificado` | 117-177 | `caminho: &str` | Abre o primeiro certificado do arquivo assinado, quando existir. |
+| `diagnostico` | 180-243 | `caminho: &str` | Diagnostico curto de assinatura para sondas: codigo, assunto e cadeia. |
+| `test.cadeia_de_kernel32_e_confiavel` | 252-256 | none | A cadeia do certificado de um binario assinado do sistema monta sem erro. |
 
 ### `contadores_pdh.rs`
 
@@ -208,16 +250,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `DesempenhoSampler.new` | 29-41 | none | Amostrador novo, sem contadores registrados. |
-| `DesempenhoSampler.amostrar` | 44-78 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
-| `DesempenhoSampler.ler_cpu_total` | 81-89 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
-| `DesempenhoSampler.ler_memoria` | 92-114 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
-| `DesempenhoSampler.ler_velocidade_cpu` | 117-125 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
-| `DesempenhoSampler.ler_gpu` | 128-213 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
-| `DesempenhoSampler.ler_redes` | 216-235 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
-| `DesempenhoSampler.default` | 240-242 | none | Amostrador novo, como `new`. |
-| `caminho_nvidia_smi` | 246-262 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
-| `executar_nvidia_smi` | 265-268 | `argumentos: &str` | Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida. |
+| `DesempenhoSampler.new` | 26-35 | none | Amostrador novo, sem contadores registrados. |
+| `DesempenhoSampler.amostrar` | 38-72 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
+| `DesempenhoSampler.ler_cpu_total` | 75-83 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
+| `DesempenhoSampler.ler_memoria` | 86-97 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
+| `DesempenhoSampler.ler_velocidade_cpu` | 100-108 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
+| `DesempenhoSampler.ler_gpu` | 111-195 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
+| `DesempenhoSampler.ler_redes` | 198-217 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
+| `DesempenhoSampler.default` | 222-224 | none | Amostrador novo, como `new`. |
+| `aplicar_performance_sistema` | 228-243 | `leitura: &mut DesempenhoLeitura, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
+| `test.performance` | 252-262 | none | Contadores de performance sinteticos com paginavel maior que o nao paginavel. |
+| `test.performance_ausente_nao_inventa_memoria` | 266-274 | none | Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM. |
+| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 278-289 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
 
 ### `diagnostico.rs`
 
@@ -365,26 +409,34 @@
 | `contar_nucleos_fisicos` | 95-127 | none | Conta os nucleos fisicos pelos registros de processador do Windows. |
 | `adaptador_video` | 130-147 | none | Nome e versao do driver da placa de video pela classe de adaptadores. |
 | `versao_windows` | 150-170 | none | Versao do Windows como o C# mostrava: nome, edicao e build. |
-| `ler` | 173-228 | none | Le todas as informacoes estaticas do sistema. |
-| `test.info_real_preenchida` | 236-247 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
+| `aplicar_performance` | 173-184 | `info: &mut InfoSistema, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
+| `ler` | 187-240 | none | Le todas as informacoes estaticas do sistema. |
+| `test.info_real_preenchida` | 250-261 | none | Leitura real preenche CPU, GPU, placa e Windows na maquina de referencia. |
+| `test.performance_ausente_nao_inventa_memoria` | 265-273 | none | Sem contadores de performance a memoria fica zerada e sem inventar reserva. |
+| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 277-293 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
 
 ### `inicializacao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `expandir_ambiente` | 24-39 | `texto: &str` | Expande variaveis de ambiente como `%SystemRoot%` num caminho. |
-| `extrair_caminho` | 42-54 | `comando: &str` | Extrai o executavel de uma linha de comando, expandindo variaveis. |
-| `ler_aprovados` | 57-79 | none | Valores aprovados lidos das chaves StartupApproved (true = habilitado). |
-| `habilitado` | 82-91 | `nome: &str, aprovados: &HashMap<String, bool>` | Verdadeiro quando o item esta habilitado segundo o mapa de aprovados. |
-| `ler_run` | 94-125 | `raiz: RaizRegistro, subchave: &str, origem: &str, aprovados: &HashMap<String, bool>, itens: &mut Vec<ItemInicializacao>` | Le uma chave Run e acrescenta os itens encontrados. |
-| `ler_pasta_inicio` | 128-169 | `pasta: &Path, origem: &str, aprovados: &HashMap<String, bool>, itens: &mut Vec<ItemInicializacao>` | Le os atalhos `.lnk` de uma pasta de inicializacao. |
-| `pasta_inicio` | 172-183 | `comum: bool` | Pasta de inicializacao do usuario ou de todos os usuarios. |
-| `ler_inicializacao` | 186-200 | none | Le todos os aplicativos de inicializacao, ordenados por nome. |
-| `valor_aprovado` | 203-207 | `habilitado_atualmente: bool` | Bytes gravados em StartupApproved para inverter a decisao atual. |
-| `alternar_inicializacao` | 210-228 | `item: &ItemInicializacao` | Habilita ou desabilita um item de inicializacao pela chave StartupApproved. |
-| `test.extrai_caminho` | 236-241 | none | Caminho com aspas e sem aspas e extraido como no C#. |
-| `test.bytes_aprovados` | 245-249 | none | Bytes de aprovacao: 3 para desabilitar e 2 para habilitar. |
-| `test.le_inicializacao_real` | 253-264 | none | A leitura real devolve itens coerentes e ordenados. |
+| `nome_valor_aprovado` | 43-48 | `categoria: CategoriaAprovado, nome: &str` | Nome do valor StartupApproved de um item: atalhos levam a extensao .lnk. |
+| `chave_aprovado` | 51-61 | `raiz: RaizAprovado, categoria: CategoriaAprovado, nome: &str` | Chave normalizada (sem caixa) usada para consultar o mapa de aprovados. |
+| `origem_aprovado` | 64-78 | `item: &ItemInicializacao` | Raiz e categoria de aprovados correspondentes a origem e ao tipo do item. |
+| `expandir_ambiente` | 85-100 | `texto: &str` | Expande variaveis de ambiente como `%SystemRoot%` num caminho. |
+| `extrair_caminho` | 103-115 | `comando: &str` | Extrai o executavel de uma linha de comando, expandindo variaveis. |
+| `ler_aprovados` | 119-146 | none | Valores aprovados lidos das chaves StartupApproved (true = habilitado), indexados por raiz, categoria e nome em minusculas. |
+| `habilitado` | 149-151 | `chave: &ChaveAprovado, aprovados: &HashMap<ChaveAprovado, bool>` | Verdadeiro quando o item esta habilitado segundo a propria chave no mapa. |
+| `ler_run` | 154-190 | `raiz: RaizRegistro, categoria: CategoriaAprovado, subchave: &str, origem: &str, aprovados: &HashMap<ChaveAprovado, bool>, itens: &mut Vec<ItemInicializacao>` | Le uma chave Run e acrescenta os itens encontrados. |
+| `ler_pasta_inicio` | 193-236 | `pasta: &Path, raiz: RaizAprovado, origem: &str, aprovados: &HashMap<ChaveAprovado, bool>, itens: &mut Vec<ItemInicializacao>` | Le os atalhos `.lnk` de uma pasta de inicializacao. |
+| `pasta_inicio` | 239-250 | `comum: bool` | Pasta de inicializacao do usuario ou de todos os usuarios. |
+| `ler_inicializacao` | 253-274 | none | Le todos os aplicativos de inicializacao, ordenados por nome. |
+| `valor_aprovado` | 277-281 | `habilitado_atualmente: bool` | Bytes gravados em StartupApproved para inverter a decisao atual. |
+| `alternar_inicializacao` | 284-301 | `item: &ItemInicializacao` | Habilita ou desabilita um item de inicializacao pela chave StartupApproved. |
+| `test.extrai_caminho` | 309-314 | none | Caminho com aspas e sem aspas e extraido como no C#. |
+| `test.bytes_aprovados` | 318-322 | none | Bytes de aprovacao: 3 para desabilitar e 2 para habilitar. |
+| `test.le_inicializacao_real` | 326-337 | none | A leitura real devolve itens coerentes e ordenados. |
+| `test.aprovados_separam_raiz_categoria_e_nome` | 341-368 | none | Nomes homonimos em origens e categorias diferentes nao trocam de estado. |
+| `test.origem_do_item_escolhe_raiz_e_categoria` | 372-391 | none | Origem e tipo do item definem a raiz e a categoria consultadas. |
 
 ### `janela.rs`
 
@@ -412,15 +464,34 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `obter_linha_comando` | 25-88 | `pid: u32` | Linha de comando do processo, ou `None` quando o Windows nega o acesso. |
-| `test.linha_do_processo_atual` | 96-99 | none | A linha de comando do proprio processo de teste esta disponivel. |
-| `test.linha_de_pid_inexistente` | 103-105 | none | PID inexistente devolve None sem erro. |
+| `obter_linha_comando` | 20-76 | `pid: u32` | Linha de comando do processo, ou `None` quando o Windows nega o acesso. |
+| `decodificar_unicode_string` | 79-102 | `bytes: &[u8]` | Decodifica a UNICODE_STRING e a cadeia contida no mesmo buffer da consulta. |
+| `test.linha_do_processo_atual` | 110-113 | none | A linha de comando do proprio processo de teste esta disponivel. |
+| `test.linha_de_pid_inexistente` | 117-119 | none | PID inexistente devolve None sem erro. |
+| `test.le_unicode_string_no_buffer` | 123-135 | none | A UNICODE_STRING aponta para a cadeia dentro do proprio buffer. |
 
 ### `nvidia_smi.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `executar` | 15-50 | none | Uma chamada ao nvidia-smi com temperatura, clocks e potencia. |
+| `CacheSmi.registrar` | 63-66 | `&mut self, leitura: T, agora: Instant` | Guarda a leitura recem-obtida e o instante do sucesso. |
+| `CacheSmi.falhar` | 69-72 | `&mut self` | Descarta os valores antigos quando a chamada falha ou expira. |
+| `CacheSmi.vigente` | 75-78 | `&self, agora: Instant` | Leitura ainda valida no instante informado; expirada vira None. |
+| `ausente` | 82-85 | `texto: &str` | Texto do nvidia-smi que representa campo ausente. |
+| `campo_numerico` | 88-100 | `texto: &str` | Numero de um campo CSV; ausente vira None e texto invalido vira erro. |
+| `campo_nome` | 103-109 | `texto: &str` | Nome de GPU; ausente vira None. |
+| `campos` | 112-116 | `texto: &str, minimo: usize` | Campos da primeira linha nao vazia da saida do nvidia-smi. |
+| `interpretar_gpu` | 119-129 | `texto: &str` | Interpreta a primeira linha da consulta completa da pagina Desempenho. |
+| `interpretar_sensores` | 132-140 | `texto: &str` | Interpreta a primeira linha da consulta de temperatura, clocks e potencia. |
+| `caminho_nvidia_smi` | 143-155 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
+| `consultar` | 158-161 | `argumentos: &str` | Executa o nvidia-smi com a consulta e devolve a saida, ou None em falha. |
+| `executar_gpu` | 164-166 | none | Consulta completa da pagina Desempenho, ja interpretada. |
+| `executar_sensores` | 169-171 | none | Consulta de sensores, ja interpretada. |
+| `test.linha_valida_da_gpu_tem_campos_na_ordem` | 180-191 | none | Linha valida da consulta completa le os campos na ordem da consulta. |
+| `test.campos_na_ou_mensagem_de_erro_nao_viram_numero` | 195-210 | none | Campos [N/A] viram None e mensagem de erro nao vira leitura. |
+| `test.sensores_leem_temperatura_clocks_e_potencia` | 214-226 | none | Consulta de sensores le temperatura, clocks e potencia e aceita N/A. |
+| `test.cache_descarta_valores_antigos_em_falha_ou_campo_ausente` | 230-254 | none | Cache descarta temperatura, memoria, clocks e potencia antigos em falha ou N/A. |
+| `test.cache_de_sensores_tambem_zera_clocks_na_falha` | 258-276 | none | Cache dos sensores tambem zera clocks e potencia quando o campo vem N/A. |
 
 ### `pawnio_instalador.rs`
 
@@ -463,11 +534,23 @@
 | `SensorPlacaHawk.ler_registrador_cru` | 140-144 | `&self, registrador: u8` | Le um registrador cru do endereco base, para diagnostico. |
 | `SensorPlacaHawk.ler` | 147-212 | `&self` | Le o instante atual de temperaturas e ventoinhas. |
 
+### `processo_amostragem_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `procedimento_vazio` | 47-55 | `j: *mut c_void, m: u32, w: usize, l: isize` | Procedimento minimo que repassa mensagens ao Windows. |
+| `para_wide` | 58-60 | `texto: &str` | Texto UTF-16 terminado em zero para as chamadas do Windows. |
+| `JanelaTeste.drop` | 70-76 | `&mut self` | Destroi a janela e desregistra a classe do teste. |
+| `criar_janela` | 80-126 | `titulo: &str` | Cria uma janela visivel com titulo para o teste de amostragem. |
+| `mapa_preenche_titulo_e_janela` | 130-150 | none | O mapa de janelas preenche titulo e handle mesmo no caminho com retrato. |
+| `amostra_preenche_titulo_da_janela` | 154-173 | none | Com area de trabalho interativa, a amostra completa traz a janela e o titulo. |
+
 ### `processo_amostragem.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProcessoSampler.amostrar` | 20-298 | `&mut self, nome_completo: bool` | Leitura completa dos processos e dos totais do sistema. |
+| `aplicar_janelas` | 19-33 | `janelas: &HashMap<u32, usize>, pid: u32, janela: &mut usize, titulo_janela: &mut String, status: &mut String` | Preenche janela, titulo e estado de travada a partir do mapa de janelas. |
+| `ProcessoSampler.amostrar` | 37-316 | `&mut self, nome_completo: bool` | Leitura completa dos processos e dos totais do sistema. |
 
 ### `processo_conta.rs`
 
@@ -482,20 +565,30 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ler` | 47-137 | `pid: u32, inicio_ticks: i64, amostra: &[ProcessoLeitura]` | Le linha de comando, pai, filhos, servicos e assinatura de um processo. |
-| `test.detalhes_do_processo_atual` | 145-150 | none | Detalhes do processo atual trazem caminho e assinatura do sistema. |
-| `test.detalhes_de_pid_inexistente` | 154-156 | none | PID inexistente devolve None. |
+| `ler` | 48-151 | `pid: u32, inicio_ticks: i64, amostra: &[ProcessoLeitura]` | Le linha de comando, pai, filhos, servicos e assinatura de um processo. |
+| `test.detalhes_do_processo_atual` | 159-164 | none | Detalhes do processo atual trazem caminho e assinatura do sistema. |
+| `test.detalhes_de_pid_inexistente` | 168-170 | none | PID inexistente devolve None. |
+| `test.identidade_errada_recusa_detalhes` | 174-178 | none | Inicio diferente do processo atual recusa os detalhes antes de ler dados. |
 
 ### `processo_externo.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `comando_oculto` | 13-17 | `programa: impl AsRef<OsStr>` | Monta um comando que nao abre janela de console no Windows. |
-| `executar` | 20-65 | `caminho: &str, argumentos: &str, tempo_limite_ms: u32` | Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo. |
-| `dividir_comando` | 68-93 | `comando: &str` | Divide uma linha de comando respeitando aspas, como o `DividirComando` do C#. |
-| `test.executa_e_le_saida` | 104-107 | none | Processo externo rapido devolve a saida aparada. |
-| `test.respeita_limite_de_tempo` | 111-116 | none | Processo externo lento e encerrado no limite, sem esperar o fim. |
-| `test.divide_respeitando_aspas` | 120-127 | none | A divisao de comando respeita aspas e espacos. |
+| `comando_oculto` | 14-18 | `programa: impl AsRef<OsStr>` | Monta um comando que nao abre janela de console no Windows. |
+| `executar` | 21-89 | `caminho: &str, argumentos: &str, tempo_limite_ms: u32` | Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo. |
+| `dividir_comando` | 92-117 | `comando: &str` | Divide uma linha de comando respeitando aspas, como o `DividirComando` do C#. |
+| `test.executa_e_le_saida` | 128-131 | none | Processo externo rapido devolve a saida aparada. |
+| `test.respeita_limite_de_tempo` | 135-140 | none | Processo externo lento e encerrado no limite, sem esperar o fim. |
+| `test.neto_com_pipes_nao_ultrapassa_prazo` | 145-150 | none | Um neto que herdou os pipes nao segura a funcao alem do prazo; o ping em segundo plano termina sozinho em cerca de 5 segundos. |
+| `test.divide_respeitando_aspas` | 154-161 | none | A divisao de comando respeita aspas e espacos. |
+
+### `processo_identidade.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tempo_criacao_handle` | 28-41 | `processo: Handle` | Inicio do processo em ticks de 100 ns, lido do handle informado. |
+| `abrir_identificado` | 44-60 | `identidade: &IdentidadeProcesso, acesso: u32` | Abre o processo e confere se o inicio e o mesmo da identidade esperada. |
+| `identidade_confere` | 63-65 | `identidade: &IdentidadeProcesso` | Verdadeiro quando o PID ainda pertence a identidade informada. |
 
 ### `processo_nativo.rs`
 
@@ -513,11 +606,14 @@
 | `consultar_processo` | 110-121 | `handle: Handle, classe: i32, tamanho: usize` | Consulta `NtQueryInformationProcess` num buffer novo. |
 | `obter_caminho_imagem` | 124-164 | `pid: u32` | Caminho completo da imagem do processo, convertido para letra de unidade. |
 | `obter_caminho_completo` | 167-194 | `pid: u32` | Caminho DOS direto por `QueryFullProcessImageNameW`. |
-| `converter_caminho_dispositivo` | 197-228 | `caminho: &str` | Converte um caminho de dispositivo `\Device\...` para `C:\...` quando possivel. |
-| `obter_quantidade_identificadores` | 231-242 | `pid: u32` | Quantidade de identificadores abertos pelo processo. |
-| `obter_processo_pai` | 245-256 | `pid: u32` | Identificador do processo pai. |
-| `obter_io` | 259-270 | `pid: u32` | Bytes lidos e escritos acumulados pelo processo. |
-| `test.caminho_dos_nao_muda` | 278-280 | none | Caminho DOS ja convertido nao muda. |
+| `dispositivo_cobre` | 198-208 | `caminho: &str, dispositivo: &str` | Verdadeiro quando o dispositivo cobre o inicio do caminho e o prefixo termina no fim do texto ou antes de uma barra invertida. |
+| `converter_caminho_dispositivo` | 211-242 | `caminho: &str` | Converte um caminho de dispositivo `\Device\...` para `C:\...` quando possivel. |
+| `obter_quantidade_identificadores` | 245-256 | `pid: u32` | Quantidade de identificadores abertos pelo processo. |
+| `obter_processo_pai` | 259-270 | `pid: u32` | Identificador do processo pai. |
+| `obter_io` | 273-284 | `pid: u32` | Bytes lidos e escritos acumulados pelo processo. |
+| `test.caminho_dos_nao_muda` | 292-294 | none | Caminho DOS ja convertido nao muda. |
+| `test.volumes_1_e_10_nao_se_confundem` | 298-309 | none | O volume 1 nao pode casar com o inicio do volume 10 nem com outro sufixo. |
+| `test.volume_real_da_unidade_c` | 313-326 | none | O dispositivo real da unidade C: vira C:\ e um volume parecido nao casa. |
 
 ### `processo_recursos.rs`
 
@@ -525,15 +621,16 @@
 | --- | --- | --- | --- |
 | `FileTime.para_i64` | 16-18 | `self` | Valor como inteiro de 64 bits. |
 | `FileTime.de_ticks` | 21-27 | `ticks: i64` | Monta um `FILETIME` a partir dos ticks. |
-| `obter_tempos` | 131-157 | `pid: u32` | Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo. |
-| `obter_memorias` | 160-194 | `pid: u32` | Conjunto de trabalho e memoria privada do processo. |
-| `obter_sessao` | 197-206 | `pid: u32` | Sessao do Windows do processo. |
-| `obter_classe_prioridade` | 209-218 | `pid: u32` | Classe de prioridade crua do Windows, quando legivel. |
-| `totais_memoria_fisica` | 221-242 | none | Memoria fisica total e em uso, do `GlobalMemoryStatusEx`. |
-| `performance_sistema` | 245-277 | none | Contadores globais de memoria, processo e threads do sistema. |
-| `componentes_agora_local` | 280-294 | none | Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo. |
-| `formatar_filetime_local` | 297-318 | `ticks: i64` | Formata um FILETIME como data e hora locais `dd/MM/aaaa HH:mm:ss`. |
-| `test.arquivo_zero_e_agora_local` | 326-331 | none | FILETIME zero formata vazio e a hora local atual tem ano plausivel. |
+| `obter_tempos` | 132-158 | `pid: u32` | Inicio em FILETIME e ticks de CPU (kernel + usuario) do processo. |
+| `obter_memorias` | 161-195 | `pid: u32` | Conjunto de trabalho e memoria privada do processo. |
+| `obter_sessao` | 198-207 | `pid: u32` | Sessao do Windows do processo. |
+| `obter_classe_prioridade` | 210-219 | `pid: u32` | Classe de prioridade crua do Windows, quando legivel. |
+| `totais_memoria_fisica` | 222-243 | none | Memoria fisica total e em uso, do `GlobalMemoryStatusEx`. |
+| `performance_sistema` | 246-278 | none | Contadores globais de memoria, processo e threads do sistema. |
+| `memoria_instalada_kb` | 281-289 | none | Memoria fisica instalada em KB informada pelo firmware, quando disponivel. |
+| `componentes_agora_local` | 292-306 | none | Componentes da hora local atual: ano, mes, dia, hora, minuto e segundo. |
+| `formatar_filetime_local` | 309-330 | `ticks: i64` | Formata um FILETIME como data e hora locais `dd/MM/aaaa HH:mm:ss`. |
+| `test.arquivo_zero_e_agora_local` | 338-343 | none | FILETIME zero formata vazio e a hora local atual tem ano plausivel. |
 
 ### `processo_sampler_contadores.rs`
 
@@ -631,8 +728,8 @@
 | --- | --- | --- | --- |
 | `SensorSampler.ler_cpu` | 18-105 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
 | `SensorSampler.ler_placa` | 108-145 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 148-221 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 224-243 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_gpu` | 148-244 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 247-266 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
@@ -663,13 +760,26 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `AfinidadeAnterior.definir` | 45-51 | `processador_logico: u32` | Troca a afinidade para o processador logico e guarda a anterior. |
-| `AfinidadeAnterior.drop` | 56-63 | `&mut self` | Restaura a mascara de afinidade anterior. |
-| `SensorCpu.abrir` | 80-93 | none | Abre o executor e carrega o modulo IntelMSR. |
-| `SensorCpu.ler_msr` | 96-100 | `&self, processador_logico: u32, indice: i64` | Le um MSR no processador logico com afinidade temporaria. |
-| `SensorCpu.ler` | 103-161 | `&mut self` | Le o instante atual do processador. |
-| `SensorCpu.ler_potencia_pacote` | 164-186 | `&mut self` | Calcula a potencia do pacote pela energia acumulada do RAPL. |
-| `test.modulo_embutido_nao_esta_vazio` | 195-197 | none | Modulo IntelMSR embutido nao esta vazio. |
+| `NucleoFisico.processador_logico` | 56-62 | `&self` | Primeiro processador logico do nucleo, ou None quando a mascara e zero. |
+| `ler_usize` | 80-87 | `bytes: &[u8], deslocamento: usize` | Le um `usize` little-endian do buffer na posicao informada. |
+| `ler_u16` | 90-93 | `bytes: &[u8], deslocamento: usize` | Le um `u16` little-endian do buffer na posicao informada. |
+| `ler_u32` | 96-99 | `bytes: &[u8], deslocamento: usize` | Le um `u32` little-endian do buffer na posicao informada. |
+| `interpretar_topolologia` | 101-128 | `bytes: &[u8]` | Interpreta os registros de `RelationProcessorCore` e devolve um nucleo por registro. |
+| `nucleos_fisicos_sistema` | 131-157 | none | Nucleos fisicos do sistema com grupo e mascara de cada um. |
+| `AfinidadeAnterior.definir` | 164-170 | `afinidade: GroupAffinity` | Fixa a thread em um processador logico; None quando o Windows recusa. |
+| `AfinidadeAnterior.drop` | 175-180 | `&mut self` | Restaura a afinidade anterior da thread. |
+| `afinidade_do_nucleo` | 184-192 | `nucleo: NucleoFisico` | Afinidade de um unico processador logico do nucleo, se a mascara existir. |
+| `frequencia_de_perf_status` | 195-200 | `valor: u64` | Frequencia aproximada em GHz a partir do MSR_PERF_STATUS. |
+| `tensao_de_perf_status` | 204-208 | `valor: u64` | Tensao em volts a partir do MSR_PERF_STATUS: VID em EDX[15:0] (bits 47:32), em unidades de 1/8192 V, com filtro de plausibilidade. |
+| `SensorCpu.abrir` | 224-233 | none | Abre o executor e carrega o modulo IntelMSR. |
+| `SensorCpu.ler_msr` | 236-241 | `&self, nucleo: NucleoFisico, indice: i64` | Le um MSR em um processador logico de um nucleo fisico. |
+| `SensorCpu.ler` | 243-285 | `&mut self` | Le o instante atual do processador. |
+| `SensorCpu.ler_potencia_pacote` | 288-311 | `&mut self, primeiro: Option<NucleoFisico>` | Calcula a potencia do pacote pela energia acumulada do RAPL. |
+| `test.registro_relacao` | 319-328 | `relacao: u32, mascara: usize` | Monta um registro de relacao do Windows com um grupo e a mascara informada. |
+| `test.topologia_conta_nucleos_sem_duplicar_ht` | 333-368 | none | Sem Hyper-Threading todos os nucleos aparecem; com HT nao ha duplicacao. |
+| `test.tensao_de_perf_status_usa_vid_em_edx` | 371-384 | none | Tensao do MSR_PERF_STATUS usa VID em EDX[15:0] em unidades de 1/8192 V. |
+| `test.topologia_real_conta_nucleos` | 387-393 | none | A topologia real traz pelo menos um nucleo e nao mais nucleos que logicos. |
+| `test.modulo_embutido_nao_esta_vazio` | 396-398 | none | Modulo IntelMSR embutido nao esta vazio. |
 
 ### `sensores_placa.rs`
 
@@ -725,12 +835,15 @@
 | `consultar_texto` | 59-91 | `sessao_id: u32, classe: i32` | Consulta um texto de sessao (usuario ou dominio) pela API WTS. |
 | `ler_todas` | 94-136 | none | Enumeracao completa das sessoes, sem cache. |
 | `ler_sessoes` | 139-151 | none | Sessoes do Windows com cache curto de 2 segundos. |
-| `sessao_confere` | 154-172 | `sessao_id: u32, usuario_esperado: &str` | Verdadeiro quando a sessao existe e pertence ao usuario esperado. |
-| `desconectar` | 175-187 | `sessao_id: u32, usuario_esperado: &str` | Desconecta uma sessao depois de conferir o usuario esperado. |
-| `fazer_logoff` | 190-202 | `sessao_id: u32, usuario_esperado: &str` | Faz logoff de uma sessao depois de conferir o usuario esperado. |
-| `ler_sessoes_para_ui` | 205-232 | `nome_completo: bool` | Linhas da pagina Usuarios a partir das sessoes WTS, com reserva local. |
-| `test.sessoes_reais` | 240-249 | none | Sessoes reais nao incluem a sessao 0 e tem usuario. |
-| `test.acoes_recusam_sessao_inexistente` | 253-256 | none | Sessao inexistente e recusada nas duas acoes. |
+| `normalizar_conta` | 154-156 | `texto: &str` | Normaliza um nome de conta para comparacao: sem espacos nas pontas e em minusculas Unicode. |
+| `identidade_confere` | 162-173 | `dominio: &str, usuario: &str, esperado: &str` | Verdadeiro quando o texto esperado identifica a conta crua da sessao. |
+| `sessao_confere` | 176-187 | `sessao_id: u32, usuario_esperado: &str` | Verdadeiro quando a sessao existe e pertence ao usuario esperado. |
+| `desconectar` | 190-202 | `sessao_id: u32, usuario_esperado: &str` | Desconecta uma sessao depois de conferir o usuario bruto esperado (`usuario` ou `dominio\usuario`). |
+| `fazer_logoff` | 205-217 | `sessao_id: u32, usuario_esperado: &str` | Faz logoff de uma sessao depois de conferir o usuario bruto esperado (`usuario` ou `dominio\usuario`). |
+| `ler_sessoes_para_ui` | 220-251 | `nome_completo: bool` | Linhas da pagina Usuarios a partir das sessoes WTS, com reserva local. |
+| `test.sessoes_reais` | 259-268 | none | Sessoes reais nao incluem a sessao 0 e tem usuario. |
+| `test.acoes_recusam_sessao_inexistente` | 272-275 | none | Sessao inexistente e recusada nas duas acoes. |
+| `test.identidade_crua_compara_sem_depender_do_nome_exibido` | 279-291 | none | Comparacao usa a identidade crua, sem caixa, com dominio opcional e conta de sistema. |
 
 ### `smbios.rs`
 
@@ -745,12 +858,14 @@
 | `ler` | 142-144 | none | Le e interpreta a tabela SMBIOS do computador. |
 | `primeira` | 147-149 | `estruturas: &[EstruturaSmbios], tipo: u8` | Primeira estrutura de um tipo, quando existir. |
 | `todas` | 152-154 | `estruturas: &[EstruturaSmbios], tipo: u8` | Todas as estruturas de um tipo, na ordem da tabela. |
-| `memoria` | 170-206 | `estruturas: &[EstruturaSmbios]` | Extrai slots e modulos de memoria das estruturas SMBIOS. |
-| `placa_mae` | 209-217 | `estruturas: &[EstruturaSmbios]` | Nome da placa mae: fabricante e produto separados por espaco. |
-| `contagem` | 220-222 | `estruturas: &[EstruturaSmbios]` | Ventilador e temperatura do SMBIOS nao sao usados; funcao so para testes. |
-| `test.tabela_sintetica` | 229-266 | none | Monta uma tabela SMBIOS sintetica no formato RawSMBIOSData. |
-| `test.interpreta_tabela_sintetica` | 270-279 | none | Parser le placa, slots, velocidade e formato da tabela sintetica. |
-| `test.tabela_real_tem_placa_e_memoria` | 283-290 | none | A tabela real do computador de referencia traz placa e memoria. |
+| `memoria` | 170-207 | `estruturas: &[EstruturaSmbios]` | Extrai slots e modulos de memoria das estruturas SMBIOS. |
+| `placa_mae` | 210-218 | `estruturas: &[EstruturaSmbios]` | Nome da placa mae: fabricante e produto separados por espaco. |
+| `contagem` | 221-223 | `estruturas: &[EstruturaSmbios]` | Ventilador e temperatura do SMBIOS nao sao usados; funcao so para testes. |
+| `test.tabela_sintetica` | 230-267 | none | Monta uma tabela SMBIOS sintetica no formato RawSMBIOSData. |
+| `test.interpreta_tabela_sintetica` | 271-280 | none | Parser le placa, slots, velocidade e formato da tabela sintetica. |
+| `test.tabela_com_modulo` | 283-296 | `formato: u8` | Monta uma tabela crua com um unico modulo de memoria do formato informado. |
+| `test.formato_sodimm_usa_codigo_correto` | 300-307 | none | O codigo 0x0D do SMBIOS e SODIMM; 0x0B e Row of chips, nunca SODIMM. |
+| `test.tabela_real_tem_placa_e_memoria` | 311-318 | none | A tabela real do computador de referencia traz placa e memoria. |
 
 ### `snapshot.rs`
 
@@ -784,15 +899,21 @@
 | --- | --- | --- | --- |
 | `SystemTimeSrum.de_unix` | 44-56 | `segundos: i64` | SystemTime a partir de segundos Unix UTC. |
 | `SystemTimeSrum.para_unix` | 59-70 | `self` | Segundos Unix UTC correspondentes, ou None se a data for invalida. |
-| `carregar_api` | 131-159 | none | Carrega a srumapi.dll uma unica vez por processo. |
-| `SrumApi.drop` | 163-170 | `&mut self` | Descarrega a DLL ao fim da vida da API estatica. |
-| `tamanhos_corretos` | 174-179 | none | Confere os tamanhos das estruturas no x64, como o teste do C#. |
-| `mensagem_erro` | 182-184 | `codigo: u32` | Mensagem de erro do Windows para um codigo. |
-| `ConjuntoGuard.drop` | 194-199 | `&mut self` | Chama SruFreeRecordSet uma unica vez. |
-| `consultar` | 203-230 | `provedor: u32, inicio_unix: i64, fim_unix: i64, escopo: u32` | Consulta um provedor do SRUM e devolve os registros ja reduzidos. |
-| `test.tamanhos_das_estruturas` | 238-240 | none | Tamanhos das estruturas batem com o layout do x64. |
-| `test.valida_sid` | 244-254 | none | Validacao de SID igual aos casos do teste C#. |
-| `test.system_time_ida_e_volta` | 258-262 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
+| `normalizar_pasta` | 135-141 | `texto: &str` | Normaliza uma pasta para comparacao sem caixa, sem barra final e sem prefixo verbatim. |
+| `modulo_na_pasta` | 144-153 | `caminho_modulo: &str, pasta_sistema: &str` | Verdadeiro quando o caminho do modulo fica diretamente dentro da pasta informada. |
+| `caminho_do_modulo` | 156-173 | `modulo: *mut c_void` | Caminho completo do modulo carregado, quando o Windows informa. |
+| `pasta_sistema` | 176-190 | none | Pasta System32 informada pelo Windows, sem barra final. |
+| `modulo_na_system32` | 193-201 | `modulo: *mut c_void` | Confere que o modulo carregado fica dentro da pasta System32 do Windows. |
+| `carregar_api` | 204-245 | none | Carrega a srumapi.dll uma unica vez por processo. |
+| `SrumApi.drop` | 249-256 | `&mut self` | Descarrega a DLL ao fim da vida da API estatica. |
+| `tamanhos_corretos` | 260-265 | none | Confere os tamanhos das estruturas no x64, como o teste do C#. |
+| `mensagem_erro` | 268-270 | `codigo: u32` | Mensagem de erro do Windows para um codigo. |
+| `ConjuntoGuard.drop` | 280-285 | `&mut self` | Chama SruFreeRecordSet uma unica vez. |
+| `consultar` | 289-316 | `provedor: u32, inicio_unix: i64, fim_unix: i64, escopo: u32` | Consulta um provedor do SRUM e devolve os registros ja reduzidos. |
+| `test.tamanhos_das_estruturas` | 324-326 | none | Tamanhos das estruturas batem com o layout do x64. |
+| `test.valida_sid` | 330-340 | none | Validacao de SID igual aos casos do teste C#. |
+| `test.system_time_ida_e_volta` | 344-348 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
+| `test.dll_em_pasta_temporaria_e_recusada` | 352-364 | none | DLL em pasta temporaria e recusada pelo caminho, sem carregar a biblioteca. |
 
 ### `temperatura_disco.rs`
 
@@ -807,6 +928,13 @@
 | `ler_todos` | 189-203 | none | Le a temperatura de todos os discos fisicos conhecidos. |
 | `test.parse_smart` | 211-225 | none | Atributos SMART: 194 vence 190 e valores fora da faixa sao ignorados. |
 | `test.temperaturas_reais` | 229-236 | none | Na maquina de referencia os dois discos respondem a temperatura. |
+
+### `tempo_local.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `data_local_de_unix` | 33-54 | `segundos: i64` | Data local (dia, mes, ano) de um instante em segundos Unix UTC. |
+| `test.devolve_data_plausivel_para_agora` | 62-71 | none | O relogio atual vira uma data valida no fuso local. |
 <!-- agents-index:end -->
 
 <!-- folder-indexes:begin -->

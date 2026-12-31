@@ -1,14 +1,14 @@
 //! Amostrador da pagina Desempenho: CPU, memoria, discos, rede e GPU.
 
-use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use gt_core::desempenho::{AdaptadorRedeLeitura, DesempenhoLeitura};
+use gt_core::sensores::reserva_paginavel_bytes;
 
 use crate::contadores_pdh::ContadoresPdh;
 use crate::desempenho_discos::CacheDiscos;
 use crate::energia_cpu;
-use crate::processo_externo;
+use crate::nvidia_smi::{executar_gpu, CacheGpu};
 use crate::processo_recursos;
 
 /// Amostrador da pagina Desempenho.
@@ -17,10 +17,7 @@ pub struct DesempenhoSampler {
     pub(crate) cache_discos: Option<CacheDiscos>,
     pub(crate) ultima_nvidia: Option<Instant>,
     pub(crate) gpu_nome: String,
-    pub(crate) gpu_usado_mb: f64,
-    pub(crate) gpu_total_mb: f64,
-    pub(crate) gpu_temp: f64,
-    pub(crate) gpu_temp_ok: bool,
+    pub(crate) gpu_nvidia: CacheGpu,
     pub(crate) vel_max_ghz: Option<f64>,
 }
 
@@ -32,10 +29,7 @@ impl DesempenhoSampler {
             cache_discos: None,
             ultima_nvidia: None,
             gpu_nome: String::new(),
-            gpu_usado_mb: 0.0,
-            gpu_total_mb: 0.0,
-            gpu_temp: 0.0,
-            gpu_temp_ok: false,
+            gpu_nvidia: CacheGpu::default(),
             vel_max_ghz: None,
         }
     }
@@ -99,18 +93,7 @@ impl DesempenhoSampler {
         } else {
             0.0
         };
-        if let Some(pi) = processo_recursos::performance_sistema() {
-            leitura.memoria_confirmada_bytes = pi.commit_total_bytes;
-            leitura.memoria_em_cache_bytes = pi.cache_sistema_bytes;
-            leitura.memoria_reservada_nao_paginavel = pi.kernel_nao_paginavel_bytes;
-            leitura.memoria_reservada_paginavel =
-                (pi.kernel_paginavel_bytes - pi.kernel_nao_paginavel_bytes).max(0);
-            leitura.processos = pi.processos as i64;
-            leitura.threads = pi.threads as i64;
-            leitura.identificadores = pi.handles as i64;
-        } else {
-            leitura.memoria_confirmada_bytes = (total as f64 * 0.75) as i64;
-        }
+        aplicar_performance_sistema(leitura, processo_recursos::performance_sistema());
     }
 
     /// Velocidade atual da CPU em GHz, com reserva no registro.
@@ -175,40 +158,39 @@ impl DesempenhoSampler {
         let agora = Instant::now();
         let precisa = self
             .ultima_nvidia
-            .is_none_or(|quando| agora.duration_since(quando) >= Duration::from_secs(5));
+            .is_none_or(|quando| agora.saturating_duration_since(quando) >= Duration::from_secs(5));
         if precisa {
             self.ultima_nvidia = Some(agora);
-            if let Some(saida) = executar_nvidia_smi(
-                "--query-gpu=name,temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw --format=csv,noheader,nounits",
-            ) {
-                let partes: Vec<&str> = saida.split(',').map(|p| p.trim()).collect();
-                if partes.len() >= 6 {
-                    self.gpu_nome = partes[0].to_string();
-                    if let Ok(temperatura) = partes[1].parse::<f64>() {
-                        self.gpu_temp = temperatura;
-                        self.gpu_temp_ok = temperatura > 0.0;
+            match executar_gpu() {
+                Some(lida) => {
+                    if let Some(nome) = lida.nome.clone() {
+                        self.gpu_nome = nome;
                     }
-                    if let Ok(usado) = partes[3].parse::<f64>() {
-                        self.gpu_usado_mb = usado;
-                    }
-                    if let Ok(total_mb) = partes[4].parse::<f64>() {
-                        self.gpu_total_mb = total_mb;
-                    }
+                    self.gpu_nvidia.registrar(lida, agora);
                 }
+                None => self.gpu_nvidia.falhar(),
             }
         }
         if !self.gpu_nome.is_empty() {
             leitura.gpu_nome = self.gpu_nome.clone();
         }
-        if self.gpu_usado_mb > 0.0 {
-            leitura.gpu_dedicada_bytes = (self.gpu_usado_mb * 1024.0 * 1024.0) as i64;
-        }
-        if self.gpu_total_mb > 0.0 {
-            leitura.gpu_dedicada_total_bytes = (self.gpu_total_mb * 1024.0 * 1024.0) as i64;
-        }
-        if self.gpu_temp_ok {
-            leitura.gpu_temperatura = self.gpu_temp;
-            leitura.gpu_tem_temperatura = true;
+        if let Some(nvidia) = self.gpu_nvidia.vigente(agora) {
+            if let Some(usado) = nvidia.memoria_usada_mb.filter(|v| *v >= 0.0) {
+                leitura.gpu_dedicada_bytes = (usado * 1024.0 * 1024.0) as i64;
+            }
+            if let Some(total_mb) = nvidia.memoria_total_mb.filter(|v| *v > 0.0) {
+                leitura.gpu_dedicada_total_bytes = (total_mb * 1024.0 * 1024.0) as i64;
+            }
+            if let Some(temperatura) = nvidia.temperatura_c.filter(|v| *v > 0.0) {
+                leitura.gpu_temperatura = temperatura;
+                leitura.gpu_tem_temperatura = true;
+            }
+            if let Some(utilizacao) = nvidia.utilizacao_percentual.filter(|v| *v >= 0.0) {
+                if leitura.gpu_percentual <= 0.0 {
+                    leitura.gpu_percentual = utilizacao.clamp(0.0, 100.0);
+                }
+            }
+            leitura.gpu_potencia_w = nvidia.potencia_w.filter(|v| *v >= 0.0);
         }
     }
 
@@ -242,27 +224,67 @@ impl Default for DesempenhoSampler {
     }
 }
 
-/// Caminho do `nvidia-smi.exe` no sistema, quando instalado.
-fn caminho_nvidia_smi() -> Option<PathBuf> {
-    let raiz = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-    let sistema = PathBuf::from(&raiz).join("System32").join("nvidia-smi.exe");
-    if sistema.exists() {
-        return Some(sistema);
-    }
-    let programas = std::env::var_os("ProgramFiles").unwrap_or_else(|| "C:\\Program Files".into());
-    let nvsmi = PathBuf::from(programas)
-        .join("NVIDIA Corporation")
-        .join("NVSMI")
-        .join("nvidia-smi.exe");
-    if nvsmi.exists() {
-        Some(nvsmi)
-    } else {
-        None
-    }
+/// Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes.
+fn aplicar_performance_sistema(
+    leitura: &mut DesempenhoLeitura,
+    performance: Option<processo_recursos::PerformanceSistema>,
+) {
+    let Some(pi) = performance else {
+        return;
+    };
+    leitura.memoria_confirmada_bytes = Some(pi.commit_total_bytes);
+    leitura.memoria_em_cache_bytes = pi.cache_sistema_bytes;
+    leitura.memoria_reservada_paginavel = reserva_paginavel_bytes(pi.kernel_paginavel_bytes);
+    leitura.memoria_reservada_nao_paginavel = pi.kernel_nao_paginavel_bytes.max(0);
+    leitura.memoria_compactada_bytes = None;
+    leitura.processos = pi.processos as i64;
+    leitura.threads = pi.threads as i64;
+    leitura.identificadores = pi.handles as i64;
 }
 
-/// Executa o `nvidia-smi` com os argumentos pedidos e devolve a saida.
-fn executar_nvidia_smi(argumentos: &str) -> Option<String> {
-    let caminho = caminho_nvidia_smi()?;
-    processo_externo::executar(&caminho.to_string_lossy(), argumentos, 1500)
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::processo_recursos;
+    use gt_core::desempenho::DesempenhoLeitura;
+
+    // Contadores de performance sinteticos com paginavel maior que o nao paginavel.
+    fn performance() -> processo_recursos::PerformanceSistema {
+        processo_recursos::PerformanceSistema {
+            commit_total_bytes: 8_000,
+            cache_sistema_bytes: 1_000,
+            kernel_paginavel_bytes: 500,
+            kernel_nao_paginavel_bytes: 300,
+            handles: 10,
+            processos: 20,
+            threads: 30,
+        }
+    }
+
+    // Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM.
+    #[test]
+    fn performance_ausente_nao_inventa_memoria() {
+        let mut leitura = DesempenhoLeitura::default();
+        aplicar_performance_sistema(&mut leitura, None);
+        assert_eq!(leitura.memoria_confirmada_bytes, None);
+        assert_eq!(leitura.memoria_compactada_bytes, None);
+        assert_eq!(leitura.memoria_reservada_paginavel, 0);
+        assert_eq!(leitura.memoria_reservada_nao_paginavel, 0);
+        assert_eq!(leitura.processos, 0);
+    }
+
+    // KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged.
+    #[test]
+    fn performance_paginavel_nao_subtrai_nao_paginavel() {
+        let mut leitura = DesempenhoLeitura::default();
+        aplicar_performance_sistema(&mut leitura, Some(performance()));
+        assert_eq!(leitura.memoria_confirmada_bytes, Some(8_000));
+        assert_eq!(leitura.memoria_compactada_bytes, None);
+        assert_eq!(leitura.memoria_reservada_paginavel, 500);
+        assert_eq!(leitura.memoria_reservada_nao_paginavel, 300);
+        assert_eq!(leitura.memoria_em_cache_bytes, 1_000);
+        assert_eq!(leitura.processos, 20);
+        assert_eq!(leitura.threads, 30);
+        assert_eq!(leitura.identificadores, 10);
+    }
 }

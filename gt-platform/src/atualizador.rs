@@ -4,7 +4,7 @@
 
 use std::fmt;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use gt_core::atualizacao::{
     interpretar_release, interpretar_releases, normalizar_versao, tem_atualizacao,
@@ -15,9 +15,10 @@ use gt_core::idioma::erros;
 
 use crate::acoes_shell::executar_shell;
 use crate::arquivo_versao::obter_versao_arquivo;
+use crate::atualizador_download::sufixo_aleatorio;
 use crate::http::{self, ErroHttp};
-use crate::registro::ChaveRegistro;
-pub use crate::atualizador_download::baixar_instalador;
+use crate::registro::{ChaveRegistro, RaizRegistro};
+pub use crate::atualizador_download::{baixar_instalador, InstaladorVerificado};
 
 const ARGUMENTOS_INSTALACAO_SILENCIOSA: &str =
     "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS";
@@ -90,6 +91,42 @@ impl fmt::Display for ErroAtualizacao {
 }
 
 impl std::error::Error for ErroAtualizacao {}
+
+/// Instalacao registrada no Windows, com a pasta e a origem do registro.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InstalacaoRegistrada {
+    /// Pasta de instalacao informada no registro.
+    pub pasta: String,
+    /// Verdadeiro quando o registro esta em HKCU (instalacao por usuario).
+    pub por_usuario: bool,
+}
+
+impl InstalacaoRegistrada {
+    /// Modo de instalacao correspondente a origem do registro.
+    pub fn modo(&self) -> ModoInstalacao {
+        if self.por_usuario {
+            ModoInstalacao::PorUsuario
+        } else {
+            ModoInstalacao::TodosUsuarios
+        }
+    }
+}
+
+impl fmt::Display for InstalacaoRegistrada {
+    /// Mostra a pasta registrada, como texto para diagnosticos.
+    fn fmt(&self, saida: &mut fmt::Formatter<'_>) -> fmt::Result {
+        saida.write_str(&self.pasta)
+    }
+}
+
+/// Modo como o instalador deve registrar a atualizacao.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModoInstalacao {
+    /// Para todos os usuarios, no registro da maquina.
+    TodosUsuarios,
+    /// Para o usuario atual, com /CURRENTUSER.
+    PorUsuario,
+}
 
 /// Erro de verificacao quando a conexao ou o JSON falham.
 fn erro_verificar_conexao() -> ErroAtualizacao {
@@ -217,51 +254,116 @@ fn mesma_pasta(instalada: &str, base: &str) -> bool {
     limpar(instalada) == limpar(base)
 }
 
-/// Pasta de instalacao registrada no Windows, quando existir.
-pub fn pasta_instalada() -> Option<String> {
-    let subchave = format!(
-        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{APP_ID_INSTALADOR}_is1"
-    );
-    let subchave_wow = format!(
-        r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{APP_ID_INSTALADOR}_is1"
-    );
-    for caminho in [subchave, subchave_wow] {
-        if let Some(chave) = ChaveRegistro::abrir(&caminho) {
-            if let Some(pasta) = chave.texto("InstallLocation") {
-                if !pasta.is_empty() {
-                    return Some(pasta);
-                }
-            }
-        }
+/// Le a pasta registrada numa chave da lista de programas instalados.
+fn pasta_da_chave(
+    raiz: RaizRegistro,
+    subchave: &str,
+    por_usuario: bool,
+) -> Option<InstalacaoRegistrada> {
+    let chave = ChaveRegistro::abrir_em(raiz, subchave)?;
+    let pasta = chave.texto("InstallLocation")?;
+    if pasta.trim().is_empty() {
+        return None;
     }
-    None
+    Some(InstalacaoRegistrada {
+        pasta,
+        por_usuario,
+    })
+}
+
+/// Pasta que contem o executavel em execucao, como texto.
+fn pasta_do_executavel() -> Option<String> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|caminho| caminho.parent().map(|pai| pai.to_string_lossy().into_owned()))
+}
+
+/// Escolhe o registro cuja pasta corresponde a do executavel, ou o primeiro.
+fn escolher_instalacao(
+    registros: &[InstalacaoRegistrada],
+    pasta_exe: &str,
+) -> Option<InstalacaoRegistrada> {
+    registros
+        .iter()
+        .find(|registro| mesma_pasta(&registro.pasta, pasta_exe))
+        .or_else(|| registros.first())
+        .cloned()
+}
+
+/// Pasta de instalacao registrada no Windows, quando existir.
+pub fn pasta_instalada() -> Option<InstalacaoRegistrada> {
+    let sufixo = format!("{APP_ID_INSTALADOR}_is1");
+    let subchave = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{sufixo}");
+    let subchave_wow =
+        format!(r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{sufixo}");
+    let subchave_usuario = format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{sufixo}");
+    let mut registros = Vec::new();
+    if let Some(registro) = pasta_da_chave(RaizRegistro::Maquina, &subchave, false) {
+        registros.push(registro);
+    }
+    if let Some(registro) = pasta_da_chave(RaizRegistro::Maquina, &subchave_wow, false) {
+        registros.push(registro);
+    }
+    if let Some(registro) = pasta_da_chave(RaizRegistro::Usuario, &subchave_usuario, true) {
+        registros.push(registro);
+    }
+    match pasta_do_executavel() {
+        Some(pasta_exe) => escolher_instalacao(&registros, &pasta_exe),
+        None => registros.into_iter().next(),
+    }
 }
 
 /// Diz se o executavel em execucao esta na pasta registrada da instalacao.
-pub fn esta_instalado() -> (bool, Option<String>) {
-    let Some(pasta) = pasta_instalada() else {
+pub fn esta_instalado() -> (bool, Option<InstalacaoRegistrada>) {
+    let Some(registro) = pasta_instalada() else {
         return (false, None);
     };
-    let base = std::env::current_exe()
-        .ok()
-        .and_then(|caminho| caminho.parent().map(|pai| pai.to_path_buf()));
-    let instalado = base
-        .map(|pasta_exe| mesma_pasta(&pasta, &pasta_exe.to_string_lossy()))
+    let instalado = pasta_do_executavel()
+        .map(|pasta_exe| mesma_pasta(&registro.pasta, &pasta_exe))
         .unwrap_or(false);
-    (instalado, Some(pasta))
+    (instalado, Some(registro))
 }
 
-/// Inicia o instalador em modo silencioso; quem chama fecha o app em seguida.
-pub fn iniciar_instalador(caminho: &str) -> bool {
-    if caminho.trim().is_empty() || !Path::new(caminho).exists() {
+/// Nome aleatorio do log do instalador dentro da pasta temporaria.
+fn caminho_log_instalador() -> Option<PathBuf> {
+    let sufixo = sufixo_aleatorio()?;
+    Some(std::env::temp_dir().join(format!("taskmanager-temps-update-{sufixo}.log")))
+}
+
+/// Inicia o instalador em modo silencioso usando o arquivo ainda travado.
+pub fn iniciar_instalador(instalador: &InstaladorVerificado, modo: ModoInstalacao) -> bool {
+    let caminho = instalador.caminho.to_string_lossy();
+    let caminho_exe: &str = &caminho;
+    if caminho_exe.trim().is_empty()
+        || !Path::new(caminho_exe).exists()
+        || instalador.arquivo.metadata().is_err()
+    {
+        crate::diagnostico::registrar(
+            "Atualizacao.Instalar",
+            "Instalador verificado indisponivel para execucao.",
+        );
         return false;
     }
-    let log = std::env::temp_dir().join("taskmanager-temps-update.log");
-    let argumentos = format!(
-        "{ARGUMENTOS_INSTALACAO_SILENCIOSA} /LOG=\"{}\"",
-        log.display()
-    );
-    executar_shell(None, caminho, Some(&argumentos), None)
+    let Some(log) = caminho_log_instalador() else {
+        crate::diagnostico::registrar(
+            "Atualizacao.Instalar",
+            "Nao foi possivel gerar o nome aleatorio do log do instalador.",
+        );
+        return false;
+    };
+    let mut argumentos = String::from(ARGUMENTOS_INSTALACAO_SILENCIOSA);
+    if modo == ModoInstalacao::PorUsuario {
+        argumentos.push_str(" /CURRENTUSER");
+    }
+    argumentos.push_str(&format!(" /LOG=\"{}\"", log.display()));
+    let iniciado = executar_shell(None, caminho_exe, Some(&argumentos), None);
+    if !iniciado {
+        crate::diagnostico::registrar(
+            "Atualizacao.Instalar",
+            "Nao foi possivel iniciar o instalador silencioso.",
+        );
+    }
+    iniciado
 }
 
 #[cfg(test)]

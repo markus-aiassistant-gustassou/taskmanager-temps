@@ -12,6 +12,7 @@ struct Paleta {
     conteudo: u32,
     cartao: u32,
     texto_primario: u32,
+    texto_selecionado: u32,
     texto_secundario: u32,
     cabecalho_texto: u32,
     borda: u32,
@@ -45,6 +46,7 @@ const CLARO: Paleta = Paleta {
     conteudo: 0xFFFFFF,
     cartao: 0xF9F9F9,
     texto_primario: 0x1B1B1B,
+    texto_selecionado: 0x1B1B1B,
     texto_secundario: 0x5C5C5C,
     cabecalho_texto: 0x616161,
     borda: 0xE4E4E4,
@@ -78,6 +80,7 @@ const ESCURO: Paleta = Paleta {
     conteudo: 0x191919,
     cartao: 0x202020,
     texto_primario: 0xFFFFFF,
+    texto_selecionado: 0xFFFFFF,
     texto_secundario: 0xA6A6A6,
     cabecalho_texto: 0x9E9E9E,
     borda: 0x2C2C2C,
@@ -114,6 +117,7 @@ fn alto_contraste() -> Paleta {
         conteudo: sistema.janela,
         cartao: sistema.janela,
         texto_primario: sistema.texto,
+        texto_selecionado: sistema.destaque_texto,
         texto_secundario: sistema.texto_cinza,
         cabecalho_texto: sistema.texto_cinza,
         borda: sistema.moldura,
@@ -166,6 +170,7 @@ pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
     tema.set_conteudo(cor(paleta.conteudo));
     tema.set_cartao(cor(paleta.cartao));
     tema.set_texto_primario(cor(paleta.texto_primario));
+    tema.set_texto_selecionado(cor(paleta.texto_selecionado));
     tema.set_texto_secundario(cor(paleta.texto_secundario));
     tema.set_cabecalho_texto(cor(paleta.cabecalho_texto));
     tema.set_borda(cor(paleta.borda));
@@ -241,6 +246,20 @@ mod test {
                 assert!(
                     razao >= 4.5,
                     "contraste {razao:.2} abaixo de 4.5 para {cor_temperatura:#08x}"
+                );
+            }
+        }
+    }
+
+    // Texto sobre selecao e hover mantem contraste de leitura nos dois temas.
+    #[test]
+    fn texto_selecionado_tem_contraste() {
+        for paleta in [CLARO, ESCURO] {
+            for fundo in [paleta.selecionado, paleta.hover] {
+                let razao = contraste(paleta.texto_selecionado, fundo);
+                assert!(
+                    razao >= 4.5,
+                    "contraste {razao:.2} abaixo de 4.5 para {fundo:#08x}"
                 );
             }
         }

@@ -3,14 +3,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod acoes_paginas;
+mod acoes_processos;
 mod acoes_sistema;
 mod callbacks;
+mod callbacks_atualizacao;
 mod callbacks_dialogos;
 mod dialogos;
 mod estado;
 mod estado_paginas;
+mod estado_paginas_novo;
 mod idioma_app;
 mod menus;
+mod menus_processos;
 mod modelos_comum;
 mod modelos_desempenho;
 mod modelos_desempenho_cartoes;
@@ -21,6 +25,7 @@ mod modelos_selecao;
 mod modelos_temperaturas;
 mod notas;
 mod paginas;
+mod paginas_respostas;
 mod tema;
 mod textos;
 mod trabalhadores;
@@ -55,6 +60,14 @@ fn main() {
         Ok(config) => config,
         Err(erro) => {
             diagnostico::registrar("Configuracao", &erro.to_string());
+            let caminho = Configuracao::caminho_padrao();
+            let backup = caminho.with_extension("json.invalido");
+            if let Err(falha) = std::fs::copy(&caminho, &backup) {
+                diagnostico::registrar(
+                    "Configuracao",
+                    &format!("nao foi possivel guardar copia da configuracao invalida: {falha}"),
+                );
+            }
             Configuracao::default()
         }
     };
@@ -99,13 +112,22 @@ fn ocultar_para_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
     if est.oculto_bandeja {
         return;
     }
-    est.oculto_bandeja = true;
-    est.ativa = false;
-    let _ = ui.hide();
-    if let Some(bandeja) = est.bandeja.as_ref() {
-        if !bandeja.mostrar() {
-            diagnostico::registrar("Bandeja", "Nao foi possivel mostrar o icone da bandeja.");
+    let mostrou = est
+        .bandeja
+        .as_ref()
+        .is_some_and(|bandeja| bandeja.mostrar());
+    if mostrou {
+        est.oculto_bandeja = true;
+        est.ativa = false;
+        if ui.hide().is_err() {
+            est.oculto_bandeja = false;
+            est.ativa = true;
+            if let Some(bandeja) = est.bandeja.as_ref() {
+                let _ = bandeja.ocultar();
+            }
         }
+    } else {
+        diagnostico::registrar("Bandeja", "Nao foi possivel mostrar o icone da bandeja.");
     }
 }
 
@@ -185,7 +207,7 @@ fn executar(
         };
         let mut est = estado_busca.borrow_mut();
         est.busca = texto_busca.to_string();
-        paginas::ao_buscar(&ui, &mut est);
+        paginas_respostas::ao_buscar(&ui, &mut est);
     });
 
     let estado_pausa = Rc::clone(&estado);
@@ -236,6 +258,12 @@ fn executar(
         }
     });
 
+    let ui_fechar_sistema = ui.as_weak();
+    ui.window().on_close_requested(move || {
+        if let Some(ui) = ui_fechar_sistema.upgrade() { fechar(&ui); }
+        slint::CloseRequestResponse::KeepWindowShown
+    });
+
     let ultimo_tema = Rc::new(Cell::new((escuro, contraste)));
     let timer_tema = Timer::default();
     let ui_tema = ui.as_weak();
@@ -273,7 +301,7 @@ fn executar(
                     tema::escuro_pela_configuracao(&tema_config);
                 let _ = janela::aplicar_icone_na_janela(alca);
                 let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
-                let _ = janela::limitar_tamanho_minimo(alca, 720, 480);
+                let _ = janela::limitar_tamanho_minimo(alca, 940, 480);
                 janela_preparada = true;
             }
         }
@@ -365,6 +393,8 @@ fn executar(
             });
         }
     }
-    slint::run_event_loop_until_quit()?;
+    let resultado = slint::run_event_loop_until_quit();
+    estado.borrow_mut().paginas.encerrar();
+    resultado?;
     Ok(())
 }

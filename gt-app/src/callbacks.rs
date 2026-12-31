@@ -1,137 +1,19 @@
-//! Callbacks da interface e recebimento das respostas de atualizacao.
+//! Callbacks da interface.
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::atomic::Ordering;
 
-use gt_core::idioma::{self, config, erros};
-use gt_platform::atualizador;
-use gt_platform::diagnostico;
-use slint::{ComponentHandle, ModelRc, VecModel};
+use gt_core::idioma::{self, config, erros, telas};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use crate::callbacks_atualizacao::salvar_config;
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, RespostaAtualizacao, StatusAtualizacao};
+use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, StatusAtualizacao};
 use crate::idioma_app;
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::paginas::aplicar_config_dados;
 use crate::{Dados, MainWindow};
-/// Grava a configuração atual e registra a falha no diagnóstico.
-pub(crate) fn salvar_config(est: &mut EstadoApp) {
-    if let Err(erro) = est.config.salvar() {
-        diagnostico::registrar("Configuracao", &erro.to_string());
-    }
-}
-
-/// Aplica a resposta do trabalhador de atualização e o progresso do download.
-pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
-    let dados = ui.global::<Dados>();
-    while let Some(resposta) = est.paginas.atual_worker.tentar_receber() {
-        match resposta {
-            RespostaAtualizacao::Verificado(resultado) => {
-                est.paginas.atual_pendente = false;
-                match resultado {
-                    Ok((verificacao, instalado)) => {
-                        est.paginas.atual_instalado = instalado;
-                        let info = verificacao.info.clone();
-                        est.paginas.atual_info = if verificacao.tem_atualizacao {
-                            info.clone()
-                        } else {
-                            None
-                        };
-                        let status = if verificacao.tem_atualizacao {
-                            match &info {
-                                Some(info) => StatusAtualizacao::Disponivel {
-                                    versao: info.versao.clone(),
-                                    instalado,
-                                },
-                                None => StatusAtualizacao::FalhaGenerica,
-                            }
-                        } else {
-                            StatusAtualizacao::MaisRecente {
-                                versao: verificacao.versao_atual.clone(),
-                                instalado,
-                            }
-                        };
-                        est.paginas.atualizacao_status = status;
-                        idioma_app::aplicar_status(
-                            &dados,
-                            est.idioma,
-                            &est.paginas.atualizacao_status,
-                        );
-                        dados.set_atualizacao_disponivel(
-                            verificacao.tem_atualizacao && instalado && info.is_some(),
-                        );
-                    }
-                    Err(erro) => {
-                        diagnostico::registrar("Atualizacao.Verificar", &erro.to_string());
-                        est.paginas.atualizacao_status = StatusAtualizacao::Erro(erro);
-                        idioma_app::aplicar_status(
-                            &dados,
-                            est.idioma,
-                            &est.paginas.atualizacao_status,
-                        );
-                        dados.set_atualizacao_disponivel(false);
-                    }
-                }
-            }
-            RespostaAtualizacao::Baixado(resultado) => {
-                est.paginas.atual_baixando = false;
-                dados.set_atualizacao_baixando(false);
-                est.paginas.atual_progresso = None;
-                match resultado {
-                    Ok(caminho) => {
-                        est.paginas.atualizacao_status = StatusAtualizacao::Instalando;
-                        idioma_app::aplicar_status(
-                            &dados,
-                            est.idioma,
-                            &est.paginas.atualizacao_status,
-                        );
-                        if atualizador::iniciar_instalador(&caminho.to_string_lossy()) {
-                            let _ = ui.hide();
-                            let _ = slint::quit_event_loop();
-                        } else {
-                            est.paginas.atualizacao_status = StatusAtualizacao::FalhaInstalar;
-                            idioma_app::aplicar_status(
-                                &dados,
-                                est.idioma,
-                                &est.paginas.atualizacao_status,
-                            );
-                        }
-                    }
-                    Err(erro) => {
-                        diagnostico::registrar("Atualizacao.Instalar", &erro.to_string());
-                        est.paginas.atualizacao_status = StatusAtualizacao::Erro(erro);
-                        idioma_app::aplicar_status(
-                            &dados,
-                            est.idioma,
-                            &est.paginas.atualizacao_status,
-                        );
-                        dados.set_atualizacao_disponivel(
-                            est.paginas.atual_info.is_some() && est.paginas.atual_instalado,
-                        );
-                    }
-                }
-            }
-        }
-    }
-    if est.paginas.atual_baixando {
-        let versao = est.paginas.atual_info.as_ref().map(|info| info.versao.clone());
-        let porcentagem = est
-            .paginas
-            .atual_progresso
-            .as_ref()
-            .map(|progresso| progresso.load(Ordering::Relaxed));
-        if let (Some(versao), Some(porcentagem)) = (versao, porcentagem) {
-            est.paginas.atualizacao_status = StatusAtualizacao::Baixando {
-                versao,
-                porcentagem,
-            };
-            idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
-        }
-    }
-}
-
 /// Liga os callbacks do modelo global de dados.
 pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     let dados = ui.global::<Dados>();
@@ -140,7 +22,12 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     let estado_cb = Rc::clone(estado);
     dados.on_processo_clicado(move |pid| {
         let pid = pid.max(0) as u32;
-        estado_cb.borrow_mut().paginas.selecionado_pid = pid;
+        let mut est = estado_cb.borrow_mut();
+        let Some(identidade) = crate::modelos_selecao::identidade_por_pid(&est, pid) else {
+            return;
+        };
+        est.paginas.selecionado = Some(identidade);
+        drop(est);
         if let Some(ui) = ui_fraca.upgrade() {
             ui.global::<Dados>().set_processo_selecionado(pid as i32);
         }
@@ -154,8 +41,11 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         };
         let mut est = estado_cb.borrow_mut();
-        est.paginas.selecionado_pid = pid;
-        est.paginas.det_pid = 0;
+        let Some(identidade) = crate::modelos_selecao::identidade_por_pid(&est, pid) else {
+            return;
+        };
+        est.paginas.selecionado = Some(identidade);
+        est.paginas.det_identidade = None;
         est.paginas.det_ultimo = None;
         est.pagina = 6;
         if ui.get_pausado() {
@@ -177,9 +67,14 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         };
         let mut est = estado_cb.borrow_mut();
-        est.paginas.selecionado_pid = pid;
-        est.paginas.det_pid = 0;
+        let Some(identidade) = crate::modelos_selecao::identidade_por_pid(&est, pid) else {
+            return;
+        };
+        est.paginas.selecionado = Some(identidade);
+        est.paginas.det_identidade = None;
         est.paginas.det_ultimo = None;
+        ui.global::<Dados>().set_processo_selecionado(pid as i32);
+        ui.global::<Dados>().set_detalhe_selecionado(pid as i32);
         modelos_listas::definir_detalhes(&ui, &mut est);
     });
 
@@ -191,9 +86,14 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         };
         let mut est = estado_cb.borrow_mut();
-        est.paginas.selecionado_pid = pid;
-        est.paginas.det_pid = 0;
+        let Some(identidade) = crate::modelos_selecao::identidade_por_pid(&est, pid) else {
+            return;
+        };
+        est.paginas.selecionado = Some(identidade);
+        est.paginas.det_identidade = None;
         est.paginas.det_ultimo = None;
+        ui.global::<Dados>().set_processo_selecionado(pid as i32);
+        ui.global::<Dados>().set_detalhe_selecionado(pid as i32);
         modelos_listas::definir_detalhes(&ui, &mut est);
     });
 
@@ -202,17 +102,19 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     dados.on_detalhe_fechar(move || {
         {
             let mut est = estado_cb.borrow_mut();
-            est.paginas.selecionado_pid = 0;
-            est.paginas.det_pid = 0;
+            est.paginas.selecionado = None;
+            est.paginas.det_identidade = None;
             est.paginas.det_ultimo = None;
-        }
-        if let Some(ui) = ui_fraca.upgrade() {
-            let dados_ui = ui.global::<Dados>();
-            dados_ui.set_detalhe_selecionado(0);
-            dados_ui.set_processo_selecionado(0);
-            dados_ui.set_detalhe_info(ModelRc::new(VecModel::from(Vec::<
-                crate::LinhaInfo,
-            >::new())));
+            let titulo = idioma::texto(est.idioma, telas::DETALHE_TITULO_INICIAL);
+            if let Some(ui) = ui_fraca.upgrade() {
+                let dados_ui = ui.global::<Dados>();
+                dados_ui.set_detalhe_selecionado(-1);
+                dados_ui.set_processo_selecionado(-1);
+                dados_ui.set_detalhe_titulo(SharedString::from(titulo));
+                dados_ui.set_detalhe_info(ModelRc::new(VecModel::from(Vec::<
+                    crate::LinhaInfo,
+                >::new())));
+            }
         }
     });
 
@@ -230,36 +132,49 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     let ui_fraca = ui.as_weak();
     let estado_cb = Rc::clone(estado);
     dados.on_inicializacao_clicado(move |indice| {
-        estado_cb.borrow_mut().paginas.inicializacao_selecionada = indice;
+        let mut est = estado_cb.borrow_mut();
+        let selecionado = crate::modelos_selecao::item_inicializacao_at(&est, indice);
+        est.paginas.inicializacao_selecionada = selecionado.map(|item| item.chave);
+        let novo_indice = if est.paginas.inicializacao_selecionada.is_some() { indice } else { -1 };
         if let Some(ui) = ui_fraca.upgrade() {
-            ui.global::<Dados>().set_inicializacao_selecionado(indice);
+            ui.global::<Dados>().set_inicializacao_selecionado(novo_indice);
         }
     });
 
     let ui_fraca = ui.as_weak();
     let estado_cb = Rc::clone(estado);
     dados.on_inicializacao_duplo_clique(move |indice| {
-        estado_cb.borrow_mut().paginas.inicializacao_selecionada = indice;
+        let mut est = estado_cb.borrow_mut();
+        let selecionado = crate::modelos_selecao::item_inicializacao_at(&est, indice);
+        est.paginas.inicializacao_selecionada = selecionado.map(|item| item.chave);
+        let novo_indice = if est.paginas.inicializacao_selecionada.is_some() { indice } else { -1 };
         if let Some(ui) = ui_fraca.upgrade() {
-            ui.global::<Dados>().set_inicializacao_selecionado(indice);
+            ui.global::<Dados>().set_inicializacao_selecionado(novo_indice);
         }
     });
 
     let ui_fraca = ui.as_weak();
     let estado_cb = Rc::clone(estado);
     dados.on_usuario_clicado(move |indice| {
-        estado_cb.borrow_mut().paginas.usuario_selecionado = indice;
+        let mut est = estado_cb.borrow_mut();
+        let sessao = crate::modelos_selecao::usuario_at(&est, indice);
+        est.paginas.usuario_selecionado =
+            sessao.map(|sessao| sessao.sessao_id.max(0) as u32);
+        let novo_indice = if est.paginas.usuario_selecionado.is_some() { indice } else { -1 };
         if let Some(ui) = ui_fraca.upgrade() {
-            ui.global::<Dados>().set_usuarios_selecionado(indice);
+            ui.global::<Dados>().set_usuarios_selecionado(novo_indice);
         }
     });
 
     let ui_fraca = ui.as_weak();
     let estado_cb = Rc::clone(estado);
     dados.on_servico_clicado(move |indice| {
-        estado_cb.borrow_mut().paginas.servico_selecionado = indice;
+        let mut est = estado_cb.borrow_mut();
+        let servico = crate::modelos_selecao::servico_at(&est, indice);
+        est.paginas.servico_selecionado = servico.map(|servico| servico.nome);
+        let novo_indice = if est.paginas.servico_selecionado.is_some() { indice } else { -1 };
         if let Some(ui) = ui_fraca.upgrade() {
-            ui.global::<Dados>().set_servicos_selecionado(indice);
+            ui.global::<Dados>().set_servicos_selecionado(novo_indice);
         }
     });
 
@@ -327,6 +242,9 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         }
         salvar_config(&mut est);
         aplicar_config_dados(&ui.global::<Dados>(), &est.config);
+        if nome.as_str() == "MostrarHistoricoDeTodosOsProcessos" && est.pagina == 3 {
+            modelos_listas::definir_historico(&ui, &mut est);
+        }
     });
 
     let ui_fraca = ui.as_weak();

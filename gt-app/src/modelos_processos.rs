@@ -9,6 +9,46 @@ use crate::modelos_comum::{linha, texto};
 use crate::textos;
 use crate::{Dados, LinhaDetalhe, LinhaProcesso, MainWindow};
 
+const ALTURA_LINHA_PROCESSO: f32 = 28.0;
+
+/// Calcula a rolagem que mantem o item escolhido dentro da janela visivel.
+fn rolagem_para_manter_visivel(indice: usize, rolagem: f32, altura_lista: f32) -> f32 {
+    let topo = indice as f32 * ALTURA_LINHA_PROCESSO;
+    let base = topo + ALTURA_LINHA_PROCESSO;
+    let alvo = if topo < rolagem {
+        topo
+    } else if base > rolagem + altura_lista {
+        base - altura_lista
+    } else {
+        rolagem
+    };
+    alvo.max(0.0)
+}
+
+/// Mantem o item selecionado visivel na lista quando a opcao esta ligada.
+fn seguir_selecao(ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: bool) {
+    if !est.config.seguir_selecionado {
+        return;
+    }
+    let dados = ui.global::<Dados>();
+    let escala = ui.window().scale_factor().max(0.1);
+    let altura_janela = ui.window().size().height as f32 / escala;
+    let altura_lista = (altura_janela - if detalhes { 128.0 } else { 150.0 }).max(28.0);
+    let rolagem = if detalhes {
+        dados.get_rolagem_detalhes()
+    } else {
+        dados.get_rolagem_processos()
+    };
+    let alvo = rolagem_para_manter_visivel(indice, rolagem, altura_lista);
+    if (alvo - rolagem).abs() > 0.5 {
+        if detalhes {
+            dados.set_rolagem_detalhes(alvo);
+        } else {
+            dados.set_rolagem_processos(alvo);
+        }
+    }
+}
+
 /// Atualiza a lista de processos e os totais do cabecalho.
 pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -72,14 +112,24 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
         ""
     };
     dados.set_processos_estado(texto(estado));
-    if !est
-        .paginas
-        .proc_ultima
-        .iter()
-        .any(|item| item.pid == est.paginas.selecionado_pid)
-    {
-        est.paginas.selecionado_pid = 0;
-        dados.set_processo_selecionado(0);
+    let selecionado = est.paginas.selecionado.filter(|identidade| {
+        filtrados
+            .iter()
+            .any(|item| item.tem_identidade(identidade))
+    });
+    let indice_selecionado = selecionado.and_then(|identidade| {
+        filtrados
+            .iter()
+            .position(|item| item.tem_identidade(&identidade))
+    });
+    if selecionado.is_none() {
+        est.paginas.selecionado = None;
+        dados.set_processo_selecionado(-1);
+    } else if let Some(identidade) = selecionado {
+        dados.set_processo_selecionado(identidade.pid as i32);
+    }
+    if let Some(indice) = indice_selecionado {
+        seguir_selecao(ui, est, indice, false);
     }
 }
 
@@ -113,7 +163,24 @@ pub fn definir_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
             descricao: texto(textos::descricao_especial(idioma, &item.descricao)),
         })
         .collect();
+    let indice_selecionado = est.paginas.selecionado.and_then(|identidade| {
+        filtrados
+            .iter()
+            .position(|item| item.tem_identidade(&identidade))
+    });
     dados.set_detalhes(ModelRc::new(VecModel::from(linhas)));
+    let selecionado_ainda_existe = est.paginas.selecionado.is_some_and(|identidade| {
+        est.paginas
+            .proc_ultima
+            .iter()
+            .any(|item| item.tem_identidade(&identidade))
+    });
+    if est.paginas.selecionado.is_some() && !selecionado_ainda_existe {
+        est.paginas.selecionado = None;
+        est.paginas.det_identidade = None;
+        est.paginas.det_ultimo = None;
+        dados.set_processo_selecionado(-1);
+    }
     let estado = if est.paginas.proc_ultima.is_empty() {
         idioma::texto(idioma, telas::ESTADO_CARREGANDO_PROCESSOS)
     } else if filtrados.is_empty() {
@@ -123,28 +190,53 @@ pub fn definir_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
     };
     dados.set_detalhes_estado(texto(estado));
     definir_info_detalhe(ui, est);
+    if let Some(indice) = indice_selecionado {
+        seguir_selecao(ui, est, indice, true);
+    }
 }
 
 /// Monta as informacoes do painel lateral do processo selecionado.
 pub fn definir_info_detalhe(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let pid = est.paginas.selecionado_pid;
-    dados.set_detalhe_selecionado(pid as i32);
-    if pid == 0 {
-        dados.set_detalhe_info(ModelRc::new(VecModel::from(Vec::<crate::LinhaInfo>::new())));
-        return;
-    }
-    let Some(item) = est.paginas.proc_ultima.iter().find(|p| p.pid == pid) else {
+    let Some(identidade) = est.paginas.selecionado else {
+        dados.set_detalhe_selecionado(-1);
+        dados.set_detalhe_titulo(texto(idioma::texto(idioma, telas::DETALHE_TITULO_INICIAL)));
         dados.set_detalhe_info(ModelRc::new(VecModel::from(Vec::<crate::LinhaInfo>::new())));
         return;
     };
+    let Some(item) = est
+        .paginas
+        .proc_ultima
+        .iter()
+        .find(|p| p.tem_identidade(&identidade))
+    else {
+        est.paginas.selecionado = None;
+        est.paginas.det_identidade = None;
+        est.paginas.det_ultimo = None;
+        dados.set_detalhe_selecionado(-1);
+        dados.set_processo_selecionado(-1);
+        dados.set_detalhe_titulo(texto(idioma::texto(idioma, telas::DETALHE_TITULO_INICIAL)));
+        dados.set_detalhe_info(ModelRc::new(VecModel::from(Vec::<crate::LinhaInfo>::new())));
+        return;
+    };
+    let pid = item.pid;
+    dados.set_detalhe_selecionado(pid as i32);
+    let titulo = if item.nome_amigavel.is_empty() {
+        textos::nome_especial(idioma, &item.nome_executavel)
+    } else {
+        textos::nome_especial(idioma, &item.nome_amigavel)
+    };
+    dados.set_detalhe_titulo(texto(titulo));
     let mut infos: Vec<crate::LinhaInfo> = Vec::new();
     if let Some(detalhe) = est
         .paginas
         .det_ultimo
         .as_ref()
-        .filter(|detalhe| detalhe.pid == pid)
+        .filter(|detalhe| {
+            detalhe.pid == identidade.pid
+                && detalhe.inicio_ticks == identidade.inicio_ticks
+        })
     {
         infos.push(linha(
             idioma::texto(idioma, base::COLUNA_NOME),
@@ -277,3 +369,7 @@ pub fn definir_info_detalhe(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_detalhe_info(ModelRc::new(VecModel::from(infos)));
 }
+
+#[cfg(test)]
+#[path = "modelos_processos_testes.rs"]
+mod test;
