@@ -1,0 +1,99 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaDesempenho inherits Rectangle {
+    background: transparent;
+
+    Rectangle {
+        x: 0;
+        y: 4px;
+        width: 220px;
+        height: parent.height - 20px;
+        background: transparent;
+
+        rolagem := Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: Dados.cartoes.length > 0 ? Dados.cartoes.length * 104px - 8px : 0px;
+
+            lista := VerticalLayout {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                spacing: 8px;
+
+                for cartao in Dados.cartoes : Rectangle {
+                    height: 96px;
+                    width: parent.width;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: cartao.selecionado ? Tema.destaque : Tema.borda;
+                    background: Tema.cartao;
+
+                    Text { x: 12px; y: 8px; text: cartao.titulo; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: 12px; y: 28px; text: cartao.valor; font-size: 22px; color: Tema.texto-primario; }
+                    Text { x: 12px; y: 58px; width: parent.width - 24px; height: 30px; text: cartao.detalhe; overflow: elide; font-size: 11px; color: Tema.texto-secundario; }
+                    Path {
+                        x: parent.width - 82px;
+                        y: 34px;
+                        width: 70px;
+                        height: 36px;
+                        viewbox-width: 60;
+                        viewbox-height: 100;
+                        commands: cartao.grafico;
+                        stroke: Tema.destaque;
+                        stroke-width: 2px;
+                        fill: transparent;
+                    }
+
+                    toque := TouchArea {
+                        clicked => { Dados.cartao-clicado(cartao.id); }
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        x: 232px;
+        y: 4px;
+        width: parent.width - 232px;
+        height: parent.height - 20px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        Text { x: 16px; y: 12px; text: Dados.desempenho-titulo; font-size: 24px; font-weight: 300; color: Tema.texto-primario; }
+
+        if Dados.desempenho-info.length == 0: Text {
+            x: 16px;
+            y: 52px;
+            text: Dados.desempenho-estado;
+            font-size: 13px;
+            color: Tema.texto-secundario;
+        }
+
+        rolagemInfo := Flickable {
+            y: 52px;
+            width: parent.width;
+            height: parent.height - 52px;
+            content-width: self.width;
+            content-height: Dados.desempenho-info.length * 24px;
+
+            infos := VerticalLayout {
+                width: rolagemInfo.width;
+                height: rolagemInfo.content-height;
+                spacing: 0px;
+
+                for info in Dados.desempenho-info : Rectangle {
+                    height: 24px;
+                    width: parent.width;
+
+                    Text { x: 16px; y: 3px; width: 190px; height: 18px; text: info.rotulo; overflow: elide; font-size: 12px; color: Tema.texto-secundario; }
+                    Text { x: 212px; y: 3px; width: parent.width - 228px; height: 18px; text: info.valor; overflow: elide; font-size: 12px; color: Tema.texto-primario; }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,75 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaInicializacao inherits Rectangle {
+    background: transparent;
+
+    conteudo := Rectangle {
+        x: 20px;
+        y: 0;
+        width: parent.width - 40px;
+        height: parent.height;
+        background: transparent;
+
+        property <length> x-impacto: self.width - 158px;
+        property <length> x-status: self.width - 258px;
+        property <length> x-fornecedor: self.width - 458px;
+        property <length> largura-nome: self.width - 474px;
+
+        Text { x: 0; y: 0; width: parent.width; horizontal-alignment: right; text: Dados.inicializacao-ultimo-bios; font-size: 12px; color: Tema.texto-secundario; }
+
+        Rectangle {
+            y: 24px;
+            width: parent.width;
+            height: 28px;
+            background: transparent;
+
+            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; text: "Fornecedor"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-impacto; y: 4px; width: 150px; text: "Impacto na inicialização"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+        }
+
+        rolagem := Flickable {
+            y: 52px;
+            width: parent.width;
+            height: parent.height - 52px;
+            content-width: self.width;
+            content-height: Dados.inicializacao.length * 28px;
+
+            lista := Rectangle {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                background: transparent;
+
+                for linha[index] in Dados.inicializacao : Rectangle {
+                    y: index * 28px;
+                    width: parent.width;
+                    height: 28px;
+                    background: Dados.inicializacao-selecionado == index ? Tema.selecionado : transparent;
+
+                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; height: 20px; text: linha.fornecedor; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-impacto; y: 4px; width: 150px; height: 20px; text: linha.impacto; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+
+                    toque := TouchArea {
+                        clicked => { Dados.inicializacao-clicado(index); }
+                        double-clicked => { Dados.inicializacao-duplo-clique(index); }
+                    }
+                }
+            }
+        }
+
+        if Dados.inicializacao.length == 0: Text {
+            x: 0;
+            y: 64px;
+            width: parent.width;
+            text: Dados.inicializacao-estado;
+            horizontal-alignment: center;
+            font-size: 13px;
+            color: Tema.texto-secundario;
+        }
+    }
+}

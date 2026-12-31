@@ -1,0 +1,155 @@
+// Dados das paginas compartilhados entre a janela e os componentes.
+
+export struct LinhaProcesso {
+    pid: int,
+    nome: string,
+    status: string,
+    cpu: string,
+    memoria: string,
+    disco: string,
+    rede: string,
+}
+
+export struct LinhaHistorico {
+    nome: string,
+    cpu: string,
+    rede: string,
+    notificacoes: string,
+}
+
+export struct LinhaInicializacao {
+    nome: string,
+    fornecedor: string,
+    status: string,
+    impacto: string,
+}
+
+export struct LinhaUsuario {
+    usuario: string,
+    status: string,
+    cpu: string,
+    memoria: string,
+    disco: string,
+    rede: string,
+}
+
+export struct LinhaDetalhe {
+    pid: int,
+    pid-texto: string,
+    nome: string,
+    status: string,
+    usuario: string,
+    cpu: string,
+    memoria: string,
+    arquitetura: string,
+    descricao: string,
+}
+
+export struct LinhaServico {
+    nome: string,
+    pid: string,
+    descricao: string,
+    status: string,
+    tipo-inicio: string,
+    conta: string,
+    grupo: string,
+}
+
+export struct LinhaInfo {
+    rotulo: string,
+    valor: string,
+}
+
+export struct LinhaTemperatura {
+    cabecalho: bool,
+    titulo: string,
+    detalhe: string,
+    valor: string,
+    minmax: string,
+    barra: float,
+}
+
+export struct CartaoDesempenho {
+    id: int,
+    titulo: string,
+    valor: string,
+    detalhe: string,
+    grafico: string,
+    selecionado: bool,
+}
+
+export global Dados {
+    in-out property <[LinhaProcesso]> processos: [];
+    in-out property <string> processos-cpu-total: "—";
+    in-out property <string> processos-memoria-total: "—";
+    in-out property <string> processos-disco-total: "—";
+    in-out property <string> processos-rede-total: "—";
+    in-out property <string> processos-estado: "";
+    in-out property <int> processo-selecionado: 0;
+
+    in-out property <[CartaoDesempenho]> cartoes: [];
+    in-out property <string> desempenho-titulo: "Desempenho";
+    in-out property <[LinhaInfo]> desempenho-info: [];
+    in-out property <string> desempenho-estado: "";
+
+    in-out property <[LinhaTemperatura]> temperaturas: [];
+    in-out property <length> temperaturas-altura: 0px;
+    in-out property <string> temperatura-resumo: "Temperaturas do hardware";
+    in-out property <string> temperatura-detalhe: "Lendo sensores...";
+    in-out property <string> temperatura-aviso: "";
+
+    in-out property <[LinhaHistorico]> historico: [];
+    in-out property <string> historico-resumo: "";
+    in-out property <string> historico-estado: "Lendo o histórico de aplicativos...";
+
+    in-out property <[LinhaInicializacao]> inicializacao: [];
+    in-out property <string> inicializacao-estado: "";
+    in-out property <string> inicializacao-ultimo-bios: "";
+    in-out property <int> inicializacao-selecionado: -1;
+
+    in-out property <[LinhaUsuario]> usuarios: [];
+    in-out property <string> usuarios-estado: "";
+    in-out property <int> usuarios-selecionado: -1;
+
+    in-out property <[LinhaDetalhe]> detalhes: [];
+    in-out property <string> detalhe-titulo: "Detalhes do processo";
+    in-out property <[LinhaInfo]> detalhe-info: [];
+    in-out property <int> detalhe-selecionado: 0;
+    in-out property <string> detalhes-estado: "";
+
+    in-out property <[LinhaServico]> servicos: [];
+    in-out property <string> servicos-estado: "";
+    in-out property <int> servicos-selecionado: -1;
+
+    in-out property <string> config-tema: "Sistema";
+    in-out property <string> config-pagina-inicial: "Processos";
+    in-out property <string> config-velocidade: "Normal";
+    in-out property <bool> config-sempre-visivel: false;
+    in-out property <bool> config-minimizar-em-uso: true;
+    in-out property <bool> config-ocultar-ao-minimizar: false;
+    in-out property <bool> config-nome-completo: false;
+    in-out property <bool> config-historico-todos: true;
+    in-out property <bool> config-perguntar-eficiencia: true;
+    in-out property <bool> config-seguir-selecionado: false;
+    in-out property <string> versao-instalada: "";
+    in-out property <string> atualizacao-status: "Toque em Verificar atualizações para procurar uma versão nova no GitHub.";
+    in-out property <bool> atualizacao-disponivel: false;
+    in-out property <bool> atualizacao-baixando: false;
+
+    callback processo-clicado(int);
+    callback processo-duplo-clique(int);
+    callback detalhe-clicado(int);
+    callback detalhe-duplo-clique(int);
+    callback detalhe-fechar();
+    callback cartao-clicado(int);
+    callback inicializacao-clicado(int);
+    callback inicializacao-duplo-clique(int);
+    callback usuario-clicado(int);
+    callback servico-clicado(int);
+    callback config-tema-mudou(string);
+    callback config-pagina-mudou(string);
+    callback config-velocidade-mudou(string);
+    callback config-opcao-mudou(string, bool);
+    callback verificar-atualizacao();
+    callback instalar-atualizacao();
+}

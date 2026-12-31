@@ -6,6 +6,8 @@ use std::rc::Rc;
 use gt_core::configuracao::Configuracao;
 use gt_platform::bandeja::Bandeja;
 
+use crate::paginas::EstadoPaginas;
+
 /// Dados que as paginas e a janela consultam e alteram.
 pub struct EstadoApp {
     /// Configuracao carregada no inicio.
@@ -20,6 +22,14 @@ pub struct EstadoApp {
     pub foco_anterior: Option<bool>,
     /// Icone da bandeja, quando criado.
     pub bandeja: Option<Bandeja>,
+    /// Texto da busca da janela.
+    pub busca: String,
+    /// Atualizacao pausada pelo usuario.
+    pub pausado: bool,
+    /// Pede uma coleta unica, mesmo pausado.
+    pub forcar: bool,
+    /// Estado das paginas e dos trabalhadores.
+    pub paginas: EstadoPaginas,
 }
 
 /// Estado compartilhado entre a interface e os temporizadores.
@@ -51,6 +61,10 @@ pub fn novo(config: Configuracao, bandeja: Option<Bandeja>) -> Estado {
         ativa: true,
         foco_anterior: None,
         bandeja,
+        busca: String::new(),
+        pausado: false,
+        forcar: false,
+        paginas: crate::paginas::EstadoPaginas::novo(),
     }))
 }
 

@@ -1,0 +1,124 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaTemperaturas inherits Rectangle {
+    background: transparent;
+
+    Rectangle {
+        x: 20px;
+        width: parent.width - 40px;
+        height: parent.height;
+        background: transparent;
+
+        Text { x: 0; y: 2px; text: Dados.temperatura-resumo; font-size: 14px; color: Tema.texto-primario; }
+        Text { x: 0; y: 22px; text: Dados.temperatura-detalhe; font-size: 12px; color: Tema.texto-secundario; }
+
+        if Dados.temperatura-aviso != "": Rectangle {
+            x: 0;
+            y: 44px;
+            width: parent.width;
+            height: 34px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: #7A5A1F;
+            background: #332B1A;
+
+            Text { x: 12px; y: 8px; width: parent.width - 24px; height: 18px; text: Dados.temperatura-aviso; overflow: elide; font-size: 12px; color: #F0D49A; }
+        }
+
+        rolagem := Flickable {
+            y: Dados.temperatura-aviso != "" ? 88px : 48px;
+            width: parent.width;
+            height: parent.height - self.y - 8px;
+            content-width: self.width;
+            content-height: Dados.temperaturas-altura;
+
+            lista := VerticalLayout {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                spacing: 2px;
+
+                for linha in Dados.temperaturas : Rectangle {
+                    height: linha.cabecalho ? 44px : 40px;
+                    width: parent.width;
+                    border-radius: 6px;
+                    background: linha.cabecalho ? Tema.cartao : transparent;
+                    border-width: linha.cabecalho ? 1px : 0px;
+                    border-color: Tema.borda;
+
+                    if linha.cabecalho: Text {
+                        x: 14px;
+                        y: 6px;
+                        text: linha.titulo;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Tema.texto-primario;
+                    }
+                    if linha.cabecalho: Text {
+                        x: 14px;
+                        y: 25px;
+                        width: parent.width - 150px;
+                        height: 16px;
+                        text: linha.detalhe;
+                        overflow: elide;
+                        font-size: 11px;
+                        color: Tema.texto-secundario;
+                    }
+                    if linha.cabecalho: Text {
+                        x: parent.width - 140px;
+                        y: 8px;
+                        width: 126px;
+                        horizontal-alignment: right;
+                        text: linha.valor;
+                        font-size: 20px;
+                        color: Tema.texto-primario;
+                    }
+                    if !linha.cabecalho: Text {
+                        x: 14px;
+                        y: 4px;
+                        width: parent.width - 270px;
+                        height: 18px;
+                        text: linha.titulo;
+                        overflow: elide;
+                        font-size: 13px;
+                        color: Tema.texto-primario;
+                    }
+                    if !linha.cabecalho: Text {
+                        x: 14px;
+                        y: 22px;
+                        width: parent.width - 270px;
+                        height: 16px;
+                        text: linha.minmax;
+                        overflow: elide;
+                        font-size: 11px;
+                        color: Tema.texto-secundario;
+                    }
+                    if !linha.cabecalho: Rectangle {
+                        x: parent.width - 250px;
+                        y: 18px;
+                        width: 150px;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Tema.linha-grade;
+
+                        Rectangle {
+                            width: 150px * linha.barra;
+                            height: 4px;
+                            border-radius: 2px;
+                            background: Tema.destaque;
+                        }
+                    }
+                    if !linha.cabecalho: Text {
+                        x: parent.width - 92px;
+                        y: 10px;
+                        width: 78px;
+                        horizontal-alignment: right;
+                        text: linha.valor;
+                        font-size: 14px;
+                        color: Tema.texto-primario;
+                    }
+                }
+            }
+        }
+    }
+}

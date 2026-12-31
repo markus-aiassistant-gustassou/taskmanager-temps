@@ -1,0 +1,82 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaProcessos inherits Rectangle {
+    background: transparent;
+
+    conteudo := Rectangle {
+        x: 20px;
+        y: 0;
+        width: parent.width - 20px;
+        height: parent.height;
+        background: transparent;
+
+        property <length> x-rede: self.width - 96px;
+        property <length> x-disco: self.width - 180px;
+        property <length> x-memoria: self.width - 280px;
+        property <length> x-cpu: self.width - 350px;
+        property <length> x-status: self.width - 460px;
+        property <length> largura-nome: self.width - 472px;
+
+        Text { x: conteudo.x-cpu; y: 0; width: 70px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-cpu-total; font-size: 12px; color: Tema.texto-primario; }
+        Text { x: conteudo.x-memoria; y: 0; width: 100px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-memoria-total; font-size: 12px; color: Tema.texto-primario; }
+        Text { x: conteudo.x-disco; y: 0; width: 84px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-disco-total; font-size: 12px; color: Tema.texto-primario; }
+        Text { x: conteudo.x-rede; y: 0; width: 88px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-rede-total; font-size: 12px; color: Tema.texto-primario; }
+
+        Rectangle {
+            y: 22px;
+            width: parent.width;
+            height: 28px;
+            background: transparent;
+
+            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-cpu; y: 4px; width: 70px; horizontal-alignment: right; text: "CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: "Disco"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+        }
+
+        rolagem := Flickable {
+            y: 50px;
+            width: parent.width;
+            height: parent.height - 50px;
+            content-width: self.width;
+            content-height: Dados.processos.length * 28px;
+
+            lista := Rectangle {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                background: transparent;
+
+                for linha[index] in Dados.processos : Rectangle {
+                    y: index * 28px;
+                    width: parent.width;
+                    height: 28px;
+                    background: Dados.processo-selecionado == linha.pid ? Tema.selecionado : transparent;
+
+                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
+
+                    toque := TouchArea {
+                        clicked => { Dados.processo-clicado(linha.pid); }
+                        double-clicked => { Dados.processo-duplo-clique(linha.pid); }
+                    }
+                }
+            }
+        }
+
+        if Dados.processos.length == 0: Text {
+            x: 8px;
+            y: 64px;
+            text: Dados.processos-estado;
+            font-size: 13px;
+            color: Tema.texto-secundario;
+        }
+    }
+}

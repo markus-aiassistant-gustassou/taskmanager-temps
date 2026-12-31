@@ -1,0 +1,78 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaUsuarios inherits Rectangle {
+    background: transparent;
+
+    conteudo := Rectangle {
+        x: 20px;
+        y: 0;
+        width: parent.width - 40px;
+        height: parent.height;
+        background: transparent;
+
+        property <length> x-rede: self.width - 96px;
+        property <length> x-disco: self.width - 180px;
+        property <length> x-memoria: self.width - 280px;
+        property <length> x-cpu: self.width - 350px;
+        property <length> x-status: self.width - 460px;
+        property <length> largura-nome: self.width - 472px;
+
+        Rectangle {
+            y: 0;
+            width: parent.width;
+            height: 28px;
+            background: transparent;
+
+            Text { x: 8px; y: 4px; text: "Usuário"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-status; y: 4px; width: 100px; text: "Status"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-cpu; y: 4px; width: 70px; horizontal-alignment: right; text: "CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: "Memória"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: "Disco"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+        }
+
+        rolagem := Flickable {
+            y: 28px;
+            width: parent.width;
+            height: parent.height - 28px;
+            content-width: self.width;
+            content-height: Dados.usuarios.length * 28px;
+
+            lista := Rectangle {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                background: transparent;
+
+                for linha[index] in Dados.usuarios : Rectangle {
+                    y: index * 28px;
+                    width: parent.width;
+                    height: 28px;
+                    background: Dados.usuarios-selecionado == index ? Tema.selecionado : transparent;
+
+                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
+
+                    toque := TouchArea {
+                        clicked => { Dados.usuario-clicado(index); }
+                    }
+                }
+            }
+        }
+
+        if Dados.usuarios.length == 0: Text {
+            x: 0;
+            y: 44px;
+            width: parent.width;
+            text: Dados.usuarios-estado;
+            horizontal-alignment: center;
+            font-size: 13px;
+            color: Tema.texto-secundario;
+        }
+    }
+}

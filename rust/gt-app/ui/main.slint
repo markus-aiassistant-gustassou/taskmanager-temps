@@ -1,8 +1,19 @@
 import { Tema } from "tema.slint";
 import { BotaoCaption, BotaoCabecalho } from "componentes.slint";
 import { BarraLateral } from "navegacao.slint";
+import { Dados } from "dados.slint";
+import { PaginaProcessos } from "pagina_processos.slint";
+import { PaginaDesempenho } from "pagina_desempenho.slint";
+import { PaginaTemperaturas } from "pagina_temperaturas.slint";
+import { PaginaHistorico } from "pagina_historico.slint";
+import { PaginaInicializacao } from "pagina_inicializacao.slint";
+import { PaginaUsuarios } from "pagina_usuarios.slint";
+import { PaginaDetalhes } from "pagina_detalhes.slint";
+import { PaginaServicos } from "pagina_servicos.slint";
+import { PaginaConfiguracoes } from "pagina_configuracoes.slint";
 
 export { Tema } from "tema.slint";
+export { Dados } from "dados.slint";
 
 export component MainWindow inherits Window {
     no-frame: true;
@@ -346,6 +357,16 @@ export component MainWindow inherits Window {
                         Rectangle {
                             vertical-stretch: 1;
                             background: transparent;
+
+                            if root.pagina-atual == 0: PaginaProcessos { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 1: PaginaDesempenho { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 2: PaginaTemperaturas { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 3: PaginaHistorico { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 4: PaginaInicializacao { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 5: PaginaUsuarios { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 6: PaginaDetalhes { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 7: PaginaServicos { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 8: PaginaConfiguracoes { x: 0; y: 0; width: parent.width; height: parent.height; }
                         }
                     }
                 }

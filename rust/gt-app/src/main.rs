@@ -3,7 +3,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod estado;
+mod modelos_desempenho;
+mod modelos_listas;
+mod paginas;
 mod tema;
+mod trabalhadores;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -29,7 +33,7 @@ fn main() {
 }
 
 /// Handle nativo da janela, para as chamadas do Windows.
-fn alca_da_janela(ui: &MainWindow) -> Option<isize> {
+pub(crate) fn alca_da_janela(ui: &MainWindow) -> Option<isize> {
     let janela = ui.window();
     let alca = janela.window_handle();
     let bruto = HasWindowHandle::window_handle(&alca).ok()?;
@@ -97,6 +101,8 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     }
     let ui = MainWindow::new()?;
     let estado = estado::novo(config, bandeja);
+    paginas::iniciar(&ui, &estado.borrow());
+    paginas::registrar_callbacks(&ui, &estado);
     let (tema_config, sempre_visivel, pagina_inicial) = {
         let est = estado.borrow();
         (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)
@@ -110,6 +116,27 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     let estado_pagina = Rc::clone(&estado);
     ui.on_pagina_mudou(move |indice| {
         estado_pagina.borrow_mut().pagina = if indice < 0 { 0 } else { indice as usize };
+    });
+
+    let ui_busca = ui.as_weak();
+    let estado_busca = Rc::clone(&estado);
+    ui.on_busca_mudou(move |texto_busca| {
+        let Some(ui) = ui_busca.upgrade() else {
+            return;
+        };
+        let mut est = estado_busca.borrow_mut();
+        est.busca = texto_busca.to_string();
+        paginas::ao_buscar(&ui, &mut est);
+    });
+
+    let estado_pausa = Rc::clone(&estado);
+    ui.on_pausa_mudou(move |pausado| {
+        estado_pausa.borrow_mut().pausado = pausado;
+    });
+
+    let estado_forcar = Rc::clone(&estado);
+    ui.on_atualizar_uma_vez(move || {
+        estado_forcar.borrow_mut().forcar = true;
     });
 
     let ui_minimizar = ui.as_weak();
@@ -215,6 +242,7 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             est.foco_anterior = None;
         }
+        paginas::ciclo(&ui, &mut est);
     });
 
     ui.show()?;

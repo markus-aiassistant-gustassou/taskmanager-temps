@@ -1,0 +1,240 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
+
+component Chip inherits Rectangle {
+    in property <string> texto;
+    in property <bool> selecionado: false;
+    callback clicou();
+
+    height: 30px;
+    width: rotulo.width + 24px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.selecionado ? Tema.destaque : Tema.controle-borda;
+    background: root.selecionado ? Tema.destaque : Tema.controle-fundo;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    rotulo := Text {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: root.selecionado ? Tema.destaque-texto : Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}
+
+component Caixa inherits Rectangle {
+    in property <string> texto;
+    in property <bool> marcado: false;
+    callback clicou();
+
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: root.texto;
+
+    Rectangle {
+        x: 0;
+        y: 5px;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Tema.controle-borda;
+        background: root.marcado ? Tema.destaque : Tema.controle-fundo;
+
+        if root.marcado: Text {
+            text: "✓";
+            color: Tema.destaque-texto;
+            font-size: 12px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    Text {
+        x: 28px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}
+
+export component PaginaConfiguracoes inherits Rectangle {
+    background: transparent;
+
+    rolagem := Flickable {
+        x: 20px;
+        y: 0;
+        width: parent.width - 40px;
+        height: parent.height;
+        content-width: self.width;
+        content-height: 840px;
+
+        conteudo := Rectangle {
+            width: rolagem.width;
+            height: rolagem.content-height;
+            background: transparent;
+
+            Text { x: 8px; y: 8px; text: "Aparência"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+
+            Rectangle {
+                x: 0;
+                y: 34px;
+                width: parent.width;
+                height: 76px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 10px; text: "Tema do aplicativo"; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 30px; text: "Selecionar o tema do aplicativo a ser exibido"; font-size: 12px; color: Tema.texto-secundario; }
+                HorizontalLayout {
+                    x: 240px;
+                    y: 22px;
+                    width: parent.width - 256px;
+                    height: 32px;
+                    spacing: 8px;
+                    alignment: end;
+                    Chip { texto: "Usar a configuração do sistema"; selecionado: Dados.config-tema == "Sistema"; clicou => { Dados.config-tema-mudou("Sistema"); } }
+                    Chip { texto: "Claro"; selecionado: Dados.config-tema == "Claro"; clicou => { Dados.config-tema-mudou("Claro"); } }
+                    Chip { texto: "Escuro"; selecionado: Dados.config-tema == "Escuro"; clicou => { Dados.config-tema-mudou("Escuro"); } }
+                }
+            }
+
+            Text { x: 8px; y: 126px; text: "Geral"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+
+            Rectangle {
+                x: 0;
+                y: 152px;
+                width: parent.width;
+                height: 76px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 10px; text: "Página inicial padrão"; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 30px; text: "Especifique qual página fica visível ao iniciar o Gerenciador de Tarefas"; font-size: 12px; color: Tema.texto-secundario; }
+                HorizontalLayout {
+                    x: 240px;
+                    y: 22px;
+                    width: parent.width - 256px;
+                    height: 32px;
+                    spacing: 8px;
+                    alignment: end;
+                    Chip { texto: "Processos"; selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
+                    Chip { texto: "Desempenho"; selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
+                    Chip { texto: "Temperaturas"; selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
+                    Chip { texto: "Detalhes"; selecionado: Dados.config-pagina-inicial == "Detalhes"; clicou => { Dados.config-pagina-mudou("Detalhes"); } }
+                }
+            }
+
+            Rectangle {
+                x: 0;
+                y: 236px;
+                width: parent.width;
+                height: 76px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 10px; text: "Velocidade de atualização em tempo real"; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 30px; text: "Escolha com que frequência atualizar o relatório de uso de recursos do sistema"; font-size: 12px; color: Tema.texto-secundario; }
+                HorizontalLayout {
+                    x: 240px;
+                    y: 22px;
+                    width: parent.width - 256px;
+                    height: 32px;
+                    spacing: 8px;
+                    alignment: end;
+                    Chip { texto: "Normal"; selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
+                    Chip { texto: "Rápida"; selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
+                    Chip { texto: "Lenta"; selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
+                }
+            }
+
+            Rectangle {
+                x: 0;
+                y: 320px;
+                width: parent.width;
+                height: 138px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 12px; text: "Gerenciamento de janelas"; font-size: 13px; color: Tema.texto-primario; }
+                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: "Sempre visível"; marcado: Dados.config-sempre-visivel; clicou => { Dados.config-opcao-mudou("SempreVisivel", !Dados.config-sempre-visivel); } }
+                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: "Minimizar em uso"; marcado: Dados.config-minimizar-em-uso; clicou => { Dados.config-opcao-mudou("MinimizarEmUso", !Dados.config-minimizar-em-uso); } }
+                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Ocultar ao minimizar"; marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
+            }
+
+            Text { x: 8px; y: 474px; text: "Outras opções"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+
+            Rectangle {
+                x: 0;
+                y: 500px;
+                width: parent.width;
+                height: 152px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Caixa { x: 16px; y: 14px; width: parent.width - 32px; texto: "Mostrar nome completo da conta"; marcado: Dados.config-nome-completo; clicou => { Dados.config-opcao-mudou("MostrarNomeCompletoDaConta", !Dados.config-nome-completo); } }
+                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: "Mostrar histórico de todos os processos"; marcado: Dados.config-historico-todos; clicou => { Dados.config-opcao-mudou("MostrarHistoricoDeTodosOsProcessos", !Dados.config-historico-todos); } }
+                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: "Pergunte-me antes de aplicar o Modo de eficiência"; marcado: Dados.config-perguntar-eficiencia; clicou => { Dados.config-opcao-mudou("PerguntarAntesDoModoDeEficiencia", !Dados.config-perguntar-eficiencia); } }
+                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: "Seguir o processo selecionado quando a lista se reorganizar"; marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
+            }
+
+            Text { x: 8px; y: 670px; text: "Atualizações"; font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+
+            Rectangle {
+                x: 0;
+                y: 696px;
+                width: parent.width;
+                height: 132px;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Tema.borda;
+                background: Tema.cartao;
+
+                Text { x: 16px; y: 12px; text: Dados.versao-instalada; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 16px; y: 34px; width: parent.width - 32px; text: Dados.atualizacao-status; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+                HorizontalLayout {
+                    x: 16px;
+                    y: 88px;
+                    height: 34px;
+                    spacing: 10px;
+                    BotaoCabecalho {
+                        width: 170px;
+                        texto: "Verificar atualizações";
+                        habilitado: !Dados.atualizacao-baixando;
+                        clicou => { Dados.verificar-atualizacao(); }
+                    }
+                    if Dados.atualizacao-disponivel && !Dados.atualizacao-baixando: Rectangle {
+                        width: 150px;
+                        height: 32px;
+                        border-radius: 4px;
+                        background: Tema.destaque;
+                        accessible-role: button;
+                        accessible-label: "Baixar e instalar atualização";
+                        Text { text: "Baixar e instalar"; font-size: 13px; color: Tema.destaque-texto; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
+                        toque := TouchArea { clicked => { Dados.instalar-atualizacao(); } }
+                    }
+                }
+            }
+        }
+    }
+}

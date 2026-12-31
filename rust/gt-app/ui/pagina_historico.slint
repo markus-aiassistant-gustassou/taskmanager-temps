@@ -1,0 +1,70 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+
+export component PaginaHistorico inherits Rectangle {
+    background: transparent;
+
+    conteudo := Rectangle {
+        x: 20px;
+        y: 0;
+        width: parent.width - 40px;
+        height: parent.height;
+        background: transparent;
+
+        property <length> x-notificacoes: self.width - 138px;
+        property <length> x-rede: self.width - 258px;
+        property <length> x-cpu: self.width - 388px;
+        property <length> largura-nome: self.width - 404px;
+
+        Text { x: 0; y: 0; text: Dados.historico-resumo; font-size: 12px; color: Tema.texto-secundario; }
+
+        if Dados.historico.length > 0: Rectangle {
+            y: 26px;
+            width: parent.width;
+            height: 28px;
+            background: transparent;
+
+            Text { x: 8px; y: 4px; text: "Nome"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-cpu; y: 4px; width: 130px; horizontal-alignment: right; text: "Tempo de CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-rede; y: 4px; width: 120px; horizontal-alignment: right; text: "Rede"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; horizontal-alignment: right; text: "Notificações"; font-size: 13px; color: Tema.cabecalho-texto; }
+            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+        }
+
+        rolagem := Flickable {
+            y: 54px;
+            width: parent.width;
+            height: parent.height - 54px;
+            content-width: self.width;
+            content-height: Dados.historico.length * 28px;
+
+            lista := Rectangle {
+                width: rolagem.width;
+                height: rolagem.content-height;
+                background: transparent;
+
+                for linha[index] in Dados.historico : Rectangle {
+                    y: index * 28px;
+                    width: parent.width;
+                    height: 28px;
+
+                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-cpu; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-rede; y: 4px; width: 120px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
+                    Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.notificacoes; font-size: 13px; color: Tema.texto-primario; }
+                }
+            }
+        }
+
+        if Dados.historico.length == 0: Text {
+            x: 0;
+            y: 34px;
+            width: parent.width;
+            text: Dados.historico-estado;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Tema.texto-secundario;
+        }
+    }
+}
