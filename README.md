@@ -14,6 +14,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
 - **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções.
 - **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
+- **Notas de atualização**: botão ao lado de Verificar atualizações que mostra o histórico de versões com as notas de cada release, das mais novas para as mais antigas.
 
 - **Histórico de aplicativos**: uso dos últimos 30 dias por aplicativo (tempo de CPU, rede e notificações), lido do banco SRUM do Windows pela `srumapi.dll`, a mesma fonte do Gerenciador de Tarefas. Mostra o usuário atual e as contas de sistema quando o programa roda como administrador; a opção "Mostrar histórico de todos os processos" nas Configurações alterna entre todos os aplicativos e somente pacotes, como no original. A leitura depende do serviço de Política de Diagnóstico (DPS) do Windows estar em execução; sem ele, a página mostra um aviso e o restante do programa continua funcionando.
 
@@ -21,7 +22,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar, e o arquivo `taskmanager-temps-licencas.zip` com os avisos e as licenças dos drivers de terceiros usados pelo executável.
 
-Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa.
+Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app, confere o arquivo e instala fechando e reabrindo o programa. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
 
 ## Requisitos
 
@@ -34,7 +35,7 @@ Com o programa instalado, dá para atualizar por ele mesmo: página Configuraç�
 
 - Sensores: leitura direta feita pelo programa, sem biblioteca de terceiros de sensor: PawnIO/MSR para o processador, chip ITE via HAWK para a placa-mãe, NVAPI e nvidia-smi para a GPU e NVMe/SMART para os discos.
 - Configurações: `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json`.
-- Nenhum dado pessoal sai do computador. Ao verificar atualizações, o programa consulta a página de releases no GitHub e baixa o instalador da versão nova, somente quando você clica em Verificar atualizações ou Baixar e instalar.
+- Nenhum dado pessoal sai do computador. Ao clicar em Verificar atualizações ou Notas de atualização, o programa consulta a página de releases no GitHub; o instalador só é baixado quando você confirma em Baixar e instalar.
 
 ## Compilar
 
@@ -64,7 +65,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.9.5 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.10.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

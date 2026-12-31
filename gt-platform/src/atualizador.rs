@@ -7,8 +7,8 @@ use std::io::Read;
 use std::path::Path;
 
 use gt_core::atualizacao::{
-    interpretar_release, normalizar_versao, tem_atualizacao, ResultadoVerificacao,
-    APP_ID_INSTALADOR, REPOSITORIO,
+    interpretar_release, interpretar_releases, normalizar_versao, tem_atualizacao,
+    InfoAtualizacao, ResultadoVerificacao, APP_ID_INSTALADOR, REPOSITORIO,
 };
 
 use crate::acoes_shell::executar_shell;
@@ -68,6 +68,25 @@ fn url_api_ultima_release() -> String {
     format!("https://api.github.com/repos/{REPOSITORIO}/releases/latest")
 }
 
+/// URL da lista de releases publicadas.
+fn url_api_releases() -> String {
+    format!("https://api.github.com/repos/{REPOSITORIO}/releases?per_page=100")
+}
+
+/// Erro ao carregar as notas quando a conexao falha.
+fn erro_notas_conexao() -> ErroAtualizacao {
+    ErroAtualizacao::nova(
+        "Não foi possível carregar as notas de atualização agora. Verifique sua conexão e tente novamente.",
+    )
+}
+
+/// Erro ao carregar as notas quando o GitHub responde fora de 2xx.
+fn erro_notas_http(codigo: u16) -> ErroAtualizacao {
+    ErroAtualizacao::nova(format!(
+        "Não foi possível carregar as notas de atualização agora (HTTP {codigo}). Tente novamente em alguns instantes."
+    ))
+}
+
 /// Versao do executavel em execucao, com tres partes, como `0.8.1`.
 pub fn versao_atual() -> String {
     let bruto = std::env::current_exe()
@@ -77,26 +96,32 @@ pub fn versao_atual() -> String {
     normalizar_versao(&bruto).unwrap_or_else(|| "0.0.0".to_string())
 }
 
-/// Interpreta a resposta da API e diz se ha versao nova.
-fn verificar_em(url: &str, versao_atual: &str) -> Result<ResultadoVerificacao, ErroAtualizacao> {
+/// Faz um GET na API do GitHub e devolve o corpo como texto.
+fn obter_texto(url: &str) -> Result<String, ErroHttp> {
     let agente = http::agente(30, 30);
     let user_agent = format!("taskmanager-temps/{}", self::versao_atual());
     let cabecalhos = [
         ("User-Agent", user_agent.as_str()),
         ("Accept", "application/vnd.github+json"),
     ];
-    let mut resposta = match http::obter(url, &cabecalhos, &agente) {
-        Ok(resposta) => resposta,
-        Err(ErroHttp::Status(codigo)) => return Err(erro_verificar_http(codigo)),
-        Err(ErroHttp::Transporte) => return Err(erro_verificar_conexao()),
-    };
+    let mut resposta = http::obter(url, &cabecalhos, &agente)?;
     if !(200..300).contains(&resposta.status) {
-        return Err(erro_verificar_http(resposta.status));
+        return Err(ErroHttp::Status(resposta.status));
     }
     let mut json = String::new();
     if resposta.corpo.read_to_string(&mut json).is_err() {
-        return Err(erro_verificar_conexao());
+        return Err(ErroHttp::Transporte);
     }
+    Ok(json)
+}
+
+/// Interpreta a resposta da API e diz se ha versao nova.
+fn verificar_em(url: &str, versao_atual: &str) -> Result<ResultadoVerificacao, ErroAtualizacao> {
+    let json = match obter_texto(url) {
+        Ok(json) => json,
+        Err(ErroHttp::Status(codigo)) => return Err(erro_verificar_http(codigo)),
+        Err(ErroHttp::Transporte) => return Err(erro_verificar_conexao()),
+    };
     if serde_json::from_str::<serde_json::Value>(&json).is_err() {
         return Err(erro_verificar_conexao());
     }
@@ -127,6 +152,29 @@ fn verificar_em(url: &str, versao_atual: &str) -> Result<ResultadoVerificacao, E
 /// o GitHub responde com erro ou a release nao tem instalador.
 pub fn verificar(versao_atual: &str) -> Result<ResultadoVerificacao, ErroAtualizacao> {
     verificar_em(&url_api_ultima_release(), versao_atual)
+}
+
+/// Busca a lista de releases com notas e devolve a mais nova primeiro.
+fn listar_notas_em(url: &str) -> Result<Vec<InfoAtualizacao>, ErroAtualizacao> {
+    let json = match obter_texto(url) {
+        Ok(json) => json,
+        Err(ErroHttp::Status(codigo)) => return Err(erro_notas_http(codigo)),
+        Err(ErroHttp::Transporte) => return Err(erro_notas_conexao()),
+    };
+    if serde_json::from_str::<serde_json::Value>(&json).is_err() {
+        return Err(erro_notas_conexao());
+    }
+    interpretar_releases(&json).ok_or_else(erro_notas_conexao)
+}
+
+/// Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao.
+///
+/// # Errors
+///
+/// Retorna `ErroAtualizacao` com a mensagem para mostrar quando a rede falha,
+/// o GitHub responde com erro ou a resposta nao e a lista esperada.
+pub fn listar_notas() -> Result<Vec<InfoAtualizacao>, ErroAtualizacao> {
+    listar_notas_em(&url_api_releases())
 }
 
 /// Compara duas pastas ignorando caixa e barras finais, como no Windows.

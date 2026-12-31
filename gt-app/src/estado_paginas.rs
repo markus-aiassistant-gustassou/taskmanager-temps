@@ -184,6 +184,9 @@ pub struct EstadoPaginas {
     pub atual_instalado: bool,
     pub atual_baixando: bool,
     pub atual_progresso: Option<Arc<AtomicU32>>,
+    /// Notas das releases publicadas, buscadas sob demanda.
+    pub notas_worker: Trabalhador<(), Result<Vec<InfoAtualizacao>, ErroAtualizacao>>,
+    pub notas_pendente: bool,
     /// Instalacao do PawnIO em segundo plano.
     pub pawn_worker: Trabalhador<(), Result<i32, String>>,
     pub pawn_pendente: bool,
@@ -255,6 +258,7 @@ impl EstadoPaginas {
                 RespostaAtualizacao::Baixado(atualizador::baixar_instalador(&info, None, Some(&avisar)))
             }
         });
+        let notas_worker = Trabalhador::novo(|| (), |_, _: ()| atualizador::listar_notas());
         let agora = Instant::now();
         Self {
             proc_worker,
@@ -311,6 +315,8 @@ impl EstadoPaginas {
             atual_instalado: false,
             atual_baixando: false,
             atual_progresso: None,
+            notas_worker,
+            notas_pendente: false,
             pawn_worker,
             pawn_pendente: false,
             pawn_perguntado: false,

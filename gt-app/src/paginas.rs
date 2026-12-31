@@ -53,6 +53,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     receber_detalhes(ui, est);
     receber_pawnio(ui, est);
     crate::callbacks::receber_atualizacao(ui, est);
+    crate::notas::receber(ui, est);
     let agora = Instant::now();
     let pagina = est.pagina;
     let mut reiniciar = false;

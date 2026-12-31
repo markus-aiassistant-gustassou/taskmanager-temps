@@ -102,14 +102,16 @@
 | `verificar_mesma_versao_nao_anuncia` | 91-97 | none | Versao atual igual a publicada nao anuncia atualizacao. |
 | `verificar_http_404` | 101-112 | none | Resposta HTTP de erro vira mensagem com o codigo. |
 | `verificar_json_invalido` | 116-125 | none | Corpo que nao e JSON vira mensagem de conexao, como no C#. |
-| `baixar_confere_hash_e_progresso` | 129-148 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
-| `baixar_hash_errado_apaga` | 152-165 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
-| `baixar_tamanho_errado_apaga` | 169-183 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
-| `baixar_http_erro` | 187-201 | none | Erro HTTP no download usa a mensagem com codigo. |
-| `baixar_sem_instalador` | 205-210 | none | Release sem instalador recusa o download antes da rede. |
-| `compara_pastas_do_instalador` | 214-217 | none | Comparacao de pastas ignora caixa e barra final. |
-| `iniciar_instalador_inexistente` | 221-224 | none | Caminho inexistente nao inicia instalador. |
-| `sha256_arquivo_de` | 227-234 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
+| `listar_notas_ordena_da_mais_nova` | 134-142 | none | A lista de notas vem da mais nova para a mais antiga. |
+| `listar_notas_http_404` | 146-157 | none | Erro HTTP ao carregar notas usa a mensagem propria com o codigo. |
+| `baixar_confere_hash_e_progresso` | 161-180 | none | Download confere hash, grava o conteudo e avisa o progresso ate 100. |
+| `baixar_hash_errado_apaga` | 184-197 | none | Hash errado apaga o arquivo e usa a mensagem do C#. |
+| `baixar_tamanho_errado_apaga` | 201-215 | none | Tamanho diferente do publicado apaga o arquivo e avisa que esta incompleto. |
+| `baixar_http_erro` | 219-233 | none | Erro HTTP no download usa a mensagem com codigo. |
+| `baixar_sem_instalador` | 237-242 | none | Release sem instalador recusa o download antes da rede. |
+| `compara_pastas_do_instalador` | 246-249 | none | Comparacao de pastas ignora caixa e barra final. |
+| `iniciar_instalador_inexistente` | 253-256 | none | Caminho inexistente nao inicia instalador. |
+| `sha256_arquivo_de` | 259-266 | `bytes: &[u8]` | SHA-256 de bytes conhecidos, em maiusculas. |
 
 ### `atualizador.rs`
 
@@ -121,13 +123,19 @@
 | `erro_verificar_conexao` | 53-57 | none | Erro de verificacao quando a conexao ou o JSON falham. |
 | `erro_verificar_http` | 60-64 | `codigo: u16` | Erro de verificacao quando o GitHub responde fora de 2xx. |
 | `url_api_ultima_release` | 67-69 | none | URL da ultima release publicada. |
-| `versao_atual` | 72-78 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
-| `verificar_em` | 81-120 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
-| `verificar` | 128-130 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
-| `mesma_pasta` | 133-141 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
-| `pasta_instalada` | 144-161 | none | Pasta de instalacao registrada no Windows, quando existir. |
-| `esta_instalado` | 164-175 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
-| `iniciar_instalador` | 178-188 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
+| `url_api_releases` | 72-74 | none | URL da lista de releases publicadas. |
+| `erro_notas_conexao` | 77-81 | none | Erro ao carregar as notas quando a conexao falha. |
+| `erro_notas_http` | 84-88 | `codigo: u16` | Erro ao carregar as notas quando o GitHub responde fora de 2xx. |
+| `versao_atual` | 91-97 | none | Versao do executavel em execucao, com tres partes, como `0.8.1`. |
+| `obter_texto` | 100-116 | `url: &str` | Faz um GET na API do GitHub e devolve o corpo como texto. |
+| `verificar_em` | 119-145 | `url: &str, versao_atual: &str` | Interpreta a resposta da API e diz se ha versao nova. |
+| `verificar` | 153-155 | `versao_atual: &str` | Consulta a ultima release no GitHub e diz se ha versao nova. |
+| `listar_notas_em` | 158-168 | `url: &str` | Busca a lista de releases com notas e devolve a mais nova primeiro. |
+| `listar_notas` | 176-178 | none | Consulta as releases publicadas no GitHub para mostrar as notas de atualizacao. |
+| `mesma_pasta` | 181-189 | `instalada: &str, base: &str` | Compara duas pastas ignorando caixa e barras finais, como no Windows. |
+| `pasta_instalada` | 192-209 | none | Pasta de instalacao registrada no Windows, quando existir. |
+| `esta_instalado` | 212-223 | none | Diz se o executavel em execucao esta na pasta registrada da instalacao. |
+| `iniciar_instalador` | 226-236 | `caminho: &str` | Inicia o instalador em modo silencioso; quem chama fecha o app em seguida. |
 
 ### `bandeja.rs`
 

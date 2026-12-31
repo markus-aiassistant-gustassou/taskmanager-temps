@@ -1,0 +1,151 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
+
+component BotaoPrimarioNotas inherits Rectangle {
+    in property <string> texto;
+    callback clicou();
+
+    height: 32px;
+    width: max(88px, rotulo.width + 28px);
+    border-radius: 4px;
+    background: Tema.destaque;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    rotulo := Text {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: Tema.destaque-texto;
+    }
+
+    toque := TouchArea {
+        clicked => { root.clicou(); }
+    }
+}
+
+// Histórico de versões do app, no mesmo formato das notas do app Android.
+export component ConteudoNotas inherits Rectangle {
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 10px;
+
+        Text {
+            text: Dados.dialogo-titulo;
+            font-size: 18px;
+            font-weight: 600;
+            color: Tema.texto-primario;
+        }
+
+        Text {
+            width: parent.width;
+            text: "Histórico de versões do app. As mais novas aparecem primeiro.";
+            wrap: word-wrap;
+            font-size: 12px;
+            color: Tema.texto-secundario;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: 1px;
+            background: Tema.borda;
+        }
+
+        caixa-rolagem := Rectangle {
+            property <length> maximo-rolagem: max(0px, rolagem.content-height - rolagem.height);
+            width: parent.width;
+            vertical-stretch: 1;
+            background: transparent;
+
+            rolagem := Flickable {
+                x: 0;
+                y: 0;
+                width: parent.width - 8px;
+                height: parent.height;
+                content-width: self.width;
+                content-height: conteudo.height;
+
+                conteudo := VerticalLayout {
+                    width: rolagem.width;
+                    height: self.preferred-height;
+                    spacing: 16px;
+
+                    if Dados.notas-carregando: Text {
+                        width: parent.width;
+                        text: "Carregando notas de atualização...";
+                        wrap: word-wrap;
+                        font-size: 13px;
+                        color: Tema.texto-secundario;
+                    }
+
+                    if !Dados.notas-carregando && Dados.notas-erro != "": Text {
+                        width: parent.width;
+                        text: Dados.notas-erro;
+                        wrap: word-wrap;
+                        font-size: 13px;
+                        color: Tema.texto-primario;
+                    }
+
+                    if !Dados.notas-carregando && Dados.notas-erro == "" && Dados.notas-atualizacao.length == 0: Text {
+                        width: parent.width;
+                        text: "Nenhuma nota de atualização publicada.";
+                        wrap: word-wrap;
+                        font-size: 13px;
+                        color: Tema.texto-secundario;
+                    }
+
+                    for nota[index] in Dados.notas-atualizacao: VerticalLayout {
+                        width: parent.width;
+                        spacing: 6px;
+
+                        Text {
+                            text: "Versão " + nota.versao;
+                            font-size: 15px;
+                            font-weight: 600;
+                            color: Tema.texto-primario;
+                        }
+
+                        Text {
+                            width: parent.width;
+                            text: nota.texto;
+                            wrap: word-wrap;
+                            font-size: 13px;
+                            line-height-factor: 1.35;
+                            color: Tema.texto-primario;
+                        }
+                    }
+                }
+            }
+
+            if caixa-rolagem.maximo-rolagem > 0px: Rectangle {
+                x: parent.width - 4px;
+                y: (rolagem.height - self.height) * (-rolagem.content-y) / max(1px, caixa-rolagem.maximo-rolagem);
+                width: 4px;
+                height: max(24px, rolagem.height * rolagem.height / max(1px, rolagem.content-height));
+                border-radius: 2px;
+                background: Tema.barra-rolagem;
+                opacity: 0.8;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+
+            if !Dados.notas-carregando && Dados.notas-erro != "": BotaoCabecalho {
+                width: 160px;
+                texto: "Tentar novamente";
+                rotulo-acessivel: "Tentar carregar as notas de atualização novamente";
+                clicou => { Dados.abrir-notas-atualizacao(); }
+            }
+
+            BotaoPrimarioNotas {
+                texto: "Fechar";
+                clicou => { Dados.dialogo-cancelado(); }
+            }
+        }
+    }
+}

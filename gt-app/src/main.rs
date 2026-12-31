@@ -15,6 +15,7 @@ mod modelos_desempenho_cartoes;
 mod modelos_listas;
 mod modelos_selecao;
 mod modelos_temperaturas;
+mod notas;
 mod paginas;
 mod tema;
 mod trabalhadores;
@@ -138,6 +139,11 @@ fn executar() -> Result<(), Box<dyn std::error::Error>> {
     paginas::iniciar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
+    notas::registrar(&ui, &estado);
+    // Captura diagnostica: GT_ABRIR_NOTAS abre a janela de notas ao iniciar.
+    if std::env::var_os("GT_ABRIR_NOTAS").is_some() {
+        ui.global::<Dados>().invoke_abrir_notas_atualizacao();
+    }
     let (tema_config, sempre_visivel, pagina_inicial) = {
         let est = estado.borrow();
         (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)

@@ -62,6 +62,11 @@ export struct LinhaInfo {
     valor: string,
 }
 
+export struct NotaAtualizacao {
+    versao: string,
+    texto: string,
+}
+
 export struct LinhaTemperatura {
     cabecalho: bool,
     titulo: string,
@@ -192,6 +197,9 @@ export global Dados {
     in-out property <string> atualizacao-status: "Toque em Verificar atualizações para procurar uma versão nova no GitHub.";
     in-out property <bool> atualizacao-disponivel: false;
     in-out property <bool> atualizacao-baixando: false;
+    in-out property <[NotaAtualizacao]> notas-atualizacao: [];
+    in-out property <bool> notas-carregando: false;
+    in-out property <string> notas-erro: "";
 
     callback processo-clicado(int);
     callback processo-duplo-clique(int);
@@ -209,6 +217,7 @@ export global Dados {
     callback config-opcao-mudou(string, bool);
     callback verificar-atualizacao();
     callback instalar-atualizacao();
+    callback abrir-notas-atualizacao();
     callback acao-cabecalho(string);
     callback menu-contexto(string, int, length, length);
     callback menu-item-clicado(int);

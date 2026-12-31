@@ -124,6 +124,38 @@ fn verificar_json_invalido() {
     );
 }
 
+const JSON_NOTAS: &str = r#"[
+  {"tag_name": "v0.9.0", "body": "Notas antigas", "draft": false, "prerelease": false},
+  {"tag_name": "v0.10.0", "body": "Notas novas", "draft": false, "prerelease": false}
+]"#;
+
+// A lista de notas vem da mais nova para a mais antiga.
+#[test]
+fn listar_notas_ordena_da_mais_nova() {
+    let (base, trabalho) = servidor(resposta_200(JSON_NOTAS.as_bytes()));
+    let url = format!("{base}/releases");
+    let notas = listar_notas_em(&url).expect("notas");
+    let _ = trabalho.join();
+    let versoes: Vec<&str> = notas.iter().map(|nota| nota.versao.as_str()).collect();
+    assert_eq!(versoes, vec!["0.10.0", "0.9.0"]);
+    assert_eq!(notas[0].notas, "Notas novas");
+}
+
+// Erro HTTP ao carregar notas usa a mensagem propria com o codigo.
+#[test]
+fn listar_notas_http_404() {
+    let (base, trabalho) = servidor(
+        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec(),
+    );
+    let url = format!("{base}/releases");
+    let erro = listar_notas_em(&url).expect_err("deveria falhar");
+    let _ = trabalho.join();
+    assert_eq!(
+        erro.mensagem(),
+        "Não foi possível carregar as notas de atualização agora (HTTP 404). Tente novamente em alguns instantes."
+    );
+}
+
 // Download confere hash, grava o conteudo e avisa o progresso ate 100.
 #[test]
 fn baixar_confere_hash_e_progresso() {

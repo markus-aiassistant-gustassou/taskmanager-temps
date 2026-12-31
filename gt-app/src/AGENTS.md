@@ -75,8 +75,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 204-325 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 328-335 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.novo` | 207-331 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 334-341 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
 
 ### `estado.rs`
 
@@ -90,12 +90,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 47-62 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `alca_da_janela` | 65-73 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
-| `ocultar_para_bandeja` | 76-88 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
-| `restaurar_da_bandeja` | 91-105 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 108-111 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 119-333 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 48-63 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `alca_da_janela` | 66-74 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
+| `ocultar_para_bandeja` | 77-89 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
+| `restaurar_da_bandeja` | 92-106 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
+| `fechar` | 109-112 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+| `executar` | 120-339 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `menus.rs`
 
@@ -172,6 +172,16 @@
 | `minmax_sensor` | 74-83 | `sensor: &LeituraSensor` | Monta o texto de mínimo e máximo do sensor, quando medidos. |
 | `definir_temperaturas` | 86-191 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
 
+### `notas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `registrar` | 15-25 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Registra o callback que abre a janela de notas de atualizacao. |
+| `falhar` | 28-32 | `dados: &Dados, mensagem: &str` | Mostra o erro de carga e limpa a lista. |
+| `abrir` | 35-56 | `ui: &MainWindow, est: &mut EstadoApp` | Abre a janela e busca as releases quando nao ha pedido em andamento. |
+| `modelo_das_notas` | 59-76 | `releases: &[InfoAtualizacao]` | Converte as releases recebidas no modelo exibido pela janela. |
+| `receber` | 79-95 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de notas, se houver. |
+
 ### `paginas.rs`
 
 | Function | Lines | Parameters | Description |
@@ -179,17 +189,17 @@
 | `texto` | 16-18 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 21-32 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
 | `iniciar` | 35-42 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 45-186 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `receber_processos` | 189-206 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 209-221 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 224-246 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 249-280 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `receber_historico` | 283-304 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 307-316 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 319-329 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 332-342 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 345-359 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 362-372 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `ciclo` | 45-187 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `receber_processos` | 190-207 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
+| `receber_desempenho` | 210-222 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 225-247 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 250-281 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `receber_historico` | 284-305 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 308-317 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 320-330 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 333-343 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 346-360 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 363-373 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
 
 ### `tema.rs`
 

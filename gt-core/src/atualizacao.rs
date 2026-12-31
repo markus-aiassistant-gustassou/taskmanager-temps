@@ -95,16 +95,11 @@ pub fn tem_atualizacao(versao_atual: &str, versao_nova: &str) -> bool {
     }
 }
 
-/// Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida.
-///
-/// # Errors
-///
-/// Nao devolve erro: JSON invalido ou tag invalida resultam em `None`, como no C#.
-pub fn interpretar_release(json: &str) -> Option<InfoAtualizacao> {
-    let raiz: serde_json::Value = serde_json::from_str(json).ok()?;
+/// Monta as informacoes basicas de um objeto de release, sem os assets.
+fn dados_da_release(raiz: &serde_json::Value) -> Option<InfoAtualizacao> {
     let tag = raiz.get("tag_name")?.as_str().unwrap_or("").to_string();
     let versao = normalizar_versao(&tag)?;
-    let mut info = InfoAtualizacao {
+    Some(InfoAtualizacao {
         tag,
         versao,
         pagina_url: raiz
@@ -114,7 +109,17 @@ pub fn interpretar_release(json: &str) -> Option<InfoAtualizacao> {
             .to_string(),
         notas: raiz.get("body").and_then(|v| v.as_str()).unwrap_or("").to_string(),
         instalador: None,
-    };
+    })
+}
+
+/// Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida.
+///
+/// # Errors
+///
+/// Nao devolve erro: JSON invalido ou tag invalida resultam em `None`, como no C#.
+pub fn interpretar_release(json: &str) -> Option<InfoAtualizacao> {
+    let raiz: serde_json::Value = serde_json::from_str(json).ok()?;
+    let mut info = dados_da_release(&raiz)?;
 
     let assets = raiz.get("assets").and_then(|v| v.as_array());
     for asset in assets.into_iter().flatten() {
@@ -145,6 +150,94 @@ pub fn interpretar_release(json: &str) -> Option<InfoAtualizacao> {
         break;
     }
     Some(info)
+}
+
+/// Interpreta a lista de releases do GitHub, sem rascunhos nem pre-releases.
+///
+/// A lista volta da versao mais nova para a mais antiga; None quando o JSON
+/// nao e uma lista.
+pub fn interpretar_releases(json: &str) -> Option<Vec<InfoAtualizacao>> {
+    let raiz: Vec<serde_json::Value> = serde_json::from_str(json).ok()?;
+    let mut notas: Vec<InfoAtualizacao> = raiz
+        .iter()
+        .filter(|item| {
+            !item.get("draft").and_then(|v| v.as_bool()).unwrap_or(false)
+                && !item.get("prerelease").and_then(|v| v.as_bool()).unwrap_or(false)
+        })
+        .filter_map(dados_da_release)
+        .collect();
+    notas.sort_by(|a, b| versao_tupla(&b.tag).cmp(&versao_tupla(&a.tag)));
+    Some(notas)
+}
+
+/// Remove marcacao Markdown simples, como links, negrito e codigo inline.
+fn limpar_marcacao_inline(linha: &str) -> String {
+    let mut sem_links = String::new();
+    let mut resto = linha;
+    while let Some(inicio) = resto.find('[') {
+        let apos_inicio = &resto[inicio + 1..];
+        let Some(fim_texto) = apos_inicio.find("](") else {
+            sem_links.push_str(&resto[..inicio + 1]);
+            resto = apos_inicio;
+            continue;
+        };
+        let depois = &apos_inicio[fim_texto + 2..];
+        let Some(fim_url) = depois.find(')') else {
+            sem_links.push_str(&resto[..inicio + 1]);
+            resto = apos_inicio;
+            continue;
+        };
+        sem_links.push_str(&resto[..inicio]);
+        sem_links.push_str(&apos_inicio[..fim_texto]);
+        resto = &depois[fim_url + 1..];
+    }
+    sem_links.push_str(resto);
+    sem_links
+        .replace("**", "")
+        .replace("__", "")
+        .replace('`', "")
+        .trim()
+        .to_string()
+}
+
+/// Converte as notas Markdown da release em texto legivel pela interface.
+///
+/// A secao tecnica de SHA-256 e a linha de verificacao que vem depois dela
+/// ficam fora das notas exibidas no aplicativo.
+pub fn formatar_notas(texto: &str) -> String {
+    let normalizado = texto.replace("\r\n", "\n").replace('\r', "\n");
+    let mut linhas: Vec<String> = Vec::new();
+    for bruta in normalizado.split('\n') {
+        let inicio = bruta.trim().trim_start_matches('#').trim();
+        if inicio.eq_ignore_ascii_case("sha-256")
+            || inicio.to_ascii_lowercase().starts_with("sha-256:")
+        {
+            break;
+        }
+        let mut linha = bruta.trim().to_string();
+        for prefixo in ["### ", "## ", "# ", "> "] {
+            if let Some(resto) = linha.strip_prefix(prefixo) {
+                linha = resto.trim().to_string();
+                break;
+            }
+        }
+        if let Some(resto) = linha.strip_prefix("- ").or_else(|| linha.strip_prefix("* ")) {
+            linha = format!("• {}", limpar_marcacao_inline(resto));
+        } else {
+            linha = limpar_marcacao_inline(&linha);
+        }
+        if linha.is_empty() {
+            if linhas.last().is_some_and(|ultima| !ultima.is_empty()) {
+                linhas.push(String::new());
+            }
+        } else {
+            linhas.push(linha);
+        }
+    }
+    while linhas.last().is_some_and(|linha| linha.is_empty()) {
+        linhas.pop();
+    }
+    linhas.join("\n")
 }
 
 #[cfg(test)]
@@ -199,5 +292,48 @@ mod test {
         let json = JSON_RELEASE.replace("taskmanager-temps-setup.exe", "outro.exe");
         let info = interpretar_release(&json).expect("release valida");
         assert!(info.instalador.is_none());
+    }
+
+    const JSON_RELEASES: &str = r#"[
+      {"tag_name": "v0.9.5", "draft": false, "prerelease": false, "body": "Mais nova"},
+      {"tag_name": "v0.11.0-rc.1", "draft": false, "prerelease": true, "body": "Pre-release"},
+      {"tag_name": "v0.10.0", "draft": false, "prerelease": false, "body": "Versao dez"},
+      {"tag_name": "v0.9.4", "draft": true, "prerelease": false, "body": "Rascunho"},
+      {"tag_name": "invalida", "draft": false, "prerelease": false, "body": "Ignorar"},
+      {"tag_name": "v0.9.0", "draft": false, "prerelease": false, "body": ""}
+    ]"#;
+
+    // A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao.
+    #[test]
+    fn interpretar_releases_ordena_da_mais_nova() {
+        let notas = interpretar_releases(JSON_RELEASES).expect("lista valida");
+        let versoes: Vec<&str> = notas.iter().map(|nota| nota.versao.as_str()).collect();
+        assert_eq!(versoes, vec!["0.10.0", "0.9.5", "0.9.0"]);
+        assert_eq!(notas[0].notas, "Versao dez");
+        assert!(interpretar_releases("nao e lista").is_none());
+    }
+
+    // As notas viram texto legivel, com marcadores e sem marcacao Markdown.
+    #[test]
+    fn formatar_notas_limpa_marcacao() {
+        let texto = "Correção de exemplos.\r\n\r\n- Item com `código` e **destaque**.\n- [Link](https://exemplo.test) no fim.\n### Título\n\n\nFim.\n";
+        assert_eq!(
+            formatar_notas(texto),
+            "Correção de exemplos.\n\n• Item com código e destaque.\n• Link no fim.\nTítulo\n\nFim."
+        );
+    }
+
+    // A secao de hashes e verificacao nao entra nas notas mostradas no app.
+    #[test]
+    fn formatar_notas_corta_secao_sha256() {
+        let texto = "Resumo da versão.\n\n- Mudança visível.\n\nSHA-256:\n\n- `app.exe`: `abc`\n\nVerificação: suíte completa.\n";
+        assert_eq!(
+            formatar_notas(texto),
+            "Resumo da versão.\n\n• Mudança visível."
+        );
+        assert_eq!(
+            formatar_notas("Menciona SHA-256, mas continua.\n"),
+            "Menciona SHA-256, mas continua."
+        );
     }
 }

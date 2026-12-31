@@ -232,3 +232,16 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   esquerdo da janela: quadrado azul `#2D7DD2` com uma linha branca de pulso.
 - O desenho anterior, com lista de tarefas e termômetro, foi substituído.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.10.0 (notas de atualização)
+
+- O cartão Atualizações da página Configurações ganha o botão Notas de
+  atualização ao lado de Verificar atualizações.
+- O botão abre uma janela com título, a frase de introdução do app Android e o
+  histórico de versões, das mais novas para as mais antigas, com as notas de
+  cada release publicada no GitHub, sem a seção técnica de SHA-256 nem a linha
+  de verificação. A janela permite rolar o conteúdo e tem estados de
+  carregamento, erro com Tentar novamente e lista vazia.
+- Em janela estreita, o botão Baixar e instalar passa para a linha de baixo
+  para não sobrepor os outros dois botões.
+- Nenhuma mudança na política de coleta de sensores.

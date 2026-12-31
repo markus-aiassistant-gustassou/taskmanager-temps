@@ -1,6 +1,7 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
 import { BotaoCabecalho } from "componentes.slint";
+import { ConteudoNotas } from "notas_dialogo.slint";
 
 component BotaoPrimario inherits Rectangle {
     in property <string> texto;
@@ -308,9 +309,10 @@ component ConteudoColunas inherits Rectangle {
 }
 
 export component DialogoSobreposicao inherits Rectangle {
-    property <length> altura: Dados.dialogo-tipo == "nova-tarefa" ? 252px
+    property <length> altura: Dados.dialogo-tipo == "notas" ? min(560px, root.height - 32px)
+        : (Dados.dialogo-tipo == "nova-tarefa" ? 252px
         : (Dados.dialogo-tipo == "afinidade" ? 316px
-        : (Dados.dialogo-tipo == "colunas" ? 150px + Dados.caixas.length * 36px : 198px));
+        : (Dados.dialogo-tipo == "colunas" ? 150px + Dados.caixas.length * 36px : 198px)));
 
     background: #80000000;
 
@@ -348,6 +350,13 @@ export component DialogoSobreposicao inherits Rectangle {
         }
 
         if Dados.dialogo-tipo == "colunas": ConteudoColunas {
+            x: 24px;
+            y: 18px;
+            width: parent.width - 48px;
+            height: parent.height - 36px;
+        }
+
+        if Dados.dialogo-tipo == "notas": ConteudoNotas {
             x: 24px;
             y: 18px;
             width: parent.width - 48px;

@@ -25,10 +25,17 @@
 | `versao_tupla` | 53-82 | `texto: &str` | Converte uma versao em texto para a tupla maior, menor e correcao. |
 | `normalizar_versao` | 85-88 | `texto: &str` | Normaliza uma tag como "v0.7.0" para "0.7.0"; None quando nao e versao valida. |
 | `tem_atualizacao` | 91-96 | `versao_atual: &str, versao_nova: &str` | Verdadeiro quando a versao nova e maior que a atual. |
-| `interpretar_release` | 103-148 | `json: &str` | Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida. |
-| `test.normalizar_e_comparar_versoes` | 176-183 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
-| `test.interpretar_release_encontra_setup` | 187-194 | none | A release de teste resolve a versao e o asset do instalador. |
-| `test.interpretar_release_sem_setup` | 198-202 | none | Sem o asset do instalador, a release continua valida sem instalador. |
+| `dados_da_release` | 99-113 | `raiz: &serde_json::Value` | Monta as informacoes basicas de um objeto de release, sem os assets. |
+| `interpretar_release` | 120-153 | `json: &str` | Interpreta o JSON da ultima release; None quando a tag nao e uma versao valida. |
+| `interpretar_releases` | 159-171 | `json: &str` | Interpreta a lista de releases do GitHub, sem rascunhos nem pre-releases. |
+| `limpar_marcacao_inline` | 174-201 | `linha: &str` | Remove marcacao Markdown simples, como links, negrito e codigo inline. |
+| `formatar_notas` | 207-241 | `texto: &str` | Converte as notas Markdown da release em texto legivel pela interface. |
+| `test.normalizar_e_comparar_versoes` | 269-276 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
+| `test.interpretar_release_encontra_setup` | 280-287 | none | A release de teste resolve a versao e o asset do instalador. |
+| `test.interpretar_release_sem_setup` | 291-295 | none | Sem o asset do instalador, a release continua valida sem instalador. |
+| `test.interpretar_releases_ordena_da_mais_nova` | 308-314 | none | A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao. |
+| `test.formatar_notas_limpa_marcacao` | 318-324 | none | As notas viram texto legivel, com marcadores e sem marcacao Markdown. |
+| `test.formatar_notas_corta_secao_sha256` | 328-338 | none | A secao de hashes e verificacao nao entra nas notas mostradas no app. |
 
 ### `calculos.rs`
 
