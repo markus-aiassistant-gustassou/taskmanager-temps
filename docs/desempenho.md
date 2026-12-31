@@ -245,3 +245,9 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
 - Em janela estreita, o botão Baixar e instalar passa para a linha de baixo
   para não sobrepor os outros dois botões.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.10.1 (alinhamento do ícone de nova tarefa)
+
+- O ícone do botão Executar nova tarefa, no cabeçalho, passa a ficar
+  centralizado na mesma linha do texto, como o ícone de Pausar.
+- Nenhuma mudança na política de coleta de sensores.

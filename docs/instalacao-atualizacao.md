@@ -36,7 +36,7 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.10.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.10.1 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`, e o portátil é o mesmo executável da build, como `taskmanager-temps.exe`. O `HAWK.sys` deve ser o arquivo oficial 1.0.1 do BlackSharp.Driver, com SHA-256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0` e assinatura Microsoft válida. A versão passada ao Inno Setup precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release. O AppId fixo no `.iss` e a constante `APP_ID_INSTALADOR` do atualizador Rust (`gt-core/src/atualizacao.rs`, usada pela detecção de instalação em `gt-platform/src/atualizador.rs`) garantem que a atualização substitua a instalação anterior, inclusive a versão C# 0.8.1.
