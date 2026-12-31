@@ -156,23 +156,39 @@ pub fn perguntar_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
     let Some(leitura) = est.paginas.sen_ultima.as_ref() else {
         return;
     };
-    if !gt_platform::pawnio::precisa_instalar_pawnio(
+    let precisa_atualizar = gt_platform::pawnio::precisa_instalar_pawnio(
         leitura.pawnio_instalado,
         &leitura.versao_pawnio,
-    ) {
+    );
+    let precisa_reparar = gt_platform::pawnio::precisa_reparar_pawnio(
+        leitura.pawnio_instalado,
+        leitura.pawnio_precisa_reparo,
+    );
+    if !precisa_atualizar && !precisa_reparar {
         return;
     }
-    let mensagem = if leitura.pawnio_instalado {
-        "O driver PawnIO está desatualizado. Quer atualizar agora para ler a temperatura do processador?"
+    let (mensagem, botao) = if precisa_reparar {
+        (
+            "O driver PawnIO está instalado, mas o Windows não permitiu abrir o dispositivo. Quer reinstalar agora?",
+            "Reinstalar",
+        )
+    } else if leitura.pawnio_instalado {
+        (
+            "O driver PawnIO está desatualizado. Quer atualizar agora para ler a temperatura do processador?",
+            "Instalar",
+        )
     } else {
-        "O driver PawnIO não está instalado. Ele é o componente que permite ler a temperatura do processador. Quer instalar agora?"
+        (
+            "O driver PawnIO não está instalado. Ele é o componente que permite ler a temperatura do processador. Quer instalar agora?",
+            "Instalar",
+        )
     };
     abrir_confirmar(
         ui,
         est,
         "PawnIO",
         mensagem,
-        "Instalar",
+        botao,
         AcaoPendente::InstalarPawnio,
     );
 }

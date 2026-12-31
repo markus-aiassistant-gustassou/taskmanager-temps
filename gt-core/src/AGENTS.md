@@ -253,8 +253,8 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `LeituraSensor.default` | 53-69 | none | Leitura vazia em graus Celsius, como o padrao da versao C#. |
-| `test.padrao_de_leitura_sensor` | 192-197 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
-| `test.padrao_de_sensores_leitura` | 201-207 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
+| `test.padrao_de_leitura_sensor` | 194-199 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
+| `test.padrao_de_sensores_leitura` | 203-209 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
 
 ### `tempo.rs`
 

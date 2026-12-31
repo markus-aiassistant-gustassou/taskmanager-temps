@@ -61,15 +61,15 @@
 | `ler_caixas` | 99-107 | `dados: &Dados` | Le as caixas marcaveis atuais da interface. |
 | `abrir_afinidade` | 110-133 | `ui: &MainWindow, est: &mut EstadoApp, pid: u32` | Abre a caixa de afinidade do processador do processo escolhido. |
 | `abrir_colunas` | 136-152 | `ui: &MainWindow, est: &mut EstadoApp` | Abre a selecao de colunas de GPU da pagina Processos. |
-| `perguntar_pawnio` | 155-178 | `ui: &MainWindow, est: &mut EstadoApp` | Pergunta se deve instalar ou atualizar o driver PawnIO agora. |
-| `confirmar_dialogo` | 181-198 | `ui: &MainWindow, est: &mut EstadoApp` | Executa o botao principal da caixa aberta, como o OK do C#. |
-| `confirmar_nova_tarefa` | 201-217 | `ui: &MainWindow, est: &mut EstadoApp` | Executa a nova tarefa digitada e guarda o comando no historico. |
-| `confirmar_afinidade` | 220-242 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a mascara de afinidade marcada, recusando mascara vazia. |
-| `confirmar_colunas` | 245-254 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
-| `caixa_clicada` | 257-272 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
-| `abrir_menu` | 275-300 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
-| `fechar_menu` | 303-306 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
-| `menu_item_clicado` | 309-318 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
+| `perguntar_pawnio` | 155-194 | `ui: &MainWindow, est: &mut EstadoApp` | Pergunta se deve instalar ou atualizar o driver PawnIO agora. |
+| `confirmar_dialogo` | 197-214 | `ui: &MainWindow, est: &mut EstadoApp` | Executa o botao principal da caixa aberta, como o OK do C#. |
+| `confirmar_nova_tarefa` | 217-233 | `ui: &MainWindow, est: &mut EstadoApp` | Executa a nova tarefa digitada e guarda o comando no historico. |
+| `confirmar_afinidade` | 236-258 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a mascara de afinidade marcada, recusando mascara vazia. |
+| `confirmar_colunas` | 261-270 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
+| `caixa_clicada` | 273-288 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
+| `abrir_menu` | 291-316 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
+| `fechar_menu` | 319-322 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
+| `menu_item_clicado` | 325-334 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
 
 ### `estado_paginas.rs`
 
@@ -90,12 +90,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 47-53 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `alca_da_janela` | 56-64 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
-| `ocultar_para_bandeja` | 67-79 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
-| `restaurar_da_bandeja` | 82-96 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 99-102 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 110-322 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 47-62 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `alca_da_janela` | 65-73 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
+| `ocultar_para_bandeja` | 76-88 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
+| `restaurar_da_bandeja` | 91-105 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
+| `fechar` | 108-111 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+| `executar` | 119-331 | none | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `menus.rs`
 
@@ -170,7 +170,7 @@
 | `valor_sensor` | 49-59 | `sensor: &LeituraSensor` | Formata o valor atual do sensor com a unidade. |
 | `fracao_barra` | 62-71 | `sensor: &LeituraSensor` | Fração de preenchimento da barra de um sensor. |
 | `minmax_sensor` | 74-83 | `sensor: &LeituraSensor` | Monta o texto de mínimo e máximo do sensor, quando medidos. |
-| `definir_temperaturas` | 86-178 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+| `definir_temperaturas` | 86-191 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
 
 ### `paginas.rs`
 

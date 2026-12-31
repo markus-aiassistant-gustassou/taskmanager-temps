@@ -45,6 +45,15 @@ slint::include_modules!();
 
 // Abre a janela, liga os callbacks e executa o loop da interface.
 fn main() {
+    if !gt_platform::elevacao::processo_elevado() {
+        match gt_platform::elevacao::reabrir_elevado() {
+            Ok(()) => return,
+            Err(erro) => {
+                gt_platform::elevacao::avisar_erro(&erro);
+                return;
+            }
+        }
+    }
     if let Err(erro) = executar() {
         eprintln!("Nao foi possivel abrir o Gerenciador de Tarefas: {erro}");
         diagnostico::registrar("Aplicativo", &erro.to_string());

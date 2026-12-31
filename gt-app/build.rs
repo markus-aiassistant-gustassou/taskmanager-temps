@@ -62,7 +62,7 @@ fn encontrar_rc() -> Option<PathBuf> {
 
 /// Gera o .rc de versao e compila os recursos do Windows para o executavel.
 fn embutir_recursos(saida: &Path) {
-    let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.2".to_string());
+    let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.3".to_string());
     let mut partes: Vec<&str> = versao.split('.').collect();
     while partes.len() < 4 {
         partes.push("0");

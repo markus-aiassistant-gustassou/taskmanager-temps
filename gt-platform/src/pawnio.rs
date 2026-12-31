@@ -267,6 +267,16 @@ pub fn precisa_instalar_pawnio(instalado: bool, versao: &str) -> bool {
     numeros < [2, 0, 0, 0]
 }
 
+/// Verdadeiro quando o PawnIO esta instalado mas nao abriu o dispositivo.
+pub fn precisa_reparar_pawnio(instalado: bool, falhou_abertura: bool) -> bool {
+    instalado && falhou_abertura
+}
+
+/// Verdadeiro quando a falha indica que o dispositivo do PawnIO nao abriu.
+pub fn erro_indica_reparo(erro: &ErroSensor) -> bool {
+    matches!(erro, ErroSensor::SemDriver(_))
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -278,6 +288,26 @@ mod test {
         assert!(precisa_instalar_pawnio(true, "1.9.0.0"));
         assert!(!precisa_instalar_pawnio(true, "2.2.0.0"));
         assert!(!precisa_instalar_pawnio(true, "texto-invalido"));
+    }
+
+    // Instalado e sem abrir o dispositivo pede reparo; ausente nao.
+    #[test]
+    fn regra_de_reparo() {
+        assert!(precisa_reparar_pawnio(true, true));
+        assert!(!precisa_reparar_pawnio(true, false));
+        assert!(!precisa_reparar_pawnio(false, true));
+        assert!(!precisa_reparar_pawnio(false, false));
+    }
+
+    // So a falha ao abrir o dispositivo pede reinstalacao do driver.
+    #[test]
+    fn erro_de_abertura_indica_reparo() {
+        assert!(erro_indica_reparo(&ErroSensor::SemDriver(5)));
+        assert!(!erro_indica_reparo(&ErroSensor::CarregamentoFalhou(5)));
+        assert!(!erro_indica_reparo(&ErroSensor::ExecucaoFalhou {
+            funcao: "ioctl_read_msr".to_string(),
+            codigo: 5,
+        }));
     }
 
     // Na maquina de referencia o driver esta instalado e com versao 2.x.

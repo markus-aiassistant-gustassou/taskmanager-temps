@@ -9,7 +9,9 @@ use gt_core::paginas::{
     traduzir_conta, traduzir_estado_servico, traduzir_tipo_inicio, ItemServico,
 };
 
-use crate::hawk::winapi::{invalido, para_wide, CloseServiceHandle, Handle, OpenSCManagerW, OpenServiceW};
+use crate::hawk::winapi::{
+    invalido, para_wide, ultimo_erro, CloseServiceHandle, Handle, OpenSCManagerW, OpenServiceW,
+};
 use crate::inicializacao::expandir_ambiente;
 use crate::registro::{ChaveRegistro, RaizRegistro};
 use crate::servicos_scm;
@@ -176,11 +178,11 @@ pub fn ler_servicos() -> Vec<ItemServico> {
 }
 
 /// Abre o servico no SCM com os acessos necessarios para controle.
-fn abrir_servico(nome: &str) -> Option<(Handle, Handle)> {
+fn abrir_servico(nome: &str) -> Result<(Handle, Handle), i32> {
     // SAFETY: maquina e banco nulos usam o SCM local.
     let gerente = unsafe { OpenSCManagerW(std::ptr::null(), std::ptr::null(), SC_MANAGER_CONNECT) };
     if invalido(gerente) {
-        return None;
+        return Err(ultimo_erro());
     }
     let nome_wide = para_wide(nome);
     // SAFETY: nome termina em zero e o gerente esta aberto.
@@ -192,13 +194,14 @@ fn abrir_servico(nome: &str) -> Option<(Handle, Handle)> {
         )
     };
     if invalido(servico) {
+        let codigo = ultimo_erro();
         // SAFETY: gerente aberto acima e ainda nao fechado.
         unsafe {
             CloseServiceHandle(gerente);
         }
-        return None;
+        return Err(codigo);
     }
-    Some((gerente, servico))
+    Ok((gerente, servico))
 }
 
 /// Inicia um servico.
@@ -247,9 +250,34 @@ fn esperar_parado(servico: Handle, limite_ms: u64) -> bool {
     }
 }
 
+/// Espera o servico ficar em execucao, ate o limite em milissegundos.
+fn esperar_iniciado(servico: Handle, limite_ms: u64) -> bool {
+    let inicio = Instant::now();
+    loop {
+        let mut status = ServiceStatus {
+            service_type: 0,
+            current_state: 0,
+            controls_accepted: 0,
+            win32_exit_code: 0,
+            service_specific_exit_code: 0,
+            check_point: 0,
+            wait_hint: 0,
+        };
+        // SAFETY: handle aberto com SERVICE_QUERY_STATUS.
+        let ok = unsafe { QueryServiceStatus(servico, &mut status) != 0 };
+        if ok && status.current_state == 4 {
+            return true;
+        }
+        if inicio.elapsed().as_millis() as u64 >= limite_ms {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 /// Controla um servico: iniciar, parar ou reiniciar.
 pub fn controlar_servico(nome: &str, acao: &str) -> bool {
-    let Some((gerente, servico)) = abrir_servico(nome) else {
+    let Ok((gerente, servico)) = abrir_servico(nome) else {
         return false;
     };
     let resultado = match acao {
@@ -311,6 +339,38 @@ pub fn servico_em_execucao(nome: &str) -> bool {
     em_execucao
 }
 
+/// Tenta iniciar um servico parado e devolve o codigo do Windows em caso de falha.
+///
+/// # Errors
+///
+/// Retorna o codigo de erro quando o servico nao existe, nao pode ser aberto
+/// ou o Windows recusa a inicializacao.
+pub fn iniciar_servico(nome: &str) -> Result<(), i32> {
+    if servico_em_execucao(nome) {
+        return Ok(());
+    }
+    let (gerente, servico) = abrir_servico(nome)?;
+    let iniciou = iniciar(servico);
+    let codigo = if iniciou { 0 } else { ultimo_erro() };
+    let ficou_pronto = if iniciou {
+        esperar_iniciado(servico, 5_000)
+    } else {
+        codigo == 1056
+    };
+    // SAFETY: handles abertos acima, fechados uma unica vez.
+    unsafe {
+        CloseServiceHandle(servico);
+        CloseServiceHandle(gerente);
+    }
+    if ficou_pronto {
+        Ok(())
+    } else if codigo != 0 {
+        Err(codigo)
+    } else {
+        Err(1053)
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -333,5 +393,6 @@ mod test {
     fn servico_inexistente_recusa() {
         assert!(!controlar_servico("servico-inexistente-gt", "iniciar"));
         assert!(!controlar_servico("servico-inexistente-gt", "parar"));
+        assert!(iniciar_servico("servico-inexistente-gt").is_err());
     }
 }

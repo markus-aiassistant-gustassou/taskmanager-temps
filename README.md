@@ -25,8 +25,8 @@ Com o programa instalado, dá para atualizar por ele mesmo: página Configuraç�
 ## Requisitos
 
 - Windows 11 x64.
-- Administrador para abrir (manifesto exige elevação; os drivers de sensores exigem para ler processador e placa mãe).
-- Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`.
+- Administrador para abrir (manifesto exige elevação; os drivers de sensores exigem para ler processador e placa mãe). Se uma build for aberta sem essa elevação, o próprio programa pede ao Windows para reabrir como administrador.
+- Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Se o serviço estiver parado, o programa tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página oferece o botão Reinstalar PawnIO. As ferramentas de apoio são executadas sem janela de console.
 - Para temperatura e ventoinhas da placa mãe: driver HAWK 1.0.1 (BlackSharp.Driver, licença MPL-2.0). Nas builds de release, o `HAWK.sys` oficial assinado vai embutido no executável e é gravado em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys` na abertura quando ainda não existe. Sem o driver, ou em placa sem o chip ITE suportado, CPU, GPU e discos continuam funcionando e a página Temperaturas não mostra aviso de erro; o detalhe fica no `diagnostico.log`.
 
 ## Onde ficam os dados
@@ -63,7 +63,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.9.2 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.9.3 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

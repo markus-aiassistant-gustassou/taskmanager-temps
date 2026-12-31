@@ -1620,7 +1620,7 @@ dependencies = [
 
 [[package]]
 name = "gt-app"
-version = "0.9.2"
+version = "0.9.3"
 dependencies = [
  "gt-core",
  "gt-platform",

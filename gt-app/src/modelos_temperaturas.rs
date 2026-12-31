@@ -91,6 +91,7 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
         dados.set_temperaturas_altura(0.0);
         dados.set_temperatura_detalhe(texto("Lendo sensores..."));
         dados.set_temperatura_mostrar_instalar(false);
+        dados.set_temperatura_texto_instalar(texto("Instalar PawnIO"));
         return;
     };
     let grupos = [
@@ -158,12 +159,24 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_temperaturas(ModelRc::new(VecModel::from(linhas)));
     dados.set_temperaturas_altura(altura);
     dados.set_temperatura_resumo(texto("Temperaturas do hardware"));
-    let precisa_pawnio =
+    let precisa_atualizar =
         gt_platform::pawnio::precisa_instalar_pawnio(leitura.pawnio_instalado, &leitura.versao_pawnio);
+    let precisa_reparar = gt_platform::pawnio::precisa_reparar_pawnio(
+        leitura.pawnio_instalado,
+        leitura.pawnio_precisa_reparo,
+    );
+    let precisa_pawnio = precisa_atualizar || precisa_reparar;
     dados.set_temperatura_mostrar_instalar(precisa_pawnio);
-    let aviso = if precisa_pawnio && !leitura.pawnio_instalado {
+    dados.set_temperatura_texto_instalar(texto(if precisa_reparar {
+        "Reinstalar PawnIO"
+    } else {
+        "Instalar PawnIO"
+    }));
+    let aviso = if !leitura.pawnio_instalado {
         "Para ver processador e placa mãe, instale o driver PawnIO ou use o botão Instalar PawnIO.".to_string()
-    } else if precisa_pawnio {
+    } else if precisa_reparar {
+        "O driver PawnIO está instalado, mas o Windows não permitiu abrir o dispositivo. Use o botão Reinstalar PawnIO.".to_string()
+    } else if precisa_atualizar {
         "O driver PawnIO está desatualizado. Atualize para ler processador e placa mãe.".to_string()
     } else {
         leitura.mensagem.clone()

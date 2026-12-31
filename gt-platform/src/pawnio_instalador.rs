@@ -6,6 +6,7 @@
 
 use std::fs::OpenOptions;
 use std::io::Write;
+use std::process::Stdio;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Mensagem usada quando a compilacao nao embutiu o instalador do PawnIO.
@@ -48,8 +49,11 @@ pub fn instalar(bytes_setup: &[u8]) -> Result<i32, String> {
         return Err(SEM_INSTALADOR_EMBUTIDO.to_string());
     }
     let caminho = gravar_temporario(bytes_setup)?;
-    let resultado = std::process::Command::new(&caminho)
+    let resultado = crate::processo_externo::comando_oculto(&caminho)
         .arg("-install")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .status()
         .map_err(|erro| format!("Não foi possível iniciar o instalador do PawnIO: {erro}"));
     let _ = std::fs::remove_file(&caminho);

@@ -7,6 +7,7 @@
 - As configurações e o `diagnostico.log` ficam em `%LOCALAPPDATA%\GerenciadorTemperaturas` e não são apagados na desinstalação.
 - O arquivo `taskmanager-temps.exe` portátil continua na release para quem prefere não instalar. A cópia portátil verifica versões, mas não instala a atualização sozinha.
 - Na abertura, se o driver HAWK ainda não estiver em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys`, o aplicativo grava ali a cópia assinada que traz embutida. O aviso de terceiros fica em `THIRD_PARTY_NOTICES.md` na pasta de instalação, e as licenças em `licenses\MPL-2.0.txt`, `licenses\GPL-2.0.txt` e `licenses\PawnIO-NOTICE.txt`. A cópia portátil recebe os mesmos textos no arquivo `taskmanager-temps-licencas.zip` da release.
+- O aplicativo precisa de administrador; se for aberto sem essa elevação, pede ao Windows para reabrir como administrador. Se o serviço do PawnIO estiver parado, tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página Temperaturas oferece Reinstalar PawnIO. As chamadas internas ao `nvidia-smi`, ao `logman` e ao instalador do PawnIO não abrem janela de console.
 
 ## Como atualizar pelo próprio programa
 
@@ -33,7 +34,7 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.9.2 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.9.3 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`, e o portátil é o mesmo executável da build, como `taskmanager-temps.exe`. O `HAWK.sys` deve ser o arquivo oficial 1.0.1 do BlackSharp.Driver, com SHA-256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0` e assinatura Microsoft válida. A versão passada ao Inno Setup precisa ser a mesma do campo `version` em `gt-app/Cargo.toml` e da tag da release. O AppId fixo no `.iss` e a constante `APP_ID_INSTALADOR` do atualizador Rust (`gt-core/src/atualizacao.rs`, usada pela detecção de instalação em `gt-platform/src/atualizador.rs`) garantem que a atualização substitua a instalação anterior, inclusive a versão C# 0.8.1.

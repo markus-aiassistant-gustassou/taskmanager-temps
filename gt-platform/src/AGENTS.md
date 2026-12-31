@@ -236,6 +236,16 @@
 | `test.letras_tem_c` | 256-262 | none | Letras de unidade montadas apontam para algum disco fisico. |
 | `test.disco_inexistente` | 266-268 | none | Disco inexistente devolve None sem erro. |
 
+### `elevacao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ErroElevacao.fmt` | 70-83 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a explicacao para o usuario. |
+| `processo_elevado` | 89-113 | none | Verdadeiro quando o token do processo atual esta elevado. |
+| `reabrir_elevado` | 121-166 | none | Reabre o executavel atual com o verbo runas, preservando pasta e argumentos. |
+| `avisar_erro` | 169-184 | `erro: &ErroElevacao` | Mostra uma caixa de mensagem nativa quando nao e possivel reabrir elevado. |
+| `test.cancelamento_tem_mensagem` | 192-195 | none | Erro de cancelamento explica que a elevacao nao foi concluida. |
+
 ### `energia_cpu.rs`
 
 | Function | Lines | Parameters | Description |
@@ -395,9 +405,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `gravar_temporario` | 15-43 | `bytes: &[u8]` | Grava os bytes em arquivo temporario unico e devolve o caminho. |
-| `instalar` | 46-57 | `bytes_setup: &[u8]` | Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida. |
-| `test.sem_bytes_embutidos_recusa` | 65-69 | none | Sem bytes embutidos, a instalacao falha com a orientacao do winget. |
+| `gravar_temporario` | 16-44 | `bytes: &[u8]` | Grava os bytes em arquivo temporario unico e devolve o caminho. |
+| `instalar` | 47-61 | `bytes_setup: &[u8]` | Instala o PawnIO a partir dos bytes embutidos e devolve o codigo de saida. |
+| `test.sem_bytes_embutidos_recusa` | 69-73 | none | Sem bytes embutidos, a instalacao falha com a orientacao do winget. |
 
 ### `pawnio.rs`
 
@@ -412,8 +422,12 @@
 | `caminho_do_driver` | 219-226 | `image_path: &str` | Converte `\SystemRoot\...` no caminho completo do arquivo do driver. |
 | `detectar_pawnio` | 229-247 | none | Detecta instalacao, versao e execucao do driver PawnIO. |
 | `precisa_instalar_pawnio` | 250-268 | `instalado: bool, versao: &str` | Verdadeiro quando o PawnIO esta ausente ou abaixo da versao 2.0. |
-| `test.regra_de_instalacao` | 276-281 | none | Regras do C# para precisar instalar o PawnIO. |
-| `test.deteccao_real` | 285-290 | none | Na maquina de referencia o driver esta instalado e com versao 2.x. |
+| `precisa_reparar_pawnio` | 271-273 | `instalado: bool, falhou_abertura: bool` | Verdadeiro quando o PawnIO esta instalado mas nao abriu o dispositivo. |
+| `erro_indica_reparo` | 276-278 | `erro: &ErroSensor` | Verdadeiro quando a falha indica que o dispositivo do PawnIO nao abriu. |
+| `test.regra_de_instalacao` | 286-291 | none | Regras do C# para precisar instalar o PawnIO. |
+| `test.regra_de_reparo` | 295-300 | none | Instalado e sem abrir o dispositivo pede reparo; ausente nao. |
+| `test.erro_de_abertura_indica_reparo` | 304-311 | none | So a falha ao abrir o dispositivo pede reinstalacao do driver. |
+| `test.deteccao_real` | 315-320 | none | Na maquina de referencia o driver esta instalado e com versao 2.x. |
 
 ### `placa_hawk.rs`
 
@@ -453,11 +467,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `executar` | 9-54 | `caminho: &str, argumentos: &str, tempo_limite_ms: u32` | Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo. |
-| `dividir_comando` | 57-82 | `comando: &str` | Divide uma linha de comando respeitando aspas, como o `DividirComando` do C#. |
-| `test.executa_e_le_saida` | 93-96 | none | Processo externo rapido devolve a saida aparada. |
-| `test.respeita_limite_de_tempo` | 100-105 | none | Processo externo lento e encerrado no limite, sem esperar o fim. |
-| `test.divide_respeitando_aspas` | 109-116 | none | A divisao de comando respeita aspas e espacos. |
+| `comando_oculto` | 13-17 | `programa: impl AsRef<OsStr>` | Monta um comando que nao abre janela de console no Windows. |
+| `executar` | 20-65 | `caminho: &str, argumentos: &str, tempo_limite_ms: u32` | Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo. |
+| `dividir_comando` | 68-93 | `comando: &str` | Divide uma linha de comando respeitando aspas, como o `DividirComando` do C#. |
+| `test.executa_e_le_saida` | 104-107 | none | Processo externo rapido devolve a saida aparada. |
+| `test.respeita_limite_de_tempo` | 111-116 | none | Processo externo lento e encerrado no limite, sem esperar o fim. |
+| `test.divide_respeitando_aspas` | 120-127 | none | A divisao de comando respeita aspas e espacos. |
 
 ### `processo_nativo.rs`
 
@@ -591,10 +606,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `SensorSampler.ler_cpu` | 18-76 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
-| `SensorSampler.ler_placa` | 79-116 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 119-192 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 195-214 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_cpu` | 18-105 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
+| `SensorSampler.ler_placa` | 108-145 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 148-221 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 224-243 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
@@ -604,21 +619,22 @@
 | `FalhasLeitura.registrar_placa` | 34-39 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
 | `FalhasLeitura.publica` | 42-53 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
 | `FalhasLeitura.placa` | 56-58 | `&self` | Texto das falhas da placa mae para o log. |
-| `agora_unix` | 79-84 | none | Segundos Unix atuais. |
-| `nome_cpu_curto` | 87-93 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
-| `nome_placa_curto` | 96-114 | none | Nome curto da placa mae: fabricante resumido e produto. |
-| `SensorSampler.new` | 118-134 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
-| `SensorSampler.recarregar` | 137-148 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
-| `SensorSampler.deteccao_pawnio` | 151-160 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
-| `SensorSampler.criar_sensor` | 163-198 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
-| `SensorSampler.cpu_curta` | 201-213 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
-| `SensorSampler.hardware_placa` | 216-228 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 231-253 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 258-260 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 269-274 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.falha_da_placa_nao_vira_mensagem_publica` | 278-292 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
-| `test.pawnio_ausente_continua_na_mensagem_publica` | 296-301 | none | PawnIO ausente continua sendo a mensagem publica principal. |
-| `test.leitura_real_completa_e_restrita` | 305-338 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `agora_unix` | 80-85 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 88-94 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 97-115 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 119-136 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 139-151 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 154-163 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 166-201 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 204-216 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 219-231 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 234-257 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 262-264 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 273-278 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 282-296 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 300-305 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.reparo_pawnio_persiste_na_leitura` | 309-316 | none | O aviso de reparo continua presente nas leituras seguintes. |
+| `test.leitura_real_completa_e_restrita` | 320-353 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
 
 ### `sensores_cpu.rs`
 
@@ -662,18 +678,20 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `resolver_texto` | 65-87 | `texto: &str` | Resolve textos indiretos como `@%SystemRoot%\...,-1234` pelo Windows. |
-| `cache_detalhes` | 90-94 | none | Cache dos detalhes de servico do registro. |
-| `obter_detalhes` | 97-143 | none | Le os detalhes de todos os servicos do registro, em cache de 60 segundos. |
-| `ler_servicos` | 146-176 | none | Lista os servicos com estado e PID do SCM e detalhes do registro. |
-| `abrir_servico` | 179-202 | `nome: &str` | Abre o servico no SCM com os acessos necessarios para controle. |
-| `iniciar` | 205-208 | `servico: Handle` | Inicia um servico. |
-| `parar` | 211-223 | `servico: Handle` | Para um servico. |
-| `esperar_parado` | 226-248 | `servico: Handle, limite_ms: u64` | Espera o servico parar, ate o limite em milissegundos. |
-| `controlar_servico` | 251-275 | `nome: &str, acao: &str` | Controla um servico: iniciar, parar ou reiniciar. |
-| `servico_em_execucao` | 278-312 | `nome: &str` | Verdadeiro quando o servico existe e esta em execucao. |
-| `test.ler_servicos_reais` | 320-329 | none | Servicos reais trazem tipo de inicio, conta, grupo e descricao. |
-| `test.servico_inexistente_recusa` | 333-336 | none | Servico inexistente recusa o controle sem erro. |
+| `resolver_texto` | 67-89 | `texto: &str` | Resolve textos indiretos como `@%SystemRoot%\...,-1234` pelo Windows. |
+| `cache_detalhes` | 92-96 | none | Cache dos detalhes de servico do registro. |
+| `obter_detalhes` | 99-145 | none | Le os detalhes de todos os servicos do registro, em cache de 60 segundos. |
+| `ler_servicos` | 148-178 | none | Lista os servicos com estado e PID do SCM e detalhes do registro. |
+| `abrir_servico` | 181-205 | `nome: &str` | Abre o servico no SCM com os acessos necessarios para controle. |
+| `iniciar` | 208-211 | `servico: Handle` | Inicia um servico. |
+| `parar` | 214-226 | `servico: Handle` | Para um servico. |
+| `esperar_parado` | 229-251 | `servico: Handle, limite_ms: u64` | Espera o servico parar, ate o limite em milissegundos. |
+| `esperar_iniciado` | 254-276 | `servico: Handle, limite_ms: u64` | Espera o servico ficar em execucao, ate o limite em milissegundos. |
+| `controlar_servico` | 279-303 | `nome: &str, acao: &str` | Controla um servico: iniciar, parar ou reiniciar. |
+| `servico_em_execucao` | 306-340 | `nome: &str` | Verdadeiro quando o servico existe e esta em execucao. |
+| `iniciar_servico` | 348-372 | `nome: &str` | Tenta iniciar um servico parado e devolve o codigo do Windows em caso de falha. |
+| `test.ler_servicos_reais` | 380-389 | none | Servicos reais trazem tipo de inicio, conta, grupo e descricao. |
+| `test.servico_inexistente_recusa` | 393-397 | none | Servico inexistente recusa o controle sem erro. |
 
 ### `sessoes.rs`
 

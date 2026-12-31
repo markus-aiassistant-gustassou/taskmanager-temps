@@ -262,7 +262,7 @@ fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
                         ui,
                         est,
                         "PawnIO",
-                        "A instalação do PawnIO não terminou como esperado. Tente de novo pelo botão Instalar PawnIO ou pelo winget install namazso.PawnIO.",
+                        "A instalação do PawnIO não terminou como esperado. Tente de novo pelo botão Instalar ou Reinstalar PawnIO, ou pelo winget install namazso.PawnIO.",
                     );
                 }
             }

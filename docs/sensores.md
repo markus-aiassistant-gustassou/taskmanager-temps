@@ -51,11 +51,13 @@ Carga curta nos seis núcleos por 20 segundos, com leitura a cada 5 segundos:
    por palpite.
 3. Se o PawnIO estiver ausente, a página mostra GPU e discos normalmente e
    explica que processador e placa mãe dependem do driver, com botão de ajuda.
-4. A versão Rust (0.9.2) lê os sensores diretamente, sem biblioteca de
+4. A versão Rust (0.9.3) lê os sensores diretamente, sem biblioteca de
    terceiros: processador por PawnIO/MSR, placa-mãe pelo chip ITE via HAWK,
    GPU por NVAPI (com nvidia-smi para clocks e potência) e discos por
    NVMe/SMART. O instalador oficial do PawnIO (GPLv2 com exceção de ligação
    via IOCTL) e o driver HAWK 1.0.1 (MPL-2.0) vão embutidos no executável
    de release. Sem o PawnIO, segue o item 3. Se o HAWK faltar ou a placa
    não tiver o chip ITE suportado, a placa-mãe fica de fora sem aviso na
-   página; o motivo vai para o `diagnostico.log`.
+   página; o motivo vai para o `diagnostico.log`. Se o PawnIO estiver
+   instalado mas o serviço estiver parado, o aplicativo tenta iniciá-lo; se
+   o dispositivo continuar sem abrir, oferece reinstalar o PawnIO.

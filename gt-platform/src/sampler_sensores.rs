@@ -71,6 +71,7 @@ pub struct SensorSampler {
     pub(crate) deteccao: Option<(Instant, DeteccaoPawnIo)>,
     pub(crate) minmax: HashMap<String, (f64, f64)>,
     pub(crate) falhas: FalhasLeitura,
+    pub(crate) pawnio_precisa_reparo: bool,
     pub(crate) hardware_placa: Option<String>,
     pub(crate) nome_cpu: Option<String>,
 }
@@ -128,6 +129,7 @@ impl SensorSampler {
             deteccao: None,
             minmax: HashMap::new(),
             falhas: FalhasLeitura::default(),
+            pawnio_precisa_reparo: false,
             hardware_placa: None,
             nome_cpu: None,
         }
@@ -145,6 +147,7 @@ impl SensorSampler {
         self.ultima_nvidia = None;
         self.deteccao = None;
         self.falhas = FalhasLeitura::default();
+        self.pawnio_precisa_reparo = false;
     }
 
     /// Deteccao do PawnIO em cache de 60 segundos.
@@ -248,6 +251,7 @@ impl SensorSampler {
         }
 
         leitura.driver_disponivel = self.cpu.is_some() || self.placa.is_some();
+        leitura.pawnio_precisa_reparo = self.pawnio_precisa_reparo;
         leitura.mensagem = self.falhas.publica(deteccao.instalado);
         leitura
     }
@@ -298,6 +302,17 @@ mod test {
         falhas.acrescentar_obrigatoria("CPU: sem driver");
         let mensagem = falhas.publica(false);
         assert!(mensagem.contains("precisa do driver PawnIO"));
+    }
+
+    // O aviso de reparo continua presente nas leituras seguintes.
+    #[test]
+    fn reparo_pawnio_persiste_na_leitura() {
+        let mut sampler = SensorSampler::new();
+        sampler.pawnio_precisa_reparo = true;
+        let leitura = sampler.ler(true);
+        assert!(leitura.pawnio_precisa_reparo);
+        sampler.recarregar();
+        assert!(!sampler.pawnio_precisa_reparo);
     }
 
     // Leitura real completa e leitura restrita deixam grupos de fora.

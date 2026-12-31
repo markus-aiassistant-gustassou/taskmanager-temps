@@ -18,10 +18,39 @@ impl SensorSampler {
     pub(crate) fn ler_cpu(&mut self, leitura: &mut SensoresLeitura) {
         if !self.cpu_tentado {
             self.cpu_tentado = true;
+            let deteccao = self
+                .deteccao
+                .as_ref()
+                .map(|(_, deteccao)| deteccao.clone())
+                .unwrap_or_default();
+            if deteccao.instalado && !deteccao.servico_em_execucao {
+                match crate::servicos::iniciar_servico("PawnIO") {
+                    Ok(()) => {
+                        crate::diagnostico::registrar(
+                            "PawnIO",
+                            "Servico iniciado pelo aplicativo.",
+                        );
+                        self.deteccao = None;
+                        leitura.pid_valido = true;
+                    }
+                    Err(codigo) => {
+                        crate::diagnostico::registrar(
+                            "PawnIO",
+                            &format!("Nao foi possivel iniciar o servico (erro {codigo})."),
+                        );
+                    }
+                }
+            }
             match SensorCpu::abrir() {
                 Ok(cpu) => self.cpu = Some(cpu),
                 Err(erro) => {
                     self.falhas.acrescentar_obrigatoria(&format!("CPU: {erro}"));
+                    if leitura.pawnio_instalado
+                        && crate::pawnio::erro_indica_reparo(&erro)
+                    {
+                        self.pawnio_precisa_reparo = true;
+                    }
+                    crate::diagnostico::registrar("PawnIO", &erro.to_string());
                 }
             }
         }

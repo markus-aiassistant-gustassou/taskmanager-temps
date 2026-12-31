@@ -280,7 +280,7 @@ fn pasta_de_trabalho(arquivo: &str) -> PathBuf {
 }
 
 /// Junta os argumentos com aspas quando preciso, como no C#.
-fn quotar_se_precisar(texto: &str) -> String {
+pub(crate) fn quotar_se_precisar(texto: &str) -> String {
     if texto.is_empty() {
         return "\"\"".to_string();
     }

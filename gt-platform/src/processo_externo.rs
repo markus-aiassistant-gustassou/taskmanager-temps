@@ -1,13 +1,24 @@
 //! Execucao de um processo externo curto respeitando o tempo limite.
 
+use std::ffi::OsStr;
 use std::io::Read;
+use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Monta um comando que nao abre janela de console no Windows.
+pub(crate) fn comando_oculto(programa: impl AsRef<OsStr>) -> Command {
+    let mut comando = Command::new(programa);
+    comando.creation_flags(CREATE_NO_WINDOW);
+    comando
+}
+
 /// Devolve a saida padrao aparada, ou `None` em erro ou estouro de tempo.
 pub fn executar(caminho: &str, argumentos: &str, tempo_limite_ms: u32) -> Option<String> {
-    let mut cmd = Command::new(caminho);
+    let mut cmd = comando_oculto(caminho);
     for token in dividir_comando(argumentos) {
         cmd.arg(token);
     }

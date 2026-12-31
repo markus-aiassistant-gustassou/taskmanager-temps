@@ -204,3 +204,16 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
   amarelo e vão para o `diagnostico.log`; os avisos acionáveis do PawnIO
   continuam na página.
 - Nenhuma mudança na política de coleta de sensores.
+
+## Versão 0.9.3 (consoles ocultos e PawnIO)
+
+- `nvidia-smi`, `logman` e o instalador do PawnIO passam a ser executados
+  com `CREATE_NO_WINDOW`. As janelas pretas que apareciam ao abrir
+  Temperaturas ou Desempenho deixam de roubar o foco e de minimizar o
+  aplicativo.
+- Se o aplicativo abrir sem elevação, ele pede ao Windows para reabrir como
+  administrador antes de criar a janela e de ler sensores.
+- Quando o PawnIO está instalado mas o serviço está parado, o coletor tenta
+  iniciá-lo uma vez. Se o dispositivo continuar sem abrir, a página
+  Temperaturas explica o problema e oferece o botão Reinstalar PawnIO.
+- Nenhuma mudança na política de coleta de sensores.
