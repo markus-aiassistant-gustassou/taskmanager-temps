@@ -124,6 +124,7 @@ pub fn abrir_menu_contexto(
                 est.paginas.inicializacao_selecionada = Some(item.chave.clone());
                 dados.set_inicializacao_selecionado(id);
                 let existe = !item.caminho.trim().is_empty() && Path::new(&item.caminho).exists();
+                let texto_copia = crate::copiar::texto_inicializacao(&item, idioma);
                 menu.empurrar(linha(
                     if item.habilitado {
                         idioma::texto(idioma, base::ACAO_DESABILITAR)
@@ -142,6 +143,11 @@ pub fn abrir_menu_contexto(
                     idioma::texto(idioma, base::ACAO_ABRIR_LOCAL),
                     existe,
                     AcaoPendente::IniAbrirLocal(item.chave),
+                ));
+                menu.empurrar(linha(
+                    idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+                    true,
+                    AcaoPendente::CopiarDetalhes(texto_copia),
                 ));
             } else {
                 est.paginas.inicializacao_selecionada = None;
@@ -164,6 +170,13 @@ pub fn abrir_menu_contexto(
                     idioma::texto(idioma, base::ACAO_LOGOFF),
                     true,
                     AcaoPendente::UsuarioLogoff(sessao_id),
+                ));
+                menu.empurrar(linha(
+                    idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+                    true,
+                    AcaoPendente::CopiarDetalhes(crate::copiar::texto_usuario(
+                        &sessao, idioma,
+                    )),
                 ));
                 menu.empurrar(separador());
                 menu.empurrar(linha(
@@ -213,6 +226,13 @@ pub fn abrir_menu_contexto(
                         servico.nome.clone(),
                         "reiniciar".to_string(),
                     ),
+                ));
+                menu.empurrar(linha(
+                    idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+                    true,
+                    AcaoPendente::CopiarDetalhes(crate::copiar::texto_servico(
+                        &servico, idioma,
+                    )),
                 ));
                 menu.empurrar(separador());
                 menu.empurrar(linha(

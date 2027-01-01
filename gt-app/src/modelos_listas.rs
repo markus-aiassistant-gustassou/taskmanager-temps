@@ -1,8 +1,6 @@
 //! Monta os modelos das paginas Historico, Inicializacao, Usuarios e Servicos.
-use std::collections::HashMap;
 
 use gt_core::formatacao;
-use gt_core::historico_aplicativos::{ItemHistoricoAplicativo, TipoAplicativoHistorico};
 use gt_core::idioma::{self, erros, telas};
 use gt_core::tempo;
 use slint::ComponentHandle;
@@ -12,27 +10,16 @@ use crate::modelos_comum::texto;
 use crate::textos;
 use crate::{Dados, LinhaHistorico, LinhaInicializacao, LinhaServico, LinhaUsuario, MainWindow};
 
-pub(crate) use crate::modelos_comum::contem;
 pub use crate::modelos_processos::{definir_detalhes, definir_processos};
-
-/// Verdadeiro quando o historico aparece com o filtro e a busca atuais.
-fn historico_visivel(
-    item: &ItemHistoricoAplicativo,
-    mostrar_todos: bool,
-    busca: &str,
-) -> bool {
-    (mostrar_todos || item.tipo == TipoAplicativoHistorico::Pacote)
-        && (contem(&item.nome_exibicao, busca) || contem(&item.nome, busca))
-}
 
 /// Atualiza o historico de aplicativos filtrado pela busca.
 pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
-    let mostrar_todos = est.config.mostrar_historico_todos;
     let Some(leitura) = est.paginas.hist_ultima.as_ref() else {
         crate::modelos_estado::atualizar(&est.modelos.historico, Vec::new());
+        est.paginas.historico_selecionado = None;
+        dados.set_historico_selecionado(-1);
         dados.set_historico_resumo(texto(""));
         let estado = if est.paginas.hist_erro {
             idioma::texto(idioma, erros::ERRO_HISTORICO_INDISPONIVEL)
@@ -42,12 +29,7 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
         dados.set_historico_estado(texto(estado));
         return;
     };
-    let mut itens: Vec<&gt_core::historico_aplicativos::ItemHistoricoAplicativo> = leitura
-        .itens
-        .iter()
-        .filter(|item| historico_visivel(item, mostrar_todos, &busca))
-        .collect();
-    itens.sort_by(|a, b| b.cpu_segundos.total_cmp(&a.cpu_segundos));
+    let itens = crate::modelos_selecao::historico_exibidos(est);
     let linhas: Vec<LinhaHistorico> = itens
         .iter()
         .map(|item| LinhaHistorico {
@@ -74,9 +56,19 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
         telas::HISTORICO_RESUMO_VARIOS
     };
     let resumo = idioma::formatar(idioma, chave, &[data_texto.as_str(), contagem.as_str()]);
+    let total_exibido = itens.len();
     crate::modelos_estado::atualizar(&est.modelos.historico, linhas);
+    let indice_selecionado = est
+        .paginas
+        .historico_selecionado
+        .as_deref()
+        .map_or(-1, |chave| crate::modelos_selecao::indice_historico(est, chave));
+    if indice_selecionado < 0 {
+        est.paginas.historico_selecionado = None;
+    }
+    dados.set_historico_selecionado(indice_selecionado);
     dados.set_historico_resumo(texto(resumo));
-    let estado = if itens.is_empty() {
+    let estado = if total_exibido == 0 {
         if leitura.itens.is_empty() {
             idioma::texto(idioma, telas::ESTADO_HISTORICO_VAZIO)
         } else {
@@ -127,24 +119,19 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
 pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let mut agregados: HashMap<i32, (i32, f64, i64, f64, f64)> = HashMap::new();
-    for item in &est.paginas.proc_ultima {
-        let entrada = agregados
-            .entry(item.sessao_id as i32)
-            .or_insert((0, 0.0, 0, 0.0, 0.0));
-        entrada.0 += 1;
-        entrada.1 += item.cpu_percentual;
-        entrada.2 += item.memoria_bytes;
-        entrada.3 += item.disco_bytes_por_segundo;
-        entrada.4 += item.rede_bytes_por_segundo;
-    }
+    let agregados = crate::modelos_selecao::agregados_sessoes(est);
     let linhas: Vec<LinhaUsuario> = crate::modelos_selecao::usuarios_exibidos(est)
         .into_iter()
         .map(|sessao| {
-            let (quantidade, cpu, memoria, disco, rede) = agregados
+            let agregado = agregados
                 .get(&sessao.sessao_id)
                 .copied()
-                .unwrap_or((0, 0.0, 0, 0.0, 0.0));
+                .unwrap_or_default();
+            let quantidade = agregado.quantidade;
+            let cpu = agregado.cpu;
+            let memoria = agregado.memoria;
+            let disco = agregado.disco;
+            let rede = agregado.rede;
             LinhaUsuario {
                 usuario: texto(if quantidade > 0 {
                     format!("{} ({})", sessao.usuario, quantidade)

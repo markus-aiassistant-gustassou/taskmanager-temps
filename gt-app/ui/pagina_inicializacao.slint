@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { CabecalhoColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaInicializacao inherits Rectangle {
@@ -25,10 +26,10 @@ export component PaginaInicializacao inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; text: Dados.traduzir(Dados.idioma, "COLUNA_FORNECEDOR"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 100px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-impacto; y: 4px; width: 150px; text: Dados.traduzir(Dados.idioma, "COLUNA_IMPACTO_INICIALIZACAO"); font-size: 13px; color: Tema.cabecalho-texto; }
+            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-inicializacao-coluna == "nome"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "nome"); } }
+            CabecalhoColuna { x: conteudo.x-fornecedor; width: 200px; texto: Dados.traduzir(Dados.idioma, "COLUNA_FORNECEDOR"); ativa: Dados.ord-inicializacao-coluna == "fornecedor"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "fornecedor"); } }
+            CabecalhoColuna { x: conteudo.x-status; width: 100px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-inicializacao-coluna == "status"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "status"); } }
+            CabecalhoColuna { x: conteudo.x-impacto; width: 150px; texto: Dados.traduzir(Dados.idioma, "COLUNA_IMPACTO_INICIALIZACAO"); ativa: Dados.ord-inicializacao-coluna == "impacto"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "impacto"); } }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
@@ -38,6 +39,7 @@ export component PaginaInicializacao inherits Rectangle {
             height: parent.height - 52px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            content-y <=> Dados.rolagem-inicializacao;
 
             for linha[index] in Dados.inicializacao : Rectangle {
                 width: parent.width;

@@ -7,7 +7,9 @@ mod acoes_processos;
 mod acoes_sistema;
 mod callbacks;
 mod callbacks_atualizacao;
+mod callbacks_lista;
 mod callbacks_dialogos;
+mod copiar;
 mod dialogos;
 mod estado;
 mod estado_paginas;
@@ -27,9 +29,11 @@ mod modelos_processos;
 mod modelos_selecao;
 mod modelos_temperaturas;
 mod notas;
+mod ordenacao;
 mod paginas;
 mod paginas_respostas;
 mod precarga;
+mod teclas;
 mod tema;
 mod textos;
 mod trabalhadores;
@@ -48,9 +52,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use gt_core::configuracao::Configuracao;
+use gt_core::configuracao::{Configuracao, JANELA_ALTURA_MINIMA, JANELA_LARGURA_MINIMA};
 use gt_platform::bandeja::{Bandeja, ComandoBandeja};
-use gt_platform::{diagnostico, janela};
+use gt_platform::{diagnostico, janela, janela_geometria};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 
 slint::include_modules!();
@@ -124,19 +128,32 @@ fn executar(
     if std::env::var_os("GT_ABRIR_NOTAS").is_some() {
         ui.global::<Dados>().invoke_abrir_notas_atualizacao();
     }
-    let (tema_config, sempre_visivel, pagina_inicial) = {
+    let (tema_config, sempre_visivel, pagina_inicial, barra_recolhida) = {
         let est = estado.borrow();
-        (est.config.tema.clone(), est.config.sempre_visivel, est.pagina)
+        (
+            est.config.tema.clone(),
+            est.config.sempre_visivel,
+            est.pagina,
+            est.config.barra_recolhida,
+        )
     };
     let escuro = tema::escuro_pela_configuracao(&tema_config);
     let contraste = janela::alto_contraste_ativo();
     tema::aplicar(&ui, escuro, contraste);
     ui.set_pagina_atual(pagina_inicial as i32);
     ui.set_sempre_visivel(sempre_visivel);
+    ui.set_colapsada(barra_recolhida);
 
     let estado_pagina = Rc::clone(&estado);
     ui.on_pagina_mudou(move |indice| {
         estado_pagina.borrow_mut().pagina = if indice < 0 { 0 } else { indice as usize };
+    });
+
+    let estado_barra = Rc::clone(&estado);
+    ui.on_barra_mudou(move |recolhida| {
+        let mut est = estado_barra.borrow_mut();
+        est.config.barra_recolhida = recolhida;
+        crate::callbacks_atualizacao::salvar_config(&mut est);
     });
 
     let ui_busca = ui.as_weak();
@@ -192,15 +209,21 @@ fn executar(
     });
 
     let ui_fechar = ui.as_weak();
+    let estado_fechar = Rc::clone(&estado);
     ui.on_fechar(move || {
         if let Some(ui) = ui_fechar.upgrade() {
-            janela_app::fechar(&ui);
+            let mut est = estado_fechar.borrow_mut();
+            janela_app::fechar_e_salvar(&ui, &mut est);
         }
     });
 
     let ui_fechar_sistema = ui.as_weak();
+    let estado_fechar_sistema = Rc::clone(&estado);
     ui.window().on_close_requested(move || {
-        if let Some(ui) = ui_fechar_sistema.upgrade() { janela_app::fechar(&ui); }
+        if let Some(ui) = ui_fechar_sistema.upgrade() {
+            let mut est = estado_fechar_sistema.borrow_mut();
+            janela_app::fechar_e_salvar(&ui, &mut est);
+        }
         slint::CloseRequestResponse::KeepWindowShown
     });
 
@@ -241,7 +264,15 @@ fn executar(
                     tema::escuro_pela_configuracao(&tema_config);
                 let _ = janela::aplicar_icone_na_janela(alca);
                 let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
-                let _ = janela::limitar_tamanho_minimo(alca, 940, 480);
+                let _ = janela::limitar_tamanho_minimo(
+                    alca,
+                    JANELA_LARGURA_MINIMA,
+                    JANELA_ALTURA_MINIMA,
+                );
+                let retangulo = estado_poll.borrow().config.retangulo_janela();
+                if let Some((x, y, largura, altura)) = retangulo {
+                    let _ = janela_geometria::restaurar(alca, x, y, largura, altura);
+                }
                 janela_preparada = true;
             }
         }
@@ -254,7 +285,7 @@ fn executar(
             match comando {
                 ComandoBandeja::Abrir => janela_app::restaurar_da_bandeja(&ui, &mut est),
                 ComandoBandeja::Sair => {
-                    janela_app::fechar(&ui);
+                    janela_app::fechar_e_salvar(&ui, &mut est);
                     return;
                 }
             }

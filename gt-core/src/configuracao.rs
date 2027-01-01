@@ -92,7 +92,29 @@ pub struct Configuracao {
     /// Últimas tarefas criadas pela página inicial.
     #[serde(rename = "UltimasTarefas")]
     pub ultimas_tarefas: Vec<String>,
+    /// Largura salva da janela, ou zero quando nunca foi salva.
+    #[serde(rename = "JanelaLargura")]
+    pub janela_largura: i32,
+    /// Altura salva da janela, ou zero quando nunca foi salva.
+    #[serde(rename = "JanelaAltura")]
+    pub janela_altura: i32,
+    /// Posição horizontal salva da janela.
+    #[serde(rename = "JanelaX")]
+    pub janela_x: i32,
+    /// Posição vertical salva da janela.
+    #[serde(rename = "JanelaY")]
+    pub janela_y: i32,
+    /// Barra lateral recolhida pelo usuário.
+    #[serde(rename = "BarraRecolhida")]
+    pub barra_recolhida: bool,
 }
+
+/// Menor largura restaurável da janela salva.
+pub const JANELA_LARGURA_MINIMA: i32 = 760;
+/// Menor altura restaurável da janela salva.
+pub const JANELA_ALTURA_MINIMA: i32 = 480;
+/// Maior tamanho restaurável da janela salva.
+pub const JANELA_TAMANHO_MAXIMO: i32 = 16_384;
 
 impl Default for Configuracao {
     /// Padroes iguais aos da versao anterior.
@@ -111,6 +133,11 @@ impl Default for Configuracao {
             modo_lista: "Agrupado".to_string(),
             seguir_selecionado: false,
             ultimas_tarefas: Vec::new(),
+            janela_largura: 0,
+            janela_altura: 0,
+            janela_x: 0,
+            janela_y: 0,
+            barra_recolhida: false,
         }
     }
 }
@@ -122,6 +149,18 @@ impl Configuracao {
             "Rápida" => 500,
             "Lenta" => 2_000,
             _ => 1_000,
+        }
+    }
+
+    /// Retangulo salvo da janela como (x, y, largura, altura), quando restauravel.
+    pub fn retangulo_janela(&self) -> Option<(i32, i32, i32, i32)> {
+        let largura_ok =
+            (JANELA_LARGURA_MINIMA..=JANELA_TAMANHO_MAXIMO).contains(&self.janela_largura);
+        let altura_ok = (JANELA_ALTURA_MINIMA..=JANELA_TAMANHO_MAXIMO).contains(&self.janela_altura);
+        if largura_ok && altura_ok {
+            Some((self.janela_x, self.janela_y, self.janela_largura, self.janela_altura))
+        } else {
+            None
         }
     }
 
@@ -200,131 +239,5 @@ impl Configuracao {
 }
 
 #[cfg(test)]
-mod test {
-    use super::*;
-
-    // Conta arquivos temporarios com o prefixo informado na pasta.
-    fn contar_temporarios(pasta: &Path, prefixo: &str) -> usize {
-        std::fs::read_dir(pasta)
-            .map(|entradas| {
-                entradas
-                    .flatten()
-                    .filter(|entrada| entrada.file_name().to_string_lossy().starts_with(prefixo))
-                    .count()
-            })
-            .unwrap_or(0)
-    }
-
-    // Padroes batem com a versao anterior e intervalo normal e 1000 ms.
-    #[test]
-    fn padroes_da_versao_anterior() {
-        let cfg = Configuracao::default();
-        assert_eq!(cfg.tema, "Sistema");
-        assert_eq!(cfg.idioma, "Sistema");
-        assert_eq!(cfg.pagina_inicial, "Processos");
-        assert_eq!(cfg.intervalo_ms(), 1_000);
-        assert_eq!(cfg.modo_lista, "Agrupado");
-        assert!(!cfg.seguir_selecionado);
-    }
-
-    // Velocidade rapida da 500 ms e lenta da 2000 ms.
-    #[test]
-    fn velocidade_rapida_e_lenta() {
-        let mut cfg = Configuracao {
-            velocidade_atualizacao: "Rápida".to_string(),
-            ..Default::default()
-        };
-        assert_eq!(cfg.intervalo_ms(), 500);
-        cfg.velocidade_atualizacao = "Lenta".to_string();
-        assert_eq!(cfg.intervalo_ms(), 2_000);
-    }
-
-    // Configuracao salva, trocada por renomeacao e relida sem sobras temporarias.
-    #[test]
-    fn ida_e_volta_em_temporario() {
-        let mut caminho = std::env::temp_dir();
-        caminho.push(format!("gt-config-teste-{}.json", std::process::id()));
-        let cfg = Configuracao {
-            tema: "Escuro".to_string(),
-            idioma: "en".to_string(),
-            ultimas_tarefas: vec!["notepad.exe".to_string()],
-            ..Default::default()
-        };
-        cfg.salvar_em(&caminho).expect("salvar");
-        let lida = Configuracao::carregar_de(&caminho).expect("carregar");
-        assert_eq!(lida, cfg);
-        let atualizada = Configuracao {
-            tema: "Claro".to_string(),
-            ..cfg.clone()
-        };
-        atualizada.salvar_em(&caminho).expect("salvar por cima");
-        let relida = Configuracao::carregar_de(&caminho).expect("carregar por cima");
-        let temporarios = contar_temporarios(&std::env::temp_dir(), ".gt-config-teste-");
-        let _ = std::fs::remove_file(caminho);
-        assert_eq!(relida.tema, "Claro");
-        assert_eq!(relida.idioma, "en");
-        assert_eq!(relida.ultimas_tarefas, vec!["notepad.exe"]);
-        let texto = serde_json::to_string(&relida).expect("serializar");
-        assert!(texto.contains("\"Tema\""));
-        assert!(texto.contains("\"Idioma\""));
-        assert!(texto.contains("\"UltimasTarefas\""));
-        assert_eq!(temporarios, 0);
-    }
-
-    // Falha na troca preserva o arquivo anterior e remove o temporario.
-    #[cfg(windows)]
-    #[test]
-    fn falha_ao_trocar_preserva_arquivo_anterior() {
-        let mut caminho = std::env::temp_dir();
-        caminho.push(format!("gt-config-falha-{}.json", std::process::id()));
-        let anterior = "{\"Tema\":\"Claro\"}";
-        std::fs::write(&caminho, anterior).expect("gravar anterior");
-        let mut permissoes = std::fs::metadata(&caminho)
-            .expect("metadados")
-            .permissions();
-        permissoes.set_readonly(true);
-        std::fs::set_permissions(&caminho, permissoes).expect("somente leitura");
-        let cfg = Configuracao {
-            tema: "Escuro".to_string(),
-            ..Default::default()
-        };
-        let resultado = cfg.salvar_em(&caminho);
-        let lido = std::fs::read_to_string(&caminho).expect("ler anterior");
-        let temporarios = contar_temporarios(&std::env::temp_dir(), ".gt-config-falha-");
-        let mut permissoes = std::fs::metadata(&caminho)
-            .expect("metadados")
-            .permissions();
-        permissoes.set_readonly(false);
-        let _ = std::fs::set_permissions(&caminho, permissoes);
-        let _ = std::fs::remove_file(&caminho);
-        assert!(resultado.is_err());
-        assert_eq!(lido, anterior);
-        assert_eq!(temporarios, 0);
-    }
-
-    // O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega.
-    #[test]
-    fn aceita_bom_utf8() {
-        let mut caminho = std::env::temp_dir();
-        caminho.push(format!("gt-config-bom-{}.json", std::process::id()));
-        let json = "{\"Tema\":\"Claro\",\"PaginaInicial\":\"Temperaturas\"}";
-        std::fs::write(&caminho, format!("\u{feff}{json}")).expect("gravar");
-        let lida = Configuracao::carregar_de(&caminho).expect("carregar com BOM");
-        let _ = std::fs::remove_file(caminho);
-        assert_eq!(lida.tema, "Claro");
-        assert_eq!(lida.pagina_inicial, "Temperaturas");
-        assert_eq!(lida.idioma, "Sistema");
-    }
-
-    // Configuracao antiga sem Idioma carrega usando o padrao Sistema.
-    #[test]
-    fn sem_idioma_usa_sistema() {
-        let mut caminho = std::env::temp_dir();
-        caminho.push(format!("gt-config-idioma-{}.json", std::process::id()));
-        std::fs::write(&caminho, "{\"Tema\":\"Escuro\"}").expect("gravar");
-        let lida = Configuracao::carregar_de(&caminho).expect("carregar");
-        let _ = std::fs::remove_file(caminho);
-        assert_eq!(lida.idioma, "Sistema");
-        assert_eq!(lida.tema, "Escuro");
-    }
-}
+#[path = "configuracao_testes.rs"]
+mod test;

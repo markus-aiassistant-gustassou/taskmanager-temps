@@ -15,6 +15,8 @@ catalogo! {
     ESTADO_SERVICOS_CARREGANDO: "Carregando serviços do Windows..." | "Loading Windows services..." | "Cargando servicios de Windows..." | "正在加载 Windows 服务...",
     ESTADO_SERVICOS_VAZIO: "Nenhum serviço encontrado." | "No services found." | "No se encontraron servicios." | "未找到服务。",
     ESTADO_SERVICOS_SEM_BUSCA: "Nenhum serviço corresponde à pesquisa." | "No services match the search." | "Ningún servicio coincide con la búsqueda." | "没有与搜索匹配的服务。",
+    ESTADO_COPIADO: "Copiado para a área de transferência." | "Copied to the clipboard." | "Copiado al portapapeles." | "已复制到剪贴板。",
+    ESTADO_COPIAR_FALHOU: "Não foi possível copiar para a área de transferência." | "Could not copy to the clipboard." | "No se pudo copiar al portapapeles." | "无法复制到剪贴板。",
     ESTADO_DESEMPENHO_LENDO: "Lendo o desempenho do computador..." | "Reading computer performance..." | "Leyendo el rendimiento del equipo..." | "正在读取计算机性能...",
     DETALHE_TITULO_INICIAL: "Detalhes do processo" | "Process details" | "Detalles del proceso" | "进程详细信息",
     INFO_CAMINHO: "Caminho" | "Path" | "Ruta" | "路径",

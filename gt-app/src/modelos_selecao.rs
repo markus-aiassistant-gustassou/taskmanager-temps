@@ -1,11 +1,15 @@
 //! Localiza itens exibidos, filtros unicos e selecoes estaveis das listas.
 
+use std::collections::HashMap;
+
+use gt_core::historico_aplicativos::{ItemHistoricoAplicativo, TipoAplicativoHistorico};
 use gt_core::idioma::Idioma;
 use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
 use gt_core::processo::{IdentidadeProcesso, ProcessoLeitura};
 
 use crate::estado::EstadoApp;
 use crate::modelos_comum::contem;
+use crate::ordenacao::{self, AgregadoUso};
 use crate::textos;
 
 /// Verdadeiro quando o item de inicializacao aparece com a busca e o idioma atuais.
@@ -63,7 +67,7 @@ pub(crate) fn inicializacoes_exibidas(est: &EstadoApp) -> Vec<&ItemInicializacao
         .iter()
         .filter(|item| inicializacao_visivel(item, &est.busca, est.idioma))
         .collect();
-    itens.sort_by_cached_key(|item| item.nome.to_lowercase());
+    ordenacao::ordenar_inicializacao(&mut itens, &est.paginas.ordenacao_inicializacao, est.idioma);
     itens
 }
 
@@ -75,17 +79,99 @@ pub(crate) fn servicos_exibidos(est: &EstadoApp) -> Vec<&ItemServico> {
         .iter()
         .filter(|item| servico_visivel(item, &est.busca, est.idioma))
         .collect();
-    itens.sort_by_cached_key(|item| item.nome.to_lowercase());
+    ordenacao::ordenar_servicos(&mut itens, &est.paginas.ordenacao_servicos, est.idioma);
     itens
 }
 
-/// Lista de sessoes filtrada como e exibida.
+/// Uso agregado dos processos por sessao, para a pagina Usuarios e sua ordenacao.
+pub(crate) fn agregados_sessoes(est: &EstadoApp) -> HashMap<i32, AgregadoUso> {
+    let mut mapa: HashMap<i32, AgregadoUso> = HashMap::new();
+    for item in &est.paginas.proc_ultima {
+        let entrada = mapa.entry(item.sessao_id as i32).or_default();
+        entrada.quantidade += 1;
+        entrada.cpu += item.cpu_percentual;
+        entrada.memoria += item.memoria_bytes;
+        entrada.disco += item.disco_bytes_por_segundo;
+        entrada.rede += item.rede_bytes_por_segundo;
+    }
+    mapa
+}
+
+/// Lista de sessoes filtrada e ordenada como e exibida.
 pub(crate) fn usuarios_exibidos(est: &EstadoApp) -> Vec<&SessaoUsuario> {
-    est.paginas
+    let mut itens: Vec<&SessaoUsuario> = est
+        .paginas
         .ses_ultima
         .iter()
         .filter(|sessao| usuario_visivel(sessao, &est.busca, est.idioma))
-        .collect()
+        .collect();
+    let agregados = agregados_sessoes(est);
+    ordenacao::ordenar_usuarios(&mut itens, &agregados, &est.paginas.ordenacao_usuarios, est.idioma);
+    itens
+}
+
+/// Processos filtrados pela busca e ordenados como a pagina Processos exibe.
+pub(crate) fn processos_exibidos<'a>(
+    itens: &'a [ProcessoLeitura],
+    busca: &str,
+    idioma: Idioma,
+    ordem: &ordenacao::OrdenacaoPagina,
+) -> Vec<&'a ProcessoLeitura> {
+    let mut filtrados: Vec<&ProcessoLeitura> = itens
+        .iter()
+        .filter(|item| textos::processo_corresponde_busca(item, busca, idioma))
+        .collect();
+    ordenacao::ordenar_processos(&mut filtrados, ordem, idioma);
+    filtrados
+}
+
+/// Processos filtrados pela busca e ordenados como a pagina Detalhes exibe.
+pub(crate) fn detalhes_exibidos<'a>(
+    itens: &'a [ProcessoLeitura],
+    busca: &str,
+    idioma: Idioma,
+    ordem: &ordenacao::OrdenacaoPagina,
+) -> Vec<&'a ProcessoLeitura> {
+    let mut filtrados: Vec<&ProcessoLeitura> = itens
+        .iter()
+        .filter(|item| textos::processo_corresponde_busca(item, busca, idioma))
+        .collect();
+    ordenacao::ordenar_detalhes(&mut filtrados, ordem, idioma);
+    filtrados
+}
+
+/// Verdadeiro quando o historico aparece com o filtro e a busca atuais.
+pub(crate) fn historico_visivel(
+    item: &ItemHistoricoAplicativo,
+    mostrar_todos: bool,
+    busca: &str,
+) -> bool {
+    (mostrar_todos || item.tipo == TipoAplicativoHistorico::Pacote)
+        && (contem(&item.nome_exibicao, busca) || contem(&item.nome, busca))
+}
+
+/// Historico filtrado pela busca e ordenado como a pagina Historico exibe.
+pub(crate) fn historico_exibidos(est: &EstadoApp) -> Vec<&ItemHistoricoAplicativo> {
+    let Some(leitura) = est.paginas.hist_ultima.as_ref() else {
+        return Vec::new();
+    };
+    let mut itens: Vec<&ItemHistoricoAplicativo> = leitura
+        .itens
+        .iter()
+        .filter(|item| {
+            historico_visivel(item, est.config.mostrar_historico_todos, &est.busca)
+        })
+        .collect();
+    ordenacao::ordenar_historico(&mut itens, &est.paginas.ordenacao_historico);
+    itens
+}
+
+/// Indice exibido do historico com a chave estavel informada.
+pub(crate) fn indice_historico(est: &EstadoApp, chave: &str) -> i32 {
+    historico_exibidos(est)
+        .iter()
+        .position(|item| item.chave == chave)
+        .map_or(-1, |indice| indice as i32)
 }
 
 /// Item de inicializacao na posicao da lista filtrada e ordenada exibida.

@@ -5,6 +5,7 @@ import { BotaoCabecalho } from "componentes.slint";
 
 export component BotoesPagina inherits HorizontalLayout {
     in property <int> pagina-atual: 0;
+    in property <length> largura-janela: 9999px;
     spacing: 4px;
 
                                 if root.pagina-atual == 0 || root.pagina-atual == 6: HorizontalLayout {
@@ -21,7 +22,7 @@ export component BotoesPagina inherits HorizontalLayout {
                                         }
                                     }
 
-                                    if root.pagina-atual == 0: VerticalLayout {
+                                    if root.pagina-atual == 0 && root.largura-janela >= 860px: VerticalLayout {
                                         alignment: center;
                                         BotaoCabecalho {
                                             width: 142px;

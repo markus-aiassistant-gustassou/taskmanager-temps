@@ -64,25 +64,34 @@
 | `test.conta_sistema_traduz` | 176-181 | none | Conta de sistema e sempre traduzida, curta ou completa. |
 | `test.conta_comum_curta_e_completa` | 185-189 | none | Conta comum sai curta sem dominio e completa com dominio. |
 
+### `configuracao_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `contar_temporarios` | 6-15 | `pasta: &Path, prefixo: &str` | Conta arquivos temporarios com o prefixo informado na pasta. |
+| `padroes_da_versao_anterior` | 19-27 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `velocidade_rapida_e_lenta` | 31-39 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `ida_e_volta_em_temporario` | 43-71 | none | Configuracao salva, trocada por renomeacao e relida sem sobras temporarias. |
+| `falha_ao_trocar_preserva_arquivo_anterior` | 76-102 | none | Falha na troca preserva o arquivo anterior e remove o temporario. |
+| `aceita_bom_utf8` | 106-116 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
+| `sem_idioma_usa_sistema` | 120-128 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
+| `padroes_da_janela_sem_retangulo` | 132-138 | none | Janela comeca sem retangulo salvo e com a barra lateral normal. |
+| `retangulo_janela_exige_tamanho_minimo` | 142-161 | none | Retangulo so e restauravel com tamanho maior ou igual ao minimo novo. |
+| `retangulo_da_janela_ida_e_volta` | 165-184 | none | Retangulo salvo volta na releitura com os nomes gravados. |
+
 ### `configuracao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `criar_temporario` | 13-39 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 99-115 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 120-126 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.caminho_padrao` | 129-135 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 142-144 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 151-158 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 165-167 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 178-199 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
-| `test.contar_temporarios` | 207-216 | `pasta: &Path, prefixo: &str` | Conta arquivos temporarios com o prefixo informado na pasta. |
-| `test.padroes_da_versao_anterior` | 220-228 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `test.velocidade_rapida_e_lenta` | 232-240 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `test.ida_e_volta_em_temporario` | 244-272 | none | Configuracao salva, trocada por renomeacao e relida sem sobras temporarias. |
-| `test.falha_ao_trocar_preserva_arquivo_anterior` | 277-303 | none | Falha na troca preserva o arquivo anterior e remove o temporario. |
-| `test.aceita_bom_utf8` | 307-317 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
-| `test.sem_idioma_usa_sistema` | 321-329 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
+| `Configuracao.default` | 121-142 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 147-153 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 156-165 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.caminho_padrao` | 168-174 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 181-183 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 190-197 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 204-206 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 217-238 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 

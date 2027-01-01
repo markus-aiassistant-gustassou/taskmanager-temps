@@ -93,6 +93,8 @@ export component PaginaDesempenho inherits Rectangle {
                 border-width: 1px;
                 border-color: Tema.linha-grade;
                 background: Tema.grafico-fundo;
+                accessible-role: image;
+                accessible-label: grafico.titulo + ": " + grafico.valor + ", " + grafico.resumo;
 
                 Text { x: 10px; y: 6px; text: grafico.titulo; font-size: 11px; color: Tema.texto-secundario; }
                 Text { x: parent.width - 148px; y: 4px; width: 138px; height: 18px; horizontal-alignment: right; text: grafico.valor; font-size: 14px; color: Tema.texto-primario; }

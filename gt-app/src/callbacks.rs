@@ -307,4 +307,6 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             AcaoPendente::BaixarAtualizacao,
         );
     });
+
+    crate::callbacks_lista::registrar(ui, estado);
 }

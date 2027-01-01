@@ -12,7 +12,7 @@ use crate::{Dados, LinhaDetalhe, LinhaProcesso, MainWindow};
 const ALTURA_LINHA_PROCESSO: f32 = 28.0;
 
 /// Calcula a rolagem que mantem o item escolhido dentro da janela visivel.
-fn rolagem_para_manter_visivel(indice: usize, rolagem: f32, altura_lista: f32) -> f32 {
+pub(crate) fn rolagem_para_manter_visivel(indice: usize, rolagem: f32, altura_lista: f32) -> f32 {
     let topo = indice as f32 * ALTURA_LINHA_PROCESSO;
     let base = topo + ALTURA_LINHA_PROCESSO;
     let alvo = if topo < rolagem {
@@ -53,19 +53,12 @@ fn seguir_selecao(ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: boo
 pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
-    let mut filtrados: Vec<&gt_core::processo::ProcessoLeitura> = est
-        .paginas
-        .proc_ultima
-        .iter()
-        .filter(|item| textos::processo_corresponde_busca(item, &busca, idioma))
-        .collect();
-    filtrados.sort_by_cached_key(|item| {
-        (
-            std::cmp::Reverse(item.memoria_bytes),
-            item.nome_amigavel.to_lowercase(),
-        )
-    });
+    let filtrados = crate::modelos_selecao::processos_exibidos(
+        &est.paginas.proc_ultima,
+        &est.busca,
+        idioma,
+        &est.paginas.ordenacao_processos,
+    );
     let linhas: Vec<LinhaProcesso> = filtrados
         .iter()
         .map(|item| {
@@ -138,14 +131,12 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
 pub fn definir_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
-    let busca = est.busca.clone();
-    let mut filtrados: Vec<&gt_core::processo::ProcessoLeitura> = est
-        .paginas
-        .proc_ultima
-        .iter()
-        .filter(|item| textos::processo_corresponde_busca(item, &busca, idioma))
-        .collect();
-    filtrados.sort_by_cached_key(|item| item.nome_executavel.to_lowercase());
+    let filtrados = crate::modelos_selecao::detalhes_exibidos(
+        &est.paginas.proc_ultima,
+        &est.busca,
+        idioma,
+        &est.paginas.ordenacao_detalhes,
+    );
     let linhas: Vec<LinhaDetalhe> = filtrados
         .iter()
         .map(|item| LinhaDetalhe {

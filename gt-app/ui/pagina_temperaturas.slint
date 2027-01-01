@@ -140,6 +140,8 @@ export component PaginaTemperaturas inherits Rectangle {
                         height: 6px;
                         border-radius: 3px;
                         background: Tema.linha-grade;
+                        accessible-role: progress-indicator;
+                        accessible-label: linha.titulo + ": " + linha.valor + (linha.status != "" ? ", " + linha.status : "");
 
                         Rectangle {
                             width: 150px * linha.barra;

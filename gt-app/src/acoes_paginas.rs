@@ -161,6 +161,15 @@ pub fn executar_acao(ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente) {
         AcaoPendente::AbrirGerenciarContas => {
             acoes_shell::abrir_programa_sistema("netplwiz.exe");
         }
+        AcaoPendente::CopiarDetalhes(texto) => {
+            let copiou = gt_platform::area_transferencia::copiar_texto(&texto);
+            crate::copiar::definir_estado_copia(
+                &ui.global::<Dados>(),
+                est.pagina,
+                est.idioma,
+                copiou,
+            );
+        }
     }
 }
 

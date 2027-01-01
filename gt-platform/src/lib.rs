@@ -2,6 +2,7 @@
 
 pub mod acoes;
 pub mod acoes_shell;
+pub mod area_transferencia;
 pub mod arquivo_versao;
 pub mod assinatura;
 pub mod atalhos;
@@ -28,6 +29,7 @@ mod http;
 pub mod icones;
 pub mod idioma_sistema;
 pub mod janela;
+pub mod janela_geometria;
 mod nvidia_smi;
 pub mod hawk_chip;
 pub mod historico_sampler;

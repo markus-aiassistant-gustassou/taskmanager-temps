@@ -19,6 +19,7 @@ use crate::estado_paginas::{
     BotoesAcoes, EstadoPaginas, EtapaProc, PedidoAtualizacao, PedidoProcessos,
     PedidoSensores, RespostaAtualizacao, RespostaProcessos, StatusAtualizacao,
 };
+use crate::ordenacao::OrdenacaoPagina;
 use crate::trabalhadores::Trabalhador;
 
 impl EstadoPaginas {
@@ -145,12 +146,15 @@ impl EstadoPaginas {
             hist_erro: false,
             hist_proxima: agora,
             hist_carregado: false,
+            historico_selecionado: None,
+            ordenacao_historico: OrdenacaoPagina::padrao("cpu", true),
             ini_worker,
             ini_pendente: false,
             ini_recarregar: false,
             ini_ultima: Vec::new(),
             ini_carregada: false,
             inicializacao_selecionada: None,
+            ordenacao_inicializacao: OrdenacaoPagina::padrao("nome", false),
             srv_worker,
             srv_pendente: false,
             srv_recarregar: false,
@@ -158,6 +162,7 @@ impl EstadoPaginas {
             srv_carregada: false,
             srv_proxima: agora,
             servico_selecionado: None,
+            ordenacao_servicos: OrdenacaoPagina::padrao("nome", false),
             ses_worker,
             ses_pendente: false,
             ses_recarregar: false,
@@ -165,11 +170,14 @@ impl EstadoPaginas {
             ses_carregada: false,
             ses_proxima: agora,
             usuario_selecionado: None,
+            ordenacao_usuarios: OrdenacaoPagina::padrao("", false),
             det_worker,
             det_pendente: false,
             det_ultimo: None,
             det_identidade: None,
             selecionado: None,
+            ordenacao_processos: OrdenacaoPagina::padrao("memoria", true),
+            ordenacao_detalhes: OrdenacaoPagina::padrao("nome", false),
             atual_worker,
             atual_pendente: false,
             atual_info: None,

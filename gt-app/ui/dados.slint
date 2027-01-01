@@ -148,6 +148,21 @@ export global Dados {
     in-out property <[LinhaHistorico]> historico: [];
     in-out property <string> historico-resumo: "";
     in-out property <string> historico-estado: "";
+    in-out property <int> historico-selecionado: -1;
+
+    // Coluna ativa e direção de cada lista ordenável, para a seta do cabeçalho.
+    in-out property <string> ord-processos-coluna: "";
+    in-out property <bool> ord-processos-desc: false;
+    in-out property <string> ord-detalhes-coluna: "";
+    in-out property <bool> ord-detalhes-desc: false;
+    in-out property <string> ord-historico-coluna: "";
+    in-out property <bool> ord-historico-desc: false;
+    in-out property <string> ord-inicializacao-coluna: "";
+    in-out property <bool> ord-inicializacao-desc: false;
+    in-out property <string> ord-usuarios-coluna: "";
+    in-out property <bool> ord-usuarios-desc: false;
+    in-out property <string> ord-servicos-coluna: "";
+    in-out property <bool> ord-servicos-desc: false;
 
     in-out property <[LinhaInicializacao]> inicializacao: [];
     in-out property <string> inicializacao-estado: "";
@@ -169,6 +184,10 @@ export global Dados {
     in-out property <int> servicos-selecionado: -1;
     in-out property <length> rolagem-processos: 0px;
     in-out property <length> rolagem-detalhes: 0px;
+    in-out property <length> rolagem-historico: 0px;
+    in-out property <length> rolagem-inicializacao: 0px;
+    in-out property <length> rolagem-usuarios: 0px;
+    in-out property <length> rolagem-servicos: 0px;
 
     in-out property <bool> acao-finalizar-hab: false;
     in-out property <bool> acao-eficiencia-hab: false;
@@ -223,6 +242,9 @@ export global Dados {
     callback detalhe-duplo-clique(int);
     callback detalhe-fechar();
     callback cartao-clicado(int);
+    callback historico-clicado(int);
+    callback ordenar-cabecalho(string, string);
+    callback tecla-lista(string);
     callback inicializacao-clicado(int);
     callback inicializacao-duplo-clique(int);
     callback usuario-clicado(int);
@@ -245,4 +267,5 @@ export global Dados {
     callback instalar-pawnio();
     callback procurar-arquivo();
     pure callback traduzir(string, string) -> string;
+    pure callback pagina-do-digito(string) -> int;
 }

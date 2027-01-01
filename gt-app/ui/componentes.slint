@@ -156,3 +156,31 @@ export component BotaoCabecalho inherits Rectangle {
         clicked => { root.clicou(); }
     }
 }
+
+// Cabeçalho de coluna clicável, com seta quando é a coluna ativa da ordenação.
+export component CabecalhoColuna inherits Rectangle {
+    in property <string> texto;
+    in property <bool> ativa: false;
+    in property <bool> descendente: false;
+    in property <bool> alinhar-direita: false;
+    callback clicou();
+
+    height: 28px;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    Text {
+        x: 0;
+        y: 4px;
+        width: parent.width;
+        horizontal-alignment: root.alinhar-direita ? right : left;
+        text: root.ativa ? (root.descendente ? root.texto + " \u{2193}" : root.texto + " \u{2191}") : root.texto;
+        font-size: 13px;
+        color: Tema.cabecalho-texto;
+        overflow: elide;
+    }
+
+    toque := TouchArea {
+        clicked => { root.clicou(); }
+    }
+}

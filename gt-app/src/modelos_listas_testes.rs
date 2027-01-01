@@ -1,6 +1,6 @@
 //! Testes dos filtros das listas de historico.
 
-use super::historico_visivel;
+use crate::modelos_selecao::historico_visivel;
 use gt_core::historico_aplicativos::{
     ItemHistoricoAplicativo, TipoAplicativoHistorico,
 };
@@ -31,6 +31,31 @@ fn filtro_por_tipo_respeita_a_opcao() {
     assert!(!historico_visivel(&servico, false, ""));
     assert!(historico_visivel(&programa, true, ""));
     assert!(historico_visivel(&servico, true, ""));
+}
+
+// O indice exibido do historico acompanha a chave do aplicativo ao reordenar.
+#[test]
+fn indice_historico_acompanha_a_chave() {
+    use gt_core::configuracao::Configuracao;
+    use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
+    use gt_core::idioma::Idioma;
+
+    use crate::ordenacao::OrdenacaoPagina;
+
+    let mut zeta = item("zeta", "Zeta", TipoAplicativoHistorico::Programa);
+    zeta.cpu_segundos = 10.0;
+    let mut beta = item("beta", "Beta", TipoAplicativoHistorico::Programa);
+    beta.cpu_segundos = 1.0;
+    let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
+    let mut est = estado.borrow_mut();
+    est.paginas.hist_ultima = Some(HistoricoAplicativosLeitura {
+        desde_unix: 0,
+        inclui_contas_sistema: false,
+        itens: vec![zeta, beta],
+    });
+    assert_eq!(crate::modelos_selecao::indice_historico(&est, "beta"), 1);
+    est.paginas.ordenacao_historico = OrdenacaoPagina::padrao("nome", false);
+    assert_eq!(crate::modelos_selecao::indice_historico(&est, "beta"), 0);
 }
 
 // A busca considera o nome curto e o nome de exibicao.

@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { CabecalhoColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaUsuarios inherits Rectangle {
@@ -25,12 +26,12 @@ export component PaginaUsuarios inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_USUARIO"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 100px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-cpu; y: 4px; width: 70px; horizontal-alignment: right; text: "CPU"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-memoria; y: 4px; width: 100px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-disco; y: 4px; width: 84px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-rede; y: 4px; width: 88px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); font-size: 13px; color: Tema.cabecalho-texto; }
+            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_USUARIO"); ativa: Dados.ord-usuarios-coluna == "usuario"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "usuario"); } }
+            CabecalhoColuna { x: conteudo.x-status; width: 100px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-usuarios-coluna == "status"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "status"); } }
+            CabecalhoColuna { x: conteudo.x-cpu; width: 70px; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-usuarios-coluna == "cpu"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "cpu"); } }
+            CabecalhoColuna { x: conteudo.x-memoria; width: 100px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-usuarios-coluna == "memoria"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "memoria"); } }
+            CabecalhoColuna { x: conteudo.x-disco; width: 84px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); ativa: Dados.ord-usuarios-coluna == "disco"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "disco"); } }
+            CabecalhoColuna { x: conteudo.x-rede; width: 88px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-usuarios-coluna == "rede"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "rede"); } }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
@@ -40,6 +41,7 @@ export component PaginaUsuarios inherits Rectangle {
             height: parent.height - 28px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            content-y <=> Dados.rolagem-usuarios;
 
             for linha[index] in Dados.usuarios : Rectangle {
                 width: parent.width;

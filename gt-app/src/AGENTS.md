@@ -8,9 +8,9 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
-| `executar_acao` | 47-165 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 168-246 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 249-304 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `executar_acao` | 47-174 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
+| `atualizar_botoes` | 177-255 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 258-313 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -52,11 +52,41 @@
 | `montar_filtro_arquivos` | 123-125 | `todos: &str, programas: &str` | Monta os pares descricao e padrao exigidos por `GetOpenFileNameW`. |
 | `test.filtro_tem_pares_de_descricao_e_padrao` | 133-139 | none | O filtro precisa alternar descricao e padrao, terminando com zero duplo. |
 
+### `callbacks_lista.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `direcao_padrao` | 14-19 | `coluna: &str` | Direção inicial das colunas numéricas; as demais começam crescentes. |
+| `publicar_ordens` | 22-36 | `dados: &Dados, est: &EstadoApp` | Publica no modelo as colunas ativas e as direções de cada lista, para as setas. |
+| `aplicar_ordem` | 39-69 | `ui: &MainWindow, est: &mut EstadoApp, pagina: &str, coluna: &str` | Alterna a ordenação da página pedida e reconstrói a lista na tela. |
+| `altura_lista` | 72-76 | `ui: &MainWindow` | Altura visível aproximada de uma lista, para rolar até o item escolhido. |
+| `rolar_para` | 79-110 | `ui: &MainWindow, est: &EstadoApp, indice: usize` | Rola a lista da página atual até deixar o índice escolhido visível. |
+| `mover_processo` | 113-159 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool, detalhes: bool` | Move a seleção de processo para o próximo ou o anterior da lista exibida. |
+| `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
+| `copiar_selecionado` | 256-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
+| `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
+| `registrar` | 326-371 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas e clique no histórico. |
+
 ### `callbacks.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `registrar_callbacks` | 18-310 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+| `registrar_callbacks` | 18-312 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+
+### `copiar.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `acrescentar` | 14-18 | `linhas: &mut Vec<String>, rotulo: &str, valor: &str` | Acrescenta uma linha rotulo e valor quando o valor não está vazio. |
+| `texto_processo` | 21-37 | `item: &ProcessoLeitura, idioma: Idioma` | Texto copiado de um processo, com nome, PID, caminho quando há e usuário. |
+| `texto_historico` | 40-64 | `item: &ItemHistoricoAplicativo, idioma: Idioma` | Texto copiado de um aplicativo do histórico. |
+| `texto_inicializacao` | 67-86 | `item: &ItemInicializacao, idioma: Idioma` | Texto copiado de um aplicativo de inicialização. |
+| `texto_servico` | 89-122 | `item: &ItemServico, idioma: Idioma` | Texto copiado de um serviço do Windows. |
+| `texto_usuario` | 125-138 | `sessao: &SessaoUsuario, idioma: Idioma` | Texto copiado de uma sessão de usuário. |
+| `definir_estado_copia` | 141-157 | `dados: &Dados, pagina: usize, idioma: Idioma, copiou: bool` | Grava na linha de estado da página o resultado da cópia pedida. |
+| `test.processo_teste` | 166-174 | none | Processo de teste com nome, PID, caminho e usuário preenchidos. |
+| `test.texto_processo_contem_dados_principais` | 178-184 | none | Texto copiado do processo traz nome, PID, caminho e usuário. |
+| `test.texto_processo_omite_caminho_vazio` | 188-194 | none | Processo sem caminho copiado omite a linha do caminho. |
 
 ### `dialogos.rs`
 
@@ -86,9 +116,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 26-200 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 203-210 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 213-224 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 27-208 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 211-218 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 221-232 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
@@ -120,14 +150,16 @@
 | `alca_da_janela` | 11-19 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
 | `ocultar_para_bandeja` | 22-46 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
 | `restaurar_da_bandeja` | 49-63 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 66-69 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+| `salvar_posicao` | 66-77 | `ui: &MainWindow, est: &mut EstadoApp` | Grava o retângulo atual da janela na configuração para a próxima abertura. |
+| `fechar_e_salvar` | 80-83 | `ui: &MainWindow, est: &mut EstadoApp` | Salva a posição da janela e fecha o aplicativo. |
+| `fechar` | 86-89 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
 
 ### `main.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 59-99 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 107-345 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 63-103 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 111-376 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -141,8 +173,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `montar_processo` | 13-94 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
-| `montar_detalhe` | 97-176 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
+| `montar_processo` | 13-99 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
+| `montar_detalhe` | 102-186 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
 
 ### `menus.rs`
 
@@ -154,8 +186,8 @@
 | `separador` | 60-70 | none | Separador horizontal do menu. |
 | `Montador.novo` | 74-79 | none | Comeca um menu vazio. |
 | `Montador.empurrar` | 82-85 | `&mut self, par: (LinhaMenu, AcaoPendente)` | Acrescenta um par item e acao. |
-| `abrir_menu_contexto` | 89-234 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
-| `nome_do_pid` | 237-241 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
+| `abrir_menu_contexto` | 89-254 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
+| `nome_do_pid` | 257-261 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
 
 ### `modelos_comum.rs`
 
@@ -210,17 +242,17 @@
 | --- | --- | --- | --- |
 | `item` | 9-21 | `nome: &str, exibicao: &str, tipo: TipoAplicativoHistorico` | Item sintetico com nome curto e nome de exibicao. |
 | `filtro_por_tipo_respeita_a_opcao` | 25-34 | none | Opcao desligada deixa so pacotes; ligada inclui programas e servicos. |
-| `busca_olha_nome_e_exibicao` | 38-43 | none | A busca considera o nome curto e o nome de exibicao. |
+| `indice_historico_acompanha_a_chave` | 38-59 | none | O indice exibido do historico acompanha a chave do aplicativo ao reordenar. |
+| `busca_olha_nome_e_exibicao` | 63-68 | none | A busca considera o nome curto e o nome de exibicao. |
 
 ### `modelos_listas.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `historico_visivel` | 19-26 | `item: &ItemHistoricoAplicativo, mostrar_todos: bool, busca: &str` | Verdadeiro quando o historico aparece com o filtro e a busca atuais. |
-| `definir_historico` | 29-89 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza o historico de aplicativos filtrado pela busca. |
-| `definir_inicializacao` | 92-124 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de aplicativos de inicializacao filtrada pela busca. |
-| `definir_usuarios` | 127-185 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de sessoes de usuario com uso agregado dos processos. |
-| `definir_servicos` | 188-231 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de servicos do Windows filtrada pela busca. |
+| `definir_historico` | 16-81 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza o historico de aplicativos filtrado pela busca. |
+| `definir_inicializacao` | 84-116 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de aplicativos de inicializacao filtrada pela busca. |
+| `definir_usuarios` | 119-172 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de sessoes de usuario com uso agregado dos processos. |
+| `definir_servicos` | 175-218 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de servicos do Windows filtrada pela busca. |
 
 ### `modelos_processos_testes.rs`
 
@@ -237,32 +269,38 @@
 | --- | --- | --- | --- |
 | `rolagem_para_manter_visivel` | 15-26 | `indice: usize, rolagem: f32, altura_lista: f32` | Calcula a rolagem que mantem o item escolhido dentro da janela visivel. |
 | `seguir_selecao` | 29-50 | `ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: bool` | Mantem o item selecionado visivel na lista quando a opcao esta ligada. |
-| `definir_processos` | 53-135 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
-| `definir_detalhes` | 138-193 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
-| `definir_info_detalhe` | 196-368 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
+| `definir_processos` | 53-128 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
+| `definir_detalhes` | 131-184 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
+| `definir_info_detalhe` | 187-359 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
 
 ### `modelos_selecao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `inicializacao_visivel` | 12-26 | `item: &ItemInicializacao, busca: &str, idioma: Idioma` | Verdadeiro quando o item de inicializacao aparece com a busca e o idioma atuais. |
-| `servico_visivel` | 29-42 | `item: &ItemServico, busca: &str, idioma: Idioma` | Verdadeiro quando o servico aparece com a busca e o idioma atuais. |
-| `usuario_visivel` | 45-56 | `sessao: &SessaoUsuario, busca: &str, idioma: Idioma` | Verdadeiro quando a sessao aparece com a busca e o idioma atuais. |
-| `inicializacoes_exibidas` | 59-68 | `est: &EstadoApp` | Lista de inicializacao filtrada e ordenada como e exibida. |
-| `servicos_exibidos` | 71-80 | `est: &EstadoApp` | Lista de servicos filtrada e ordenada como e exibida. |
-| `usuarios_exibidos` | 83-89 | `est: &EstadoApp` | Lista de sessoes filtrada como e exibida. |
-| `item_inicializacao_at` | 92-102 | `est: &EstadoApp, indice: i32` | Item de inicializacao na posicao da lista filtrada e ordenada exibida. |
-| `servico_at` | 105-112 | `est: &EstadoApp, indice: i32` | Servico na posicao da lista filtrada e ordenada exibida. |
-| `usuario_at` | 115-122 | `est: &EstadoApp, indice: i32` | Sessao na posicao da lista filtrada exibida, na mesma ordem da coleta. |
-| `indice_inicializacao` | 125-130 | `est: &EstadoApp, chave: &str` | Indice exibido do item de inicializacao com a chave informada. |
-| `indice_servico` | 133-138 | `est: &EstadoApp, nome: &str` | Indice exibido do servico com o nome interno informado. |
-| `indice_usuario` | 141-146 | `est: &EstadoApp, sessao_id: u32` | Indice exibido da sessao com o identificador informado. |
-| `item_inicializacao_por_chave` | 149-158 | `est: &EstadoApp, chave: &str` | Item de inicializacao pela chave estavel. |
-| `servico_selecionado` | 161-164 | `est: &EstadoApp` | Servico escolhido pelo nome interno estavel. |
-| `servico_por_nome` | 167-173 | `est: &EstadoApp, nome: &str` | Servico pelo nome interno estavel. |
-| `usuario_por_id` | 176-182 | `est: &EstadoApp, id: u32` | Sessao pelo identificador estavel. |
-| `processo_por_identidade` | 185-195 | `est: &EstadoApp, identidade: Option<IdentidadeProcesso>` | Processo da amostra atual que ainda pertence a identidade escolhida. |
-| `identidade_por_pid` | 198-204 | `est: &EstadoApp, pid: u32` | Identidade atual de um PID na ultima amostra, para acoes de interface. |
+| `inicializacao_visivel` | 16-30 | `item: &ItemInicializacao, busca: &str, idioma: Idioma` | Verdadeiro quando o item de inicializacao aparece com a busca e o idioma atuais. |
+| `servico_visivel` | 33-46 | `item: &ItemServico, busca: &str, idioma: Idioma` | Verdadeiro quando o servico aparece com a busca e o idioma atuais. |
+| `usuario_visivel` | 49-60 | `sessao: &SessaoUsuario, busca: &str, idioma: Idioma` | Verdadeiro quando a sessao aparece com a busca e o idioma atuais. |
+| `inicializacoes_exibidas` | 63-72 | `est: &EstadoApp` | Lista de inicializacao filtrada e ordenada como e exibida. |
+| `servicos_exibidos` | 75-84 | `est: &EstadoApp` | Lista de servicos filtrada e ordenada como e exibida. |
+| `agregados_sessoes` | 87-98 | `est: &EstadoApp` | Uso agregado dos processos por sessao, para a pagina Usuarios e sua ordenacao. |
+| `usuarios_exibidos` | 101-111 | `est: &EstadoApp` | Lista de sessoes filtrada e ordenada como e exibida. |
+| `processos_exibidos` | 114-126 | `itens: &'a [ProcessoLeitura], busca: &str, idioma: Idioma, ordem: &ordenacao::OrdenacaoPagina` | Processos filtrados pela busca e ordenados como a pagina Processos exibe. |
+| `detalhes_exibidos` | 129-141 | `itens: &'a [ProcessoLeitura], busca: &str, idioma: Idioma, ordem: &ordenacao::OrdenacaoPagina` | Processos filtrados pela busca e ordenados como a pagina Detalhes exibe. |
+| `historico_visivel` | 144-151 | `item: &ItemHistoricoAplicativo, mostrar_todos: bool, busca: &str` | Verdadeiro quando o historico aparece com o filtro e a busca atuais. |
+| `historico_exibidos` | 154-167 | `est: &EstadoApp` | Historico filtrado pela busca e ordenado como a pagina Historico exibe. |
+| `indice_historico` | 170-175 | `est: &EstadoApp, chave: &str` | Indice exibido do historico com a chave estavel informada. |
+| `item_inicializacao_at` | 178-188 | `est: &EstadoApp, indice: i32` | Item de inicializacao na posicao da lista filtrada e ordenada exibida. |
+| `servico_at` | 191-198 | `est: &EstadoApp, indice: i32` | Servico na posicao da lista filtrada e ordenada exibida. |
+| `usuario_at` | 201-208 | `est: &EstadoApp, indice: i32` | Sessao na posicao da lista filtrada exibida, na mesma ordem da coleta. |
+| `indice_inicializacao` | 211-216 | `est: &EstadoApp, chave: &str` | Indice exibido do item de inicializacao com a chave informada. |
+| `indice_servico` | 219-224 | `est: &EstadoApp, nome: &str` | Indice exibido do servico com o nome interno informado. |
+| `indice_usuario` | 227-232 | `est: &EstadoApp, sessao_id: u32` | Indice exibido da sessao com o identificador informado. |
+| `item_inicializacao_por_chave` | 235-244 | `est: &EstadoApp, chave: &str` | Item de inicializacao pela chave estavel. |
+| `servico_selecionado` | 247-250 | `est: &EstadoApp` | Servico escolhido pelo nome interno estavel. |
+| `servico_por_nome` | 253-259 | `est: &EstadoApp, nome: &str` | Servico pelo nome interno estavel. |
+| `usuario_por_id` | 262-268 | `est: &EstadoApp, id: u32` | Sessao pelo identificador estavel. |
+| `processo_por_identidade` | 271-281 | `est: &EstadoApp, identidade: Option<IdentidadeProcesso>` | Processo da amostra atual que ainda pertence a identidade escolhida. |
+| `identidade_por_pid` | 284-290 | `est: &EstadoApp, pid: u32` | Identidade atual de um PID na ultima amostra, para acoes de interface. |
 
 ### `modelos_temperaturas.rs`
 
@@ -295,6 +333,30 @@
 | `abrir` | 36-57 | `ui: &MainWindow, est: &mut EstadoApp` | Abre a janela e busca as releases quando nao ha pedido em andamento. |
 | `modelo_das_notas` | 60-77 | `releases: &[InfoAtualizacao], idioma: gt_core::idioma::Idioma` | Converte as releases recebidas no modelo exibido pela janela. |
 | `receber` | 80-97 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de notas, se houver. |
+
+### `ordenacao.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `OrdenacaoPagina.padrao` | 23-28 | `coluna: &str, decrescente: bool` | Ordem inicial de uma página, igual ao comportamento sem clique no cabeçalho. |
+| `OrdenacaoPagina.alternar` | 31-36 | `&mut self, coluna: &str, padrao_decrescente: bool` | Alterna para a coluna clicada, invertendo a direção quando ela já é a ativa. |
+| `proxima_ordem` | 40-51 | `atual: &str, atual_decrescente: bool, clicada: &str, padrao_decrescente: bool` | Próxima coluna e direção ao clicar num cabeçalho. |
+| `nome_processo` | 69-75 | `item: &ProcessoLeitura` | Nome de comparação de um processo, amigável com reserva para o executável. |
+| `aplicar_direcao` | 78-84 | `principal: std::cmp::Ordering, decrescente: bool` | Aplica a direção escolhida à comparação principal da coluna. |
+| `ordenar_processos` | 87-106 | `itens: &mut [&ProcessoLeitura], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os processos exibidos pela coluna escolhida. |
+| `ordenar_detalhes` | 109-125 | `itens: &mut [&ProcessoLeitura], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os detalhes exibidos pela coluna escolhida. |
+| `nome_historico` | 128-134 | `item: &ItemHistoricoAplicativo` | Nome de comparação de um aplicativo do histórico. |
+| `ordenar_historico` | 137-148 | `itens: &mut [&ItemHistoricoAplicativo], ordem: &OrdenacaoPagina` | Ordena o histórico exibido pela coluna escolhida. |
+| `ordenar_inicializacao` | 151-167 | `itens: &mut [&ItemInicializacao], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena a inicialização exibida pela coluna escolhida. |
+| `ordenar_servicos` | 170-186 | `itens: &mut [&ItemServico], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os serviços exibidos pela coluna escolhida. |
+| `ordenar_usuarios` | 189-212 | `itens: &mut [&SessaoUsuario], agregados: &HashMap<i32, AgregadoUso>, ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena as sessões exibidas pelo uso agregado da sessão. |
+| `test.processo` | 223-229 | `nome: &str, pid: u32` | Processo de teste com o campo escolhido preenchido. |
+| `test.proxima_ordem_estreia_e_alterna` | 233-246 | none | Primeira escolha usa a direção padrão da coluna; repetir na mesma coluna alterna. |
+| `test.ordenar_processos_por_cpu` | 250-263 | none | Processos ordenam por CPU descendente, com o nome desempatando. |
+| `test.ordenar_servicos_por_pid` | 267-281 | none | Serviços ordenam por PID quando o cabeçalho de PID é escolhido. |
+| `test.ordenar_historico_por_rede` | 285-311 | none | Histórico ordena pela soma de rede enviada e recebida. |
+| `test.ordenar_usuarios_usa_agregado` | 315-343 | none | Usuários ordenam pelo uso agregado da sessão, não pela ordem da coleta. |
+| `test.ordenar_usuarios_sem_coluna_mantem_ordem` | 347-363 | none | Sem clique no cabeçalho, usuários ficam na ordem da coleta, como antes. |
 
 ### `paginas_respostas.rs`
 
@@ -341,6 +403,15 @@
 | `avancar_precarga` | 215-277 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
 | `test.passos_servicos_e_historico_esperam_2_5_segundos` | 286-291 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
 | `test.demais_passos_liberados_desde_o_inicio` | 295-299 | none | Os demais passos da fila liberam desde o instante zero. |
+
+### `teclas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `pagina_do_digito` | 4-9 | `tecla: &str` | Página (0 a 8) para um texto de tecla de dígito, quando ele é de 1 a 9. |
+| `proximo_indice` | 12-25 | `atual: i32, total: usize, descer: bool` | Próximo índice da lista ao descer ou subir, sem passar dos limites. |
+| `test.digito_vira_pagina` | 33-39 | none | Dígito de 1 a 9 vira o índice da página; outro texto não vira nada. |
+| `test.proximo_indice_limitado` | 43-50 | none | Índice seguinte respeita os limites da lista e começa do primeiro ou do último. |
 
 ### `tema.rs`
 

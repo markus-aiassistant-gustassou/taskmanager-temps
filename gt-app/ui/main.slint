@@ -12,6 +12,7 @@ import { PaginaDetalhes } from "pagina_detalhes.slint";
 import { PaginaServicos } from "pagina_servicos.slint";
 import { PaginaConfiguracoes } from "pagina_configuracoes.slint";
 import { DialogoSobreposicao } from "dialogos.slint";
+import { TeclasJanela } from "teclas.slint";
 import { MenuContexto } from "menu_contexto.slint";
 import { BotoesPagina } from "cabecalho.slint";
 export { Tema } from "tema.slint";
@@ -43,6 +44,7 @@ export component MainWindow inherits Window {
     callback minimizar();
     callback maximizar();
     callback fechar();
+    callback barra-mudou(bool);
 
     function titulo-pagina(indice: int) -> string {
         if indice == 0 { return Dados.traduzir(Dados.idioma, "PAGINA_PROCESSOS"); }
@@ -72,45 +74,17 @@ export component MainWindow inherits Window {
         }
     }
 
-    teclas := FocusScope {
+    teclas := TeclasJanela {
         x: 0;
         y: 0;
         width: root.width;
         height: root.height;
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                if (Dados.dialogo-tipo != "") {
-                    Dados.dialogo-cancelado();
-                    accept
-                } else if (Dados.menu-visivel) {
-                    Dados.menu-fechado();
-                    accept
-                } else if (Dados.detalhe-selecionado >= 0) {
-                    Dados.detalhe-fechar();
-                    accept
-                } else if (root.busca != "") {
-                    root.busca = "";
-                    root.busca-mudou("");
-                    accept
-                } else {
-                    reject
-                }
-            } else if (Dados.dialogo-tipo != "" || Dados.menu-visivel) {
-                reject
-            } else if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
-                campo-busca.focus();
-                campo-busca.select-all();
-                accept
-            } else if (event.text == Key.F5) {
-                root.atualizar-uma-vez();
-                accept
-            } else if (event.text == Key.Space) {
-                root.alternar-pausa();
-                accept
-            } else {
-                reject
-            }
-        }
+        busca: root.busca;
+        ir-para(indice) => { root.ir-para(indice); }
+        alternar-pausa => { root.alternar-pausa(); }
+        atualizar-uma-vez => { root.atualizar-uma-vez(); }
+        focar-busca => { campo-busca.focus(); campo-busca.select-all(); }
+        limpar-busca => { root.busca = ""; root.busca-mudou(""); }
 
         Rectangle {
             x: 0;
@@ -253,16 +227,16 @@ export component MainWindow inherits Window {
                 BarraLateral {
                     x: 0;
                     y: 0;
-                    width: root.colapsada ? 56px : 232px;
+                    width: root.colapsada || root.width < 940px ? 56px : 232px;
                     height: parent.height;
                     pagina-atual: root.pagina-atual;
-                    colapsada: root.colapsada;
-                    menu-clicou => { root.colapsada = !root.colapsada; }
+                    colapsada: root.colapsada || root.width < 940px;
+                    menu-clicou => { root.colapsada = !root.colapsada; root.barra-mudou(root.colapsada); }
                     navegou(i) => { root.ir-para(i); }
                 }
 
                 Rectangle {
-                    x: root.colapsada ? 56px : 232px;
+                    x: root.colapsada || root.width < 940px ? 56px : 232px;
                     y: 0;
                     width: parent.width - self.x;
                     height: parent.height;
@@ -354,7 +328,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
 
-                                BotoesPagina { pagina-atual: root.pagina-atual; }
+                                BotoesPagina { pagina-atual: root.pagina-atual; largura-janela: root.width; }
 
                             }
                         }

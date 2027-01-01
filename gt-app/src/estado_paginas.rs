@@ -18,6 +18,7 @@ use gt_platform::atualizador::{ErroAtualizacao, InstalacaoRegistrada, Instalador
 use gt_platform::processo_detalhes::ProcessoDetalhes;
 use gt_platform::pawnio_instalador::ErroInstalacaoPawnio;
 
+use crate::ordenacao::OrdenacaoPagina;
 use crate::trabalhadores::Trabalhador;
 /// Pedido feito ao trabalhador de atualizacoes.
 pub enum PedidoAtualizacao {
@@ -192,6 +193,8 @@ pub enum AcaoPendente {
     AbrirServicosMsc,
     /// Abre o gerenciamento de contas de usuarios.
     AbrirGerenciarContas,
+    /// Copia o texto montado do item escolhido para a area de transferencia.
+    CopiarDetalhes(String),
 }
 
 /// Estado das paginas e dos trabalhadores em segundo plano.
@@ -235,6 +238,8 @@ pub struct EstadoPaginas {
     pub hist_erro: bool,
     pub hist_proxima: Instant,
     pub hist_carregado: bool,
+    pub historico_selecionado: Option<String>,
+    pub ordenacao_historico: OrdenacaoPagina,
     /// Inicializacao.
     pub ini_worker: Trabalhador<(), Vec<ItemInicializacao>>,
     pub ini_pendente: bool,
@@ -242,6 +247,7 @@ pub struct EstadoPaginas {
     pub ini_ultima: Vec<ItemInicializacao>,
     pub ini_carregada: bool,
     pub inicializacao_selecionada: Option<String>,
+    pub ordenacao_inicializacao: OrdenacaoPagina,
     /// Servicos.
     pub srv_worker: Trabalhador<(), Vec<ItemServico>>,
     pub srv_pendente: bool,
@@ -250,6 +256,7 @@ pub struct EstadoPaginas {
     pub srv_carregada: bool,
     pub srv_proxima: Instant,
     pub servico_selecionado: Option<String>,
+    pub ordenacao_servicos: OrdenacaoPagina,
     /// Sessoes WTS.
     pub ses_worker: Trabalhador<bool, Vec<SessaoUsuario>>,
     pub ses_pendente: bool,
@@ -258,12 +265,15 @@ pub struct EstadoPaginas {
     pub ses_carregada: bool,
     pub ses_proxima: Instant,
     pub usuario_selecionado: Option<u32>,
+    pub ordenacao_usuarios: OrdenacaoPagina,
     /// Detalhes do processo escolhido.
     pub det_worker: Trabalhador<(u32, i64, Vec<ProcessoLeitura>), Option<ProcessoDetalhes>>,
     pub det_pendente: bool,
     pub det_ultimo: Option<ProcessoDetalhes>,
     pub det_identidade: Option<IdentidadeProcesso>,
     pub selecionado: Option<IdentidadeProcesso>,
+    pub ordenacao_processos: OrdenacaoPagina,
+    pub ordenacao_detalhes: OrdenacaoPagina,
     /// Atualizacao automatica.
     pub atual_worker: Trabalhador<PedidoAtualizacao, RespostaAtualizacao>,
     pub atual_pendente: bool,

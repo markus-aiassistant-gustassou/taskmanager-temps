@@ -59,6 +59,7 @@ catalogo! {
     ACAO_REINICIAR: "Reiniciar" | "Restart" | "Reiniciar" | "重新启动",
     ACAO_DEPURAR: "Depurar" | "Debug" | "Depurar" | "调试",
     ACAO_VER_DETALHES: "Ver detalhes" | "View details" | "Ver detalles" | "查看详细信息",
+    ACAO_COPIAR_DETALHES: "Copiar detalhes" | "Copy details" | "Copiar detalles" | "复制详细信息",
     ACAO_ALTERNAR_PARA: "Alternar para" | "Switch to" | "Cambiar a" | "切换到",
     ACAO_SELECIONAR_COLUNAS: "Selecionar colunas..." | "Select columns..." | "Seleccionar columnas..." | "选择列...",
     ACAO_CRIAR_DESPEJO: "Criar arquivo de despejo de memória" | "Create memory dump file" | "Crear archivo de volcado de memoria" | "创建转储文件",

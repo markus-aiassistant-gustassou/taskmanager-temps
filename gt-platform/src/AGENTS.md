@@ -55,6 +55,12 @@
 | `test.descendentes_da_amostra` | 328-353 | none | Descendentes seguem a arvore da amostra e ignoram a raiz repetida. |
 | `test.inicio_errado_nao_encerra_filho` | 357-380 | none | Identidade com inicio errado nao pode finalizar outro processo do mesmo PID. |
 
+### `area_transferencia.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `copiar_texto` | 22-51 | `texto: &str` | Copia o texto para a área de transferência; falso quando o Windows recusa. |
+
 ### `arquivo_versao.rs`
 
 | Function | Lines | Parameters | Description |
@@ -457,6 +463,14 @@
 | `test.le_inicializacao_real` | 326-337 | none | A leitura real devolve itens coerentes e ordenados. |
 | `test.aprovados_separam_raiz_categoria_e_nome` | 341-368 | none | Nomes homonimos em origens e categorias diferentes nao trocam de estado. |
 | `test.origem_do_item_escolhe_raiz_e_categoria` | 372-391 | none | Origem e tipo do item definem a raiz e a categoria consultadas. |
+
+### `janela_geometria.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `retangulo_atual` | 40-67 | `janela: isize` | Retângulo atual da janela como (x, y, largura, altura); None quando maximizada. |
+| `ponto_em_monitor` | 70-73 | `x: i32, y: i32` | Verdadeiro quando o ponto cai dentro de algum monitor ligado. |
+| `restaurar` | 76-93 | `janela: isize, x: i32, y: i32, largura: i32, altura: i32` | Move e redimensiona a janela para o retângulo salvo, se ele estiver visível. |
 
 ### `janela.rs`
 

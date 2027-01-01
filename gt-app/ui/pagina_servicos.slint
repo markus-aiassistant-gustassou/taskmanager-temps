@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { CabecalhoColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaServicos inherits Rectangle {
@@ -24,13 +25,13 @@ export component PaginaServicos inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: 170px; y: 4px; text: "PID"; font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: 212px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-status; y: 4px; width: 86px; text: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-tipo; y: 4px; width: 90px; text: Dados.traduzir(Dados.idioma, "COLUNA_TIPO_INICIO"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-conta; y: 4px; width: 80px; text: Dados.traduzir(Dados.idioma, "COLUNA_CONTA"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-grupo; y: 4px; width: 84px; text: Dados.traduzir(Dados.idioma, "COLUNA_GRUPO"); font-size: 13px; color: Tema.cabecalho-texto; }
+            CabecalhoColuna { x: 8px; width: 156px; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-servicos-coluna == "nome"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "nome"); } }
+            CabecalhoColuna { x: 170px; width: 38px; texto: "PID"; ativa: Dados.ord-servicos-coluna == "pid"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "pid"); } }
+            CabecalhoColuna { x: 212px; width: conteudo.largura-descricao; texto: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); ativa: Dados.ord-servicos-coluna == "descricao"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "descricao"); } }
+            CabecalhoColuna { x: conteudo.x-status; width: 86px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-servicos-coluna == "status"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "status"); } }
+            CabecalhoColuna { x: conteudo.x-tipo; width: 90px; texto: Dados.traduzir(Dados.idioma, "COLUNA_TIPO_INICIO"); ativa: Dados.ord-servicos-coluna == "tipo_inicio"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "tipo_inicio"); } }
+            CabecalhoColuna { x: conteudo.x-conta; width: 80px; texto: Dados.traduzir(Dados.idioma, "COLUNA_CONTA"); ativa: Dados.ord-servicos-coluna == "conta"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "conta"); } }
+            CabecalhoColuna { x: conteudo.x-grupo; width: 84px; texto: Dados.traduzir(Dados.idioma, "COLUNA_GRUPO"); ativa: Dados.ord-servicos-coluna == "grupo"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "grupo"); } }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
@@ -40,6 +41,7 @@ export component PaginaServicos inherits Rectangle {
             height: parent.height - 28px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            content-y <=> Dados.rolagem-servicos;
 
             for linha[index] in Dados.servicos : Rectangle {
                 width: parent.width;

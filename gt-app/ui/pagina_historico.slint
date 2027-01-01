@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { CabecalhoColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaHistorico inherits Rectangle {
@@ -25,10 +26,10 @@ export component PaginaHistorico inherits Rectangle {
             height: 28px;
             background: transparent;
 
-            Text { x: 8px; y: 4px; text: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-cpu; y: 4px; width: 130px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_TEMPO_CPU"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-rede; y: 4px; width: 120px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); font-size: 13px; color: Tema.cabecalho-texto; }
-            Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "COLUNA_NOTIFICACOES"); font-size: 13px; color: Tema.cabecalho-texto; }
+            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-historico-coluna == "nome"; descendente: Dados.ord-historico-desc; clicou => { Dados.ordenar-cabecalho("historico", "nome"); } }
+            CabecalhoColuna { x: conteudo.x-cpu; width: 130px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_TEMPO_CPU"); ativa: Dados.ord-historico-coluna == "cpu"; descendente: Dados.ord-historico-desc; clicou => { Dados.ordenar-cabecalho("historico", "cpu"); } }
+            CabecalhoColuna { x: conteudo.x-rede; width: 120px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-historico-coluna == "rede"; descendente: Dados.ord-historico-desc; clicou => { Dados.ordenar-cabecalho("historico", "rede"); } }
+            CabecalhoColuna { x: conteudo.x-notificacoes; width: 130px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOTIFICACOES"); ativa: Dados.ord-historico-coluna == "notificacoes"; descendente: Dados.ord-historico-desc; clicou => { Dados.ordenar-cabecalho("historico", "notificacoes"); } }
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
@@ -38,15 +39,21 @@ export component PaginaHistorico inherits Rectangle {
             height: parent.height - 54px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            content-y <=> Dados.rolagem-historico;
 
             for linha[index] in Dados.historico : Rectangle {
                 width: parent.width;
                 height: 28px;
+                background: Dados.historico-selecionado == index ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: conteudo.x-cpu; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: conteudo.x-rede; y: 4px; width: 120px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.notificacoes; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.historico-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.historico-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: 120px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.historico-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.notificacoes; font-size: 13px; color: Dados.historico-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+
+                toque := TouchArea {
+                    clicked => { Dados.historico-clicado(index); }
+                }
             }
         }
 

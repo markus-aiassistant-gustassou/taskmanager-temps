@@ -62,6 +62,26 @@ pub(crate) fn restaurar_da_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
     est.foco_anterior = None;
 }
 
+/// Grava o retângulo atual da janela na configuração para a próxima abertura.
+pub(crate) fn salvar_posicao(ui: &MainWindow, est: &mut EstadoApp) {
+    if let Some(alca) = alca_da_janela(ui) {
+        if let Some((x, y, largura, altura)) = gt_platform::janela_geometria::retangulo_atual(alca)
+        {
+            est.config.janela_x = x;
+            est.config.janela_y = y;
+            est.config.janela_largura = largura;
+            est.config.janela_altura = altura;
+            crate::callbacks_atualizacao::salvar_config(est);
+        }
+    }
+}
+
+/// Salva a posição da janela e fecha o aplicativo.
+pub(crate) fn fechar_e_salvar(ui: &MainWindow, est: &mut EstadoApp) {
+    salvar_posicao(ui, est);
+    fechar(ui);
+}
+
 /// Fecha o aplicativo e encerra o loop da interface.
 pub(crate) fn fechar(ui: &MainWindow) {
     let _ = ui.hide();

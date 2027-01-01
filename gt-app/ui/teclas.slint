@@ -1,0 +1,63 @@
+// Atalhos de teclado da janela: busca, pausa, páginas e navegação nas listas.
+
+import { Dados } from "dados.slint";
+
+export component TeclasJanela inherits FocusScope {
+    in property <string> busca: "";
+    callback ir-para(int);
+    callback alternar-pausa();
+    callback atualizar-uma-vez();
+    callback focar-busca();
+    callback limpar-busca();
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            if (Dados.dialogo-tipo != "") {
+                Dados.dialogo-cancelado();
+                accept
+            } else if (Dados.menu-visivel) {
+                Dados.menu-fechado();
+                accept
+            } else if (Dados.detalhe-selecionado >= 0) {
+                Dados.detalhe-fechar();
+                accept
+            } else if (root.busca != "") {
+                root.limpar-busca();
+                accept
+            } else {
+                reject
+            }
+        } else if (Dados.dialogo-tipo != "" || Dados.menu-visivel) {
+            reject
+        } else if (event.modifiers.control && Dados.pagina-do-digito(event.text) >= 0 && root.busca == "") {
+            root.ir-para(Dados.pagina-do-digito(event.text));
+            accept
+        } else if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+            root.focar-busca();
+            accept
+        } else if (event.modifiers.control && (event.text == "c" || event.text == "C")) {
+            Dados.tecla-lista("copiar");
+            accept
+        } else if (event.text == Key.F5) {
+            root.atualizar-uma-vez();
+            accept
+        } else if (event.text == Key.Space) {
+            root.alternar-pausa();
+            accept
+        } else if (event.text == Key.DownArrow) {
+            Dados.tecla-lista("descer");
+            accept
+        } else if (event.text == Key.UpArrow) {
+            Dados.tecla-lista("subir");
+            accept
+        } else if (event.text == Key.Return) {
+            Dados.tecla-lista("abrir");
+            accept
+        } else if (event.text == Key.Delete) {
+            Dados.tecla-lista("finalizar");
+            accept
+        } else {
+            reject
+        }
+    }
+}

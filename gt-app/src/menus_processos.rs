@@ -25,6 +25,11 @@ pub(crate) fn montar_processo(est: &EstadoApp, identidade: IdentidadeProcesso) -
         AcaoPendente::VerDetalhes(identidade),
     ));
     menu.empurrar(linha(
+        idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+        true,
+        AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
+    ));
+    menu.empurrar(linha(
         idioma::texto(idioma, base::ACAO_ALTERNAR_PARA),
         item.janela_principal.unwrap_or(0) != 0,
         AcaoPendente::AlternarPara(identidade),
@@ -107,6 +112,11 @@ pub(crate) fn montar_detalhe(est: &EstadoApp, identidade: IdentidadeProcesso) ->
         idioma::texto(idioma, base::ACAO_VER_DETALHES),
         true,
         AcaoPendente::VerDetalhes(identidade),
+    ));
+    menu.empurrar(linha(
+        idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+        true,
+        AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
     ));
     menu.empurrar(linha(
         idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
