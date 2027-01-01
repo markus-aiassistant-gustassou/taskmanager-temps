@@ -881,10 +881,13 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ler_cadeia_do_buffer` | 53-70 | `buffer: &[u8], ponteiro: usize` | Le uma cadeia UTF-16 terminada em zero dentro do buffer da enumeracao. |
-| `obter_todos_servicos` | 73-144 | none | Todos os servicos do SCM (nome, exibicao, estado e PID) numa enumeracao so. |
-| `obter_servicos_por_pid` | 147-159 | none | Servicos agrupados pelo PID hospedeiro, so com nome de exibicao. |
-| `test.enumera_servicos_reais` | 167-171 | none | A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia. |
+| `ler_cadeia_do_buffer` | 61-78 | `buffer: &[u8], ponteiro: usize` | Le uma cadeia UTF-16 terminada em zero dentro do buffer da enumeracao. |
+| `ler_registro` | 81-92 | `buffer: &[u8], deslocamento: usize` | Le um registro do buffer sem exigir alinhamento. |
+| `obter_todos_servicos` | 95-161 | none | Todos os servicos do SCM (nome, exibicao, estado e PID) numa enumeracao so. |
+| `obter_servicos_por_pid` | 164-176 | none | Servicos agrupados pelo PID hospedeiro, so com nome de exibicao. |
+| `test.layout_do_registro` | 184-193 | none | O layout do registro e do status segue o x64 do Windows. |
+| `test.le_registro_desalinhado` | 197-211 | none | A leitura de um registro em endereco desalinhado funciona. |
+| `test.enumera_servicos_reais` | 215-219 | none | A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia. |
 
 ### `servicos.rs`
 

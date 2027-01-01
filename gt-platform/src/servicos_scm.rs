@@ -1,14 +1,13 @@
 //! Enumeracao de servicos do SCM em uma chamada so.
 
 use std::collections::HashMap;
-use std::ffi::c_void;
 
 use crate::hawk::winapi::{invalido, CloseServiceHandle, Handle, OpenSCManagerW};
 
+/// Parte de status de um servico, como o `SERVICE_STATUS_PROCESS` do Windows.
 #[repr(C)]
-struct RegistroStatusServico {
-    nome_servico: *const u16,
-    nome_exibicao: *const u16,
+#[derive(Debug, Clone, Copy)]
+struct ServiceStatusProcess {
     tipo_servico: u32,
     estado_atual: u32,
     controles_aceitos: u32,
@@ -18,6 +17,15 @@ struct RegistroStatusServico {
     tempo_espera: u32,
     pid: u32,
     flags: u32,
+}
+
+/// Registro de `EnumServicesStatusExW`, com os ponteiros de nome e o status.
+#[repr(C)]
+#[derive(Debug, Clone, Copy)]
+struct RegistroStatusServico {
+    nome_servico: *const u16,
+    nome_exibicao: *const u16,
+    status: ServiceStatusProcess,
 }
 
 /// Um servico enumerado do SCM: nome, exibicao, estado e PID.
@@ -69,6 +77,20 @@ fn ler_cadeia_do_buffer(buffer: &[u8], ponteiro: usize) -> String {
     String::from_utf16_lossy(&unidades)
 }
 
+/// Le um registro do buffer sem exigir alinhamento.
+fn ler_registro(buffer: &[u8], deslocamento: usize) -> Option<RegistroStatusServico> {
+    let tamanho = std::mem::size_of::<RegistroStatusServico>();
+    if deslocamento + tamanho > buffer.len() {
+        return None;
+    }
+    // SAFETY: o intervalo foi conferido e read_unaligned aceita qualquer alinhamento.
+    Some(unsafe {
+        std::ptr::read_unaligned(
+            buffer.as_ptr().add(deslocamento) as *const RegistroStatusServico,
+        )
+    })
+}
+
 /// Todos os servicos do SCM (nome, exibicao, estado e PID) numa enumeracao so.
 pub fn obter_todos_servicos() -> Vec<RegistroServico> {
     let mut resultado: Vec<RegistroServico> = Vec::new();
@@ -117,20 +139,16 @@ pub fn obter_todos_servicos() -> Vec<RegistroServico> {
         let total = retornados as usize;
         for i in 0..total {
             let deslocamento = i * tamanho_registro;
-            if deslocamento + tamanho_registro > buffer.len() {
+            let Some(registro) = ler_registro(&buffer, deslocamento) else {
                 break;
-            }
-            // SAFETY: o registro esta dentro do buffer devolvido pela API.
-            let registro = unsafe {
-                &*(buffer.as_ptr().add(deslocamento) as *const RegistroStatusServico)
             };
             let nome = ler_cadeia_do_buffer(&buffer, registro.nome_servico as usize);
             let nome_exibicao = ler_cadeia_do_buffer(&buffer, registro.nome_exibicao as usize);
             resultado.push(RegistroServico {
                 nome,
                 nome_exibicao,
-                estado: registro.estado_atual,
-                pid: registro.pid,
+                estado: registro.status.estado_atual,
+                pid: registro.status.pid,
             });
         }
     }
@@ -139,7 +157,6 @@ pub fn obter_todos_servicos() -> Vec<RegistroServico> {
     unsafe {
         CloseServiceHandle(gerente);
     }
-    let _ = std::mem::size_of::<*const c_void>();
     resultado
 }
 
@@ -161,6 +178,37 @@ pub fn obter_servicos_por_pid() -> HashMap<u32, Vec<String>> {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    // O layout do registro e do status segue o x64 do Windows.
+    #[test]
+    fn layout_do_registro() {
+        assert_eq!(std::mem::size_of::<ServiceStatusProcess>(), 36);
+        assert_eq!(std::mem::size_of::<RegistroStatusServico>(), 56);
+        assert_eq!(std::mem::offset_of!(RegistroStatusServico, nome_servico), 0);
+        assert_eq!(std::mem::offset_of!(RegistroStatusServico, nome_exibicao), 8);
+        assert_eq!(std::mem::offset_of!(RegistroStatusServico, status), 16);
+        assert_eq!(std::mem::offset_of!(ServiceStatusProcess, estado_atual), 4);
+        assert_eq!(std::mem::offset_of!(ServiceStatusProcess, pid), 28);
+        assert_eq!(std::mem::offset_of!(ServiceStatusProcess, flags), 32);
+    }
+
+    // A leitura de um registro em endereco desalinhado funciona.
+    #[test]
+    fn le_registro_desalinhado() {
+        let tamanho = std::mem::size_of::<RegistroStatusServico>();
+        let mut bytes = vec![0u8; tamanho + 1];
+        let estado = std::mem::offset_of!(RegistroStatusServico, status)
+            + std::mem::offset_of!(ServiceStatusProcess, estado_atual);
+        let pid = std::mem::offset_of!(RegistroStatusServico, status)
+            + std::mem::offset_of!(ServiceStatusProcess, pid);
+        bytes[1 + estado..1 + estado + 4].copy_from_slice(&4u32.to_le_bytes());
+        bytes[1 + pid..1 + pid + 4].copy_from_slice(&4321u32.to_le_bytes());
+        let lido = ler_registro(&bytes, 1).expect("registro no buffer");
+        assert_eq!(lido.nome_servico as usize, 0);
+        assert_eq!(lido.status.estado_atual, 4);
+        assert_eq!(lido.status.pid, 4321);
+        assert!(ler_registro(&bytes, bytes.len()).is_none());
+    }
 
     // A enumeracao real do SCM traz servicos com nome de exibicao na maquina de referencia.
     #[test]
