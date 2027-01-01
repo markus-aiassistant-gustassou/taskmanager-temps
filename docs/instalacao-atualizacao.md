@@ -14,6 +14,10 @@
 - Na abertura, se o driver HAWK ainda não estiver em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys`, o aplicativo grava ali a cópia assinada que traz embutida. O aviso de terceiros fica em `THIRD_PARTY_NOTICES.md` na pasta de instalação, e as licenças em `licenses\MPL-2.0.txt`, `licenses\GPL-2.0.txt` e `licenses\PawnIO-NOTICE.txt`. A cópia portátil recebe os mesmos textos no arquivo `taskmanager-temps-licencas.zip` da release.
 - O aplicativo precisa de administrador; se for aberto sem essa elevação, pede ao Windows para reabrir como administrador. Se o serviço do PawnIO estiver parado, tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página Temperaturas oferece Reinstalar PawnIO. As chamadas internas ao `nvidia-smi`, ao `logman` e ao instalador do PawnIO não abrem janela de console.
 
+## Assinatura dos arquivos
+
+Em 01/01/2027, `Get-AuthenticodeSignature` informou `NotSigned` para o executável de release, o de depuração, o executável de `installer\app`, o instalador `taskmanager-temps-setup.exe` e o `taskmanager-temps.exe` instalado. Enquanto não há assinatura Authenticode, o SmartScreen pode pedir confirmação ao abrir esses arquivos. Para conferir o instalador baixado, use o SHA-256 publicado no asset da release: no PowerShell, `Get-FileHash .\taskmanager-temps-setup.exe -Algorithm SHA256`, e compare com o campo `sha256:` do asset. O próprio atualizador também compara tamanho e SHA-256 antes de instalar. A pendência é o certificado de assinatura de código: não havia nenhum certificado com esse uso nas lojas `CurrentUser\My` e `LocalMachine\My`, e o roteiro de build ainda não tem etapa de assinatura.
+
 ## Como atualizar pelo próprio programa
 
 1. Abra o programa instalado e, na página Configurações, no cartão Atualizações, clique em Verificar atualizações.
@@ -43,6 +47,8 @@ cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
 iscc.exe /DMyAppVersion=0.16.1 installer\taskmanager-temps.iss
 ```
+
+Assinatura digital (pendente): o roteiro acima não assina o executável nem o instalador. Quando houver um certificado de assinatura de código válido, assine `installer\app\taskmanager-temps.exe` antes de gerar o instalador e assine `installer\dist\taskmanager-temps-setup.exe` depois de gerado, com carimbo de tempo. O `signtool.exe` faz parte do Windows SDK. O certificado e a senha ficam fora do repositório. Um certificado autoassinado só é aceito nas máquinas em que tiver sido instalado como confiável, então não serve para distribuição pública.
 
 O instalador declara os quatro idiomas em `[Languages]` no próprio `.iss` e as mensagens próprias em `[CustomMessages]`. Inglês usa `Default.isl` do Inno Setup, português do Brasil e espanhol vêm de `Languages\BrazilianPortuguese.isl` e `Languages\Spanish.isl`, e o chinês simplificado usa `installer/idiomas/ChineseSimplified.isl`, cópia do arquivo oficial do repositório `jrsoftware/issrc` (commit `6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2`) salva em UTF-8 com BOM, apenas sem os e-mails de contato que constavam nos comentários e na nota do tradutor. O arquivo `.iss` também precisa ficar em UTF-8 com BOM para o chinês ser lido corretamente. O AppId e a pasta padrão não mudam entre idiomas.
 
