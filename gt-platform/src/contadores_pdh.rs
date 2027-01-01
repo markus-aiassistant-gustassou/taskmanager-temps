@@ -253,27 +253,35 @@ impl ContadoresPdh {
         resultado
     }
 
-    /// Fecha a consulta uma unica vez.
-    pub fn fechar(&mut self) {
+    /// Fecha a consulta uma unica vez e devolve o primeiro codigo de erro do
+    /// PDH, ou zero quando tudo fechou bem.
+    pub fn fechar(&mut self) -> u32 {
+        let mut primeiro_erro = 0u32;
         if !self.consulta.is_null() {
-            // SAFETY: a consulta foi aberta por PdhOpenQueryW e nao sera reusada.
-            unsafe {
-                PdhCloseQuery(self.consulta);
+            // PdhRemoveCounter exige a consulta ainda aberta: remover depois de
+            // PdhCloseQuery devolve 0xC0000BBC (handle invalido).
+            for handle in self.reserva.values() {
+                // SAFETY: o handle foi criado por esta consulta, que ainda esta aberta.
+                let retorno = unsafe { PdhRemoveCounter(*handle) };
+                if retorno != 0 && primeiro_erro == 0 {
+                    primeiro_erro = retorno;
+                }
+            }
+            // SAFETY: a consulta foi aberta por PdhOpenQueryW, os contadores da
+            // reserva ja foram removidos e ela nao sera reusada.
+            let retorno = unsafe { PdhCloseQuery(self.consulta) };
+            if retorno != 0 && primeiro_erro == 0 {
+                primeiro_erro = retorno;
             }
             self.consulta = std::ptr::null_mut();
         }
         self.disponivel = false;
-        for handle in self.reserva.values() {
-            // SAFETY: handle criado por esta consulta e ainda aberto.
-            unsafe {
-                PdhRemoveCounter(*handle);
-            }
-        }
         self.reserva.clear();
         self.falhos_reserva.clear();
         self.contadores.clear();
         self.valores.clear();
         self.instancias.clear();
+        primeiro_erro
     }
 }
 
@@ -330,5 +338,26 @@ mod test {
         let _ = pdh.instancias("Processor");
         let _ = pdh.ler("Processor", "% Processor Time", "_Total");
         let _ = pdh.ler("GPU Engine", "Utilization Percentage", "inexistente");
+    }
+
+    // Fechar com contador na reserva remove o contador antes de fechar a consulta.
+    #[test]
+    fn fechar_remove_contador_da_reserva_sem_erro() {
+        let mut pdh = ContadoresPdh::new();
+        assert!(pdh.disponivel, "consulta PDH abriu");
+        let caminho = super::para_wide("\\Processor(_Total)\\% Processor Time");
+        let mut handle: super::Handle = std::ptr::null_mut();
+        // SAFETY: a consulta esta aberta e o caminho termina em zero.
+        let retorno = unsafe {
+            super::PdhAddEnglishCounterW(pdh.consulta, caminho.as_ptr(), 0, &mut handle)
+        };
+        assert_eq!(retorno, 0, "contador Processor registrado");
+        assert!(!handle.is_null(), "handle do contador valido");
+        pdh.reserva
+            .insert("Processor|% Processor Time|_Total".to_string(), handle);
+        assert_eq!(pdh.fechar(), 0, "fechar sem erro do PDH");
+        assert!(pdh.consulta.is_null());
+        assert!(pdh.reserva.is_empty());
+        assert!(!pdh.disponivel);
     }
 }

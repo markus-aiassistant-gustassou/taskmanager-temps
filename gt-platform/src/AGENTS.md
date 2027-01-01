@@ -261,13 +261,14 @@
 | `ContadoresPdh.ler` | 172-179 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
 | `ContadoresPdh.tentar_pid` | 182-189 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
 | `ContadoresPdh.ler_reserva` | 192-254 | `&mut self, categoria: &str, contador: &str` | Le um contador instancia por instancia, o caminho reserva do bloco. |
-| `ContadoresPdh.fechar` | 257-277 | `&mut self` | Fecha a consulta uma unica vez. |
-| `ContadoresPdh.default` | 282-284 | none | Consulta nova, como `new`. |
-| `ContadoresPdh.drop` | 289-291 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
-| `test.tenta_pid_da_instancia` | 300-308 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
-| `test.bloco_com_itens_nao_pede_reserva` | 312-314 | none | Leitura em bloco com itens nao pede o caminho reserva. |
-| `test.bloco_vazio_pede_reserva` | 318-320 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
-| `test.consulta_em_bloco_abre_e_coleta` | 324-333 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
+| `ContadoresPdh.fechar` | 258-285 | `&mut self` | Fecha a consulta uma unica vez e devolve o primeiro codigo de erro do PDH, ou zero quando tudo fechou bem. |
+| `ContadoresPdh.default` | 290-292 | none | Consulta nova, como `new`. |
+| `ContadoresPdh.drop` | 297-299 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
+| `test.tenta_pid_da_instancia` | 308-316 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `test.bloco_com_itens_nao_pede_reserva` | 320-322 | none | Leitura em bloco com itens nao pede o caminho reserva. |
+| `test.bloco_vazio_pede_reserva` | 326-328 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
+| `test.consulta_em_bloco_abre_e_coleta` | 332-341 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
+| `test.fechar_remove_contador_da_reserva_sem_erro` | 345-362 | none | Fechar com contador na reserva remove o contador antes de fechar a consulta. |
 
 ### `cpu_sistema.rs`
 
