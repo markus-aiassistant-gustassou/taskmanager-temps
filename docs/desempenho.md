@@ -348,5 +348,65 @@ O que ainda não bateu a meta:
   dos serviços do registro (cerca de 150 ms). Adiar o histórico e os serviços
   para depois dos 2,5 s reduziria esse número, mas faria essas duas abas
   mostrarem carregamento em quem clicasse nelas logo depois de abrir.
-- O instalador nos quatro idiomas e as pendências antigas de observação ao
-  vivo continuam sem nova medição nesta versão.
+- A conferência posterior do instalador nos quatro idiomas e das
+  pendências antigas de observação ao vivo está na seção seguinte.
+
+## Observações confirmadas depois da 0.14.0
+
+Testes feitos em 31/12/2026 na mesma máquina de referência, na build final
+instalada, cobrindo o que a seção da 0.14.0 deixou sem observação:
+
+- CPU da abertura repetida em 5 corridas: janela visível entre 58 e 71 ms,
+  primeiro conteúdo entre 122 e 129 ms, e CPU dos primeiros 2,5 s entre
+  1.172 e 1.359 ms (mediana das corridas quentes de 1.305 ms). A meta de
+  1.000 ms continuou não atingida. A sonda por fonte decompondo o gasto:
+  primeira coleta do PDH com cerca de 531 ms de CPU, histórico SRUM com
+  cerca de 375 ms de CPU e serviços com cerca de 141 ms de CPU.
+- CPU em uso contínuo, com 15 s de acomodação e 3 medições de 10 s por
+  página: Processos com mediana de 1,6% de um núcleo (a linha de base
+  0.7.4 era de 6,6 a 7,0%), Desempenho com 0,9%, Temperaturas com 1,6% e
+  minimizado com 0,0%.
+- Páginas iniciais uma a uma: Inicialização, Usuários, Detalhes e
+  Configurações abriram com conteúdo imediato. Temperaturas mostrou
+  "Lendo sensores..." no começo e o conteúdo chegou aos 397 ms; Serviços
+  mostrou o carregamento no começo e o conteúdo aos 520 ms; Histórico
+  chegou aos 1.727 ms. Nenhuma página exibiu estado vazio falso, e a
+  página gravada na configuração permaneceu a mesma ao fechar.
+- Clique imediato durante a pré-carga: três ciclos clicando nas abas aos
+  150, 300 e 600 ms terminaram com o programa respondendo e o Histórico
+  pronto, sem texto de carregamento permanente.
+- Instalador nos quatro idiomas: os quatro ciclos terminaram com a mesma
+  pasta, a versão 0.14.0.0 e o SHA da release. O nome em Aplicativos
+  instalados é localizado e leva o sufixo de versão no idioma (" version",
+  " versão", " versión", " 版本"), os atalhos do Menu Iniciar e da Área
+  de Trabalho pública levam o nome localizado, e os textos do assistente
+  aparecem no idioma escolhido. Um atalho antigo na Área de Trabalho do
+  usuário permaneceu por vários ciclos de troca de idioma, porque o
+  instalador atual escreve na Área de Trabalho pública.
+- Atualização pelo botão do app: a partir da 0.13.0 instalada, Verificar
+  atualizações anunciou a versão 0.14.0, o diálogo Baixar e instalar foi
+  confirmado e o programa fechou, instalou em silêncio com a conferência
+  de SHA-256 e reabriu já na 0.14.0. O fluxo foi confirmado na instalação
+  HKLM e na instalação por usuário (HKCU), com o registro preservado no
+  lugar certo em cada caso.
+- Alto contraste real do Windows: com o esquema Preto de alto contraste
+  ligado, a janela usou fundo preto com texto branco e destaques legíveis
+  em captura, e o tema foi restaurado ao fim do teste.
+- Seguir processo selecionado: com a opção ligada, a linha escolhida
+  voltou à vista depois de rolar para longe; desligada, ficou fora da
+  vista. Mostrar histórico de todos: ligada mostrou 417 aplicativos com
+  programas como o Firefox; desligada mostrou 28 aplicativos, só pacotes.
+
+O que continuou sem observação direta:
+
+- Rolagem, clique e digitação com mouse e teclado físicos, e a digitação
+  no campo inicial do diálogo Nova tarefa: a sessão do Windows estava
+  bloqueada e não aceitou cursor nem teclas reais. A captura mostra o
+  cursor dentro do campo Abrir ao abrir o diálogo, ou seja, o foco
+  inicial está certo; falta só confirmar a digitação com a sessão
+  desbloqueada.
+- Toque: esta máquina não tem dispositivo de toque.
+- Medição no i5-9400F: segue pendente, agora com kit de medição
+  preparado fora do repositório (scripts de abertura e de CPU contínua e
+  a sonda `gt-probe` de release, com roteiro de uso) para rodar quando
+  essa máquina estiver acessível.

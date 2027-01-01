@@ -6,6 +6,7 @@
 - O assistente de instalação oferece inglês, português do Brasil, espanhol e chinês simplificado, já apontando para o idioma do Windows quando há correspondência. Os nomes dos atalhos e o nome em Aplicativos instalados seguem o idioma escolhido; a pasta padrão continua `C:\Program Files\Gerenciador de Temperaturas` em qualquer idioma. Atalhos criados anteriormente com o nome de outro idioma não são apagados automaticamente.
 - Ele instala em `C:\Program Files\Gerenciador de Temperaturas`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra o programa em Aplicativos instalados (Configurações do Windows) e pode ser desinstalado por lá.
 - As configurações e o `diagnostico.log` ficam em `%LOCALAPPDATA%\GerenciadorTemperaturas` e não são apagados na desinstalação.
+- Em 31/12/2026 o instalador foi exercitado nos quatro idiomas: pasta, versão e SHA iguais nos quatro, nome localizado em Aplicativos instalados (com o sufixo de versão no idioma), atalhos localizados no Menu Iniciar e na Área de Trabalho pública e textos do assistente no idioma escolhido. Atalho antigo criado na Área de Trabalho do usuário por instalação anterior pode permanecer por algum tempo após trocar o idioma de instalação, porque o instalador atual escreve na Área de Trabalho pública.
 - O arquivo `taskmanager-temps.exe` portátil continua na release para quem prefere não instalar. A cópia portátil verifica versões, mas não instala a atualização sozinha.
 - O ícone próprio do aplicativo é a mesma marca do canto superior esquerdo da janela (quadrado azul com pulso branco), embutido no executável e usado na janela, na barra de tarefas, na bandeja, nos atalhos e no instalador.
 - Na página Configurações, o botão Notas de atualização fica ao lado de Verificar atualizações e abre o histórico de versões com as notas publicadas no GitHub, das mais novas para as mais antigas. As notas só são consultadas quando você abre esse botão.
@@ -19,6 +20,8 @@
 2. Se houver versão nova, o status mostra a versão disponível e o botão Baixar e instalar aparece.
 3. Ao clicar, o programa pergunta antes, baixa o instalador com nome aleatório na pasta temporária mostrando a porcentagem e mantém o arquivo aberto e travado durante a conferência. Ele compara tamanho e SHA-256 com o digest publicado no asset da release no GitHub e, se conferir, fecha, instala em silêncio e reabre já atualizado. Se o arquivo não conferir, ele é apagado e nada é instalado. Release sem digest SHA-256 válido no asset do instalador faz o app informar que a release ainda não tem instalador, em vez de baixar sem conferência.
 4. Nenhuma verificação acontece sozinha: só há consulta ao GitHub quando você clica em Verificar atualizações ou Notas de atualização.
+
+Este fluxo foi exercitado de ponta a ponta em 31/12/2026 a partir da versão 0.13.0 instalada, nas instalações HKLM e por usuário (HKCU): a verificação anunciou a versão 0.14.0, o diálogo confirmou, o download conferiu o SHA-256, o programa fechou, o instalador substituiu o executável pela versão publicada e reabriu o programa já atualizado, com o log do instalador registrando sucesso nos dois modos.
 
 Argumentos usados na atualização silenciosa:
 
