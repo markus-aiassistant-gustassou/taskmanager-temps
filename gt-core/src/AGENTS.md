@@ -190,19 +190,19 @@
 | `familia_do_pacote` | 42-49 | `nome_completo: &str` | Familia de um pacote no formato nome_versao_arquitetura_recurso_publicador. |
 | `nome_curto` | 52-62 | `tipo: TipoAplicativoHistorico, nome_app: &str` | Nome curto de um aplicativo a partir do nome bruto do registro. |
 | `chave_do_aplicativo` | 65-73 | `tipo: TipoAplicativoHistorico, nome_app: &str` | Chave estavel do aplicativo: programas ignoram pastas de versao, pacotes usam a familia. |
-| `chave_programa` | 76-86 | `caminho_nt: &str` | Chave de programa sem as pastas intermediarias de versao. |
-| `eh_pasta_versao` | 89-95 | `parte: &str` | Verdadeiro quando a pasta parece ser uma versao ou um hash de build. |
-| `eh_sid_incluido` | 98-111 | `sid: Option<&str>, usuario_atual: Option<&str>` | Verdadeiro quando o SID entra no historico exibido. |
-| `corresponde_busca` | 114-120 | `nome: &str, filtro: &str` | Verdadeiro quando o nome corresponde ao texto de busca. |
-| `converter_com_mapa` | 123-144 | `caminho_nt: &str, mapa: &HashMap<String, String>` | Converte um caminho NT do SRUM para letra de unidade usando o mapa informado. |
-| `Acumulador.somar` | 160-174 | `&mut self, registro: &RegistroUsoSrum` | Soma um registro e guarda o caminho mais recente de programas. |
-| `agregar` | 179-254 | `registros: &[RegistroUsoSrum], ciclos_por_segundo: f64, filtro_sid: F, resolver_caminho: R, obter_descricao: D` | Soma os registros em uma linha por aplicativo, resolvendo nome e caminho pelas funcoes injetadas. |
-| `test.registro` | 261-272 | `tipo: TipoAplicativoHistorico, nome: &str, sid: Option<&str>, momento: i64` | Monta um registro SRUM de teste com SID informado. |
-| `test.periodo_ciclos_e_campos` | 276-285 | none | Periodo, conversao de ciclos e leitura de campo seguem o C#. |
-| `test.chaves_de_aplicativo` | 289-303 | none | Chaves ignoram pasta de versao, usam familia no pacote e ignoram caixa no servico. |
-| `test.sid_incluido` | 307-314 | none | SID ausente, do usuario e de sistema entram; o de outro usuario nao. |
-| `test.converte_caminho_nt` | 318-327 | none | Conversao de caminho NT usa o mapa de dispositivos informado. |
-| `test.agregar_soma_e_filtra` | 331-369 | none | Registros de teste do C#: soma programa, exclui outro usuario e mantem sistema. |
+| `chave_programa` | 76-93 | `caminho_nt: &str` | Chave de programa sem as pastas intermediarias de versao. |
+| `eh_pasta_versao` | 96-102 | `parte: &str` | Verdadeiro quando a pasta parece ser uma versao ou um hash de build. |
+| `eh_sid_incluido` | 105-118 | `sid: Option<&str>, usuario_atual: Option<&str>` | Verdadeiro quando o SID entra no historico exibido. |
+| `corresponde_busca` | 121-127 | `nome: &str, filtro: &str` | Verdadeiro quando o nome corresponde ao texto de busca. |
+| `converter_com_mapa` | 130-151 | `caminho_nt: &str, mapa: &HashMap<String, String>` | Converte um caminho NT do SRUM para letra de unidade usando o mapa informado. |
+| `Acumulador.somar` | 168-182 | `&mut self, registro: &RegistroUsoSrum, curto: &str, curto_tem_maiuscula: bool` | Soma um registro e guarda o caminho mais recente de programas. |
+| `agregar` | 187-275 | `registros: &[RegistroUsoSrum], ciclos_por_segundo: f64, filtro_sid: F, resolver_caminho: R, obter_descricao: D` | Soma os registros em uma linha por aplicativo, resolvendo nome e caminho pelas funcoes injetadas. |
+| `test.registro` | 282-293 | `tipo: TipoAplicativoHistorico, nome: &str, sid: Option<&str>, momento: i64` | Monta um registro SRUM de teste com SID informado. |
+| `test.periodo_ciclos_e_campos` | 297-306 | none | Periodo, conversao de ciclos e leitura de campo seguem o C#. |
+| `test.chaves_de_aplicativo` | 310-324 | none | Chaves ignoram pasta de versao, usam familia no pacote e ignoram caixa no servico. |
+| `test.sid_incluido` | 328-335 | none | SID ausente, do usuario e de sistema entram; o de outro usuario nao. |
+| `test.converte_caminho_nt` | 339-348 | none | Conversao de caminho NT usa o mapa de dispositivos informado. |
+| `test.agregar_soma_e_filtra` | 352-390 | none | Registros de teste do C#: soma programa, exclui outro usuario e mantem sistema. |
 
 ### `historico_aplicativos.rs`
 

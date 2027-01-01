@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { ListView } from "std-widgets.slint";
 
 export component PaginaServicos inherits Rectangle {
     background: transparent;
@@ -33,38 +34,31 @@ export component PaginaServicos inherits Rectangle {
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
-        rolagem := Flickable {
+        rolagem := ListView {
             y: 28px;
             width: parent.width;
             height: parent.height - 28px;
-            content-width: self.width;
-            content-height: Dados.servicos.length * 28px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
 
-            lista := Rectangle {
-                width: rolagem.width;
-                height: rolagem.content-height;
-                background: transparent;
+            for linha[index] in Dados.servicos : Rectangle {
+                width: parent.width;
+                height: 28px;
+                background: Dados.servicos-selecionado == index ? Tema.selecionado : transparent;
 
-                for linha[index] in Dados.servicos : Rectangle {
-                    y: index * 28px;
-                    width: parent.width;
-                    height: 28px;
-                    background: Dados.servicos-selecionado == index ? Tema.selecionado : transparent;
+                Text { x: 8px; y: 4px; width: 156px; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: 170px; y: 4px; width: 38px; height: 20px; text: linha.pid; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: 212px; y: 4px; width: conteudo.largura-descricao; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: 86px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-tipo; y: 4px; width: 90px; height: 20px; text: linha.tipo-inicio; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-conta; y: 4px; width: 80px; height: 20px; text: linha.conta; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-grupo; y: 4px; width: 84px; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
 
-                    Text { x: 8px; y: 4px; width: 156px; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: 170px; y: 4px; width: 38px; height: 20px; text: linha.pid; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: 212px; y: 4px; width: conteudo.largura-descricao; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-status; y: 4px; width: 86px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-tipo; y: 4px; width: 90px; height: 20px; text: linha.tipo-inicio; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-conta; y: 4px; width: 80px; height: 20px; text: linha.conta; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-grupo; y: 4px; width: 84px; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-
-                    toque := TouchArea {
-                        clicked => { Dados.servico-clicado(index); }
-                        pointer-event(event) => {
-                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                                Dados.menu-contexto("servico", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
-                            }
+                toque := TouchArea {
+                    clicked => { Dados.servico-clicado(index); }
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                            Dados.menu-contexto("servico", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
                         }
                     }
                 }

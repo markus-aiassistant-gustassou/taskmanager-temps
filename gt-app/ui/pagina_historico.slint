@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { ListView } from "std-widgets.slint";
 
 export component PaginaHistorico inherits Rectangle {
     background: transparent;
@@ -31,28 +32,21 @@ export component PaginaHistorico inherits Rectangle {
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
-        rolagem := Flickable {
+        rolagem := ListView {
             y: 54px;
             width: parent.width;
             height: parent.height - 54px;
-            content-width: self.width;
-            content-height: Dados.historico.length * 28px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
 
-            lista := Rectangle {
-                width: rolagem.width;
-                height: rolagem.content-height;
-                background: transparent;
+            for linha[index] in Dados.historico : Rectangle {
+                width: parent.width;
+                height: 28px;
 
-                for linha[index] in Dados.historico : Rectangle {
-                    y: index * 28px;
-                    width: parent.width;
-                    height: 28px;
-
-                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
-                    Text { x: conteudo.x-cpu; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
-                    Text { x: conteudo.x-rede; y: 4px; width: 120px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
-                    Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.notificacoes; font-size: 13px; color: Tema.texto-primario; }
-                }
+                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: 120px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-notificacoes; y: 4px; width: 130px; height: 20px; horizontal-alignment: right; text: linha.notificacoes; font-size: 13px; color: Tema.texto-primario; }
             }
         }
 

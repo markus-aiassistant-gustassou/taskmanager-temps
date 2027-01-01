@@ -29,6 +29,20 @@ pub(crate) struct InfoCache {
     pub(crate) primeiro_servico: Option<String>,
     pub(crate) parent_pid: u32,
     pub(crate) nome_completo: bool,
+    pub(crate) detalhes_completos: bool,
+}
+
+/// O que uma leitura de processos deve buscar.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OpcoesAmostra {
+    /// Nome completo da conta, em vez do nome curto.
+    pub nome_completo: bool,
+    /// Le memoria dedicada e uso de motores de GPU por processo.
+    pub incluir_gpu: bool,
+    /// Coleta os totais de CPU, disco e rede pelo PDH.
+    pub incluir_pdh: bool,
+    /// Preenche conta, arquitetura, processo pai e empresa de todos os processos.
+    pub completa: bool,
 }
 
 /// Amostrador de processos e totais do sistema.
@@ -134,12 +148,17 @@ mod test {
     #[test]
     fn amostra_contem_processo_atual() {
         let mut sampler = ProcessoSampler::new();
-        let (itens, totais) = sampler.amostrar(false);
+        let opcoes = OpcoesAmostra {
+            completa: true,
+            incluir_pdh: true,
+            ..Default::default()
+        };
+        let (itens, totais) = sampler.amostrar(opcoes);
         assert!(itens.len() > 10, "itens={}", itens.len());
         assert!(itens.iter().any(|i| i.pid == std::process::id()));
         assert_eq!(totais.processos as usize, itens.len());
         std::thread::sleep(std::time::Duration::from_millis(1100));
-        let (itens2, _) = sampler.amostrar(false);
+        let (itens2, _) = sampler.amostrar(opcoes);
         assert!(itens2.iter().any(|i| i.pid == std::process::id()));
         sampler.pausar_rede();
     }

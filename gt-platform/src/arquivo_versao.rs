@@ -1,7 +1,8 @@
 //! Descricao e editor de um executavel pelas informacoes de versao do arquivo.
 
+use std::collections::HashMap;
 use std::ffi::c_void;
-use std::path::Path;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::hawk::winapi::para_wide;
 
@@ -12,16 +13,35 @@ unsafe extern "system" {
     fn VerQueryValueW(buffer: *const c_void, sub_bloco: *const u16, bloco: *mut *mut c_void, tamanho: *mut u32) -> i32;
 }
 
-/// Le uma cadeia do bloco de versoes, ou texto vazio quando nao existe.
-fn ler_cadeia_versao(caminho: &str, nome_campo: &str) -> String {
-    if caminho.trim().is_empty() || !Path::new(caminho).exists() {
-        return String::new();
+/// Textos de versao lidos de um arquivo, guardados juntos no cache.
+#[derive(Clone, Default)]
+struct TextosArquivo {
+    descricao: String,
+    editor: String,
+    versao: String,
+}
+
+/// Cache por caminho, para nao reler o mesmo executavel.
+fn cache_textos() -> &'static Mutex<HashMap<String, Arc<TextosArquivo>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<TextosArquivo>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Chave sem caixa e com barras padronizadas, como o Windows compara caminhos.
+fn chave_cache(caminho: &str) -> String {
+    caminho.trim().replace('/', "\\").to_lowercase()
+}
+
+/// Le descricao, empresa e versao de um arquivo numa unica consulta ao bloco.
+fn ler_textos_arquivo(caminho: &str) -> TextosArquivo {
+    if caminho.trim().is_empty() {
+        return TextosArquivo::default();
     }
     let caminho_wide = para_wide(caminho);
     // SAFETY: o caminho termina em zero e o tamanho sai pela variavel local.
     let tamanho = unsafe { GetFileVersionInfoSizeW(caminho_wide.as_ptr(), std::ptr::null_mut()) };
     if tamanho == 0 {
-        return String::new();
+        return TextosArquivo::default();
     }
     let mut buffer = vec![0u8; tamanho as usize];
     // SAFETY: o buffer tem exatamente o tamanho informado pela medida.
@@ -34,7 +54,7 @@ fn ler_cadeia_versao(caminho: &str, nome_campo: &str) -> String {
         )
     };
     if ok == 0 {
-        return String::new();
+        return TextosArquivo::default();
     }
     let base = buffer.as_ptr() as *const c_void;
 
@@ -89,31 +109,60 @@ fn ler_cadeia_versao(caminho: &str, nome_campo: &str) -> String {
             tentativas.push(reserva);
         }
     }
-    for (linguagem, pagina) in tentativas {
-        let sub_bloco = format!("\\StringFileInfo\\{linguagem:04x}{pagina:04x}\\{nome_campo}");
-        if let Some(valor) = buscar(&sub_bloco) {
-            let valor = valor.trim_end_matches('\0');
-            if !valor.is_empty() {
-                return valor.to_string();
+    let mut textos = TextosArquivo::default();
+    let procurar = |nome_campo: &str| -> String {
+        for (linguagem, pagina) in &tentativas {
+            let sub_bloco =
+                format!("\\StringFileInfo\\{linguagem:04x}{pagina:04x}\\{nome_campo}");
+            if let Some(valor) = buscar(&sub_bloco) {
+                let valor = valor.trim_end_matches('\0');
+                if !valor.is_empty() {
+                    return valor.to_string();
+                }
             }
         }
+        String::new()
+    };
+    textos.descricao = procurar("FileDescription");
+    textos.editor = procurar("CompanyName");
+    textos.versao = procurar("FileVersion");
+    textos
+}
+
+/// Devolve os textos do arquivo, lendo do disco so na primeira vez.
+fn textos_do_arquivo(caminho: &str) -> Arc<TextosArquivo> {
+    let chave = chave_cache(caminho);
+    if chave.is_empty() {
+        return Arc::new(TextosArquivo::default());
     }
-    String::new()
+    if let Ok(guarda) = cache_textos().lock() {
+        if let Some(textos) = guarda.get(&chave) {
+            return Arc::clone(textos);
+        }
+    }
+    let textos = Arc::new(ler_textos_arquivo(caminho));
+    if let Ok(mut guarda) = cache_textos().lock() {
+        if guarda.len() > 2048 {
+            guarda.clear();
+        }
+        guarda.insert(chave, Arc::clone(&textos));
+    }
+    textos
 }
 
 /// Descricao do arquivo, como aparece na pagina Detalhes.
 pub fn obter_descricao_arquivo(caminho: &str) -> String {
-    ler_cadeia_versao(caminho, "FileDescription")
+    textos_do_arquivo(caminho).descricao.clone()
 }
 
 /// Empresa do executavel, quando registrada nos dados do arquivo.
 pub fn obter_editor_arquivo(caminho: &str) -> String {
-    ler_cadeia_versao(caminho, "CompanyName")
+    textos_do_arquivo(caminho).editor.clone()
 }
 
 /// Versao do arquivo como texto, por exemplo `2.2.0.0`.
 pub fn obter_versao_arquivo(caminho: &str) -> String {
-    ler_cadeia_versao(caminho, "FileVersion")
+    textos_do_arquivo(caminho).versao.clone()
 }
 
 #[cfg(test)]

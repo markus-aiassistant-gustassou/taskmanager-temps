@@ -18,7 +18,6 @@ use crate::estado::EstadoApp;
 use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, StatusAtualizacao};
 use crate::idioma_app;
 use crate::modelos_listas;
-use crate::modelos_selecao;
 use crate::{Dados, MainWindow};
 
 /// Inicia o download da atualizacao ja confirmada.
@@ -103,11 +102,13 @@ pub fn executar_acao(ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente) {
         AcaoPendente::GpuMemoria(valor) => {
             est.paginas.mostrar_gpu_memoria = valor;
             ui.global::<Dados>().set_mostrar_gpu_memoria(valor);
+            est.forcar = true;
             modelos_listas::definir_processos(ui, est);
         }
         AcaoPendente::GpuMotor(valor) => {
             est.paginas.mostrar_gpu_motor = valor;
             ui.global::<Dados>().set_mostrar_gpu_motor(valor);
+            est.forcar = true;
             modelos_listas::definir_processos(ui, est);
         }
         AcaoPendente::SelecionarColunas => dialogos::abrir_colunas(ui, est),
@@ -166,32 +167,82 @@ pub fn executar_acao(ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente) {
 /// Atualiza a habilitacao dos botoes de acao do cabecalho.
 pub fn atualizar_botoes(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
-    let processo_hab = modelos_selecao::processo_por_identidade(est, est.paginas.selecionado)
-        .is_some_and(|item| item.pid > 4 && item.inicio_ticks != 0);
-    dados.set_acao_finalizar_hab(processo_hab);
-    dados.set_acao_eficiencia_hab(processo_hab);
-    let ini = crate::modelos_selecao::item_inicializacao_selecionado(est);
-    dados.set_acao_hab_inicio_hab(ini.as_ref().map(|i| !i.habilitado).unwrap_or(false));
-    dados.set_acao_desab_inicio_hab(ini.as_ref().map(|i| i.habilitado).unwrap_or(false));
-    dados.set_acao_prop_inicio_hab(
-        ini.as_ref()
-            .map(|i| !i.caminho.trim().is_empty() && Path::new(&i.caminho).exists())
-            .unwrap_or(false),
-    );
-    let usuario = crate::modelos_selecao::usuario_selecionado(est);
-    dados.set_acao_desconectar_hab(
-        usuario
-            .as_ref()
-            .map(|u| !u.atual && u.estado_codigo == 0)
-            .unwrap_or(false),
-    );
-    dados.set_acao_logoff_hab(usuario.is_some());
-    let servico = crate::modelos_selecao::servico_selecionado(est);
-    dados.set_acao_iniciar_srv_hab(servico.as_ref().map(|s| !s.em_execucao).unwrap_or(false));
-    dados.set_acao_parar_srv_hab(servico.as_ref().map(|s| s.em_execucao).unwrap_or(false));
-    dados.set_acao_reiniciar_srv_hab(
-        servico.as_ref().map(|s| s.em_execucao).unwrap_or(false),
-    );
+    let processo_hab = est.paginas.selecionado.is_some_and(|identidade| {
+        est.paginas.proc_ultima.iter().any(|item| {
+            item.tem_identidade(&identidade) && item.pid > 4 && item.inicio_ticks != 0
+        })
+    });
+    let mut hab_inicio = false;
+    let mut desab_inicio = false;
+    let mut prop_inicio = false;
+    if let Some(chave) = est.paginas.inicializacao_selecionada.as_deref() {
+        if let Some(item) = est
+            .paginas
+            .ini_ultima
+            .iter()
+            .find(|item| item.chave == chave)
+        {
+            hab_inicio = !item.habilitado;
+            desab_inicio = item.habilitado;
+            if !item.caminho.trim().is_empty() {
+                let caminho = item.caminho.clone();
+                let cache = &mut est.paginas.caminho_inicio_cache;
+                prop_inicio = match cache {
+                    Some((guardado, existe)) if *guardado == caminho => *existe,
+                    _ => {
+                        let existe = Path::new(&caminho).exists();
+                        *cache = Some((caminho, existe));
+                        existe
+                    }
+                };
+            }
+        }
+    }
+    let usuario = est
+        .paginas
+        .usuario_selecionado
+        .and_then(|id| {
+            est.paginas
+                .ses_ultima
+                .iter()
+                .find(|sessao| sessao.sessao_id == id as i32)
+        });
+    let servico = est
+        .paginas
+        .servico_selecionado
+        .as_deref()
+        .and_then(|nome| {
+            est.paginas
+                .srv_ultima
+                .iter()
+                .find(|item| item.nome == nome)
+        });
+    let novo = crate::estado_paginas::BotoesAcoes {
+        finalizar: processo_hab,
+        eficiencia: processo_hab,
+        hab_inicio,
+        desab_inicio,
+        prop_inicio,
+        desconectar: usuario.is_some_and(|u| !u.atual && u.estado_codigo == 0),
+        logoff: usuario.is_some(),
+        iniciar_srv: servico.is_some_and(|s| !s.em_execucao),
+        parar_srv: servico.is_some_and(|s| s.em_execucao),
+        reiniciar_srv: servico.is_some_and(|s| s.em_execucao),
+    };
+    if novo == est.paginas.botoes_acoes {
+        return;
+    }
+    dados.set_acao_finalizar_hab(novo.finalizar);
+    dados.set_acao_eficiencia_hab(novo.eficiencia);
+    dados.set_acao_hab_inicio_hab(novo.hab_inicio);
+    dados.set_acao_desab_inicio_hab(novo.desab_inicio);
+    dados.set_acao_prop_inicio_hab(novo.prop_inicio);
+    dados.set_acao_desconectar_hab(novo.desconectar);
+    dados.set_acao_logoff_hab(novo.logoff);
+    dados.set_acao_iniciar_srv_hab(novo.iniciar_srv);
+    dados.set_acao_parar_srv_hab(novo.parar_srv);
+    dados.set_acao_reiniciar_srv_hab(novo.reiniciar_srv);
+    est.paginas.botoes_acoes = novo;
 }
 
 /// Despacha o clique de um botao de acao do cabecalho pelo nome.

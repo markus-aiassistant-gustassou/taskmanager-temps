@@ -33,6 +33,8 @@ pub struct EstadoApp {
     pub forcar: bool,
     /// Estado das paginas e dos trabalhadores.
     pub paginas: EstadoPaginas,
+    /// Modelos persistentes das listas grandes.
+    pub modelos: crate::modelos_estado::ModelosListas,
 }
 
 /// Estado compartilhado entre a interface e os temporizadores.
@@ -69,6 +71,7 @@ pub fn novo(config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma) -> E
         pausado: false,
         forcar: false,
         paginas: crate::estado_paginas::EstadoPaginas::novo(),
+        modelos: crate::modelos_estado::ModelosListas::novo(),
     }))
 }
 

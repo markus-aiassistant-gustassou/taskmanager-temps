@@ -8,7 +8,9 @@ use gt_core::processo::{ProcessoLeitura, TotaisSistema};
 
 use crate::processo_nativo;
 use crate::processo_recursos;
-use crate::processo_sampler::{etapas_ligadas, ms_desde, registrar_etapa, Estado, ProcessoSampler};
+use crate::processo_sampler::{
+    etapas_ligadas, ms_desde, registrar_etapa, Estado, OpcoesAmostra, ProcessoSampler,
+};
 use crate::processo_sampler_info::{classe_prioridade_texto, prioridade_texto_base};
 use crate::rede_etw::RedePorProcessoEtw;
 use crate::retrato::{self, RegistroRetrato};
@@ -33,8 +35,11 @@ fn aplicar_janelas(
 }
 
 impl ProcessoSampler {
-    /// Leitura completa dos processos e dos totais do sistema.
-    pub fn amostrar(&mut self, nome_completo: bool) -> (Vec<ProcessoLeitura>, TotaisSistema) {
+    /// Leitura dos processos e dos totais do sistema.
+    pub fn amostrar(
+        &mut self,
+        opcoes: OpcoesAmostra,
+    ) -> (Vec<ProcessoLeitura>, TotaisSistema) {
         let agora = Instant::now();
         let segundos_global = match self.ultima_amostra {
             Some(ultima) => ultima.elapsed().as_secs_f64().max(0.05),
@@ -42,7 +47,7 @@ impl ProcessoSampler {
         };
         self.ultima_amostra = Some(agora);
 
-        if !self.etw_tentado {
+        if opcoes.completa && !self.etw_tentado {
             self.etw_tentado = true;
             self.etw = Some(RedePorProcessoEtw::new());
         }
@@ -65,11 +70,23 @@ impl ProcessoSampler {
         self.diag_servicos_ms = ms_desde(t_etapa);
         registrar_etapa(format_args!("[etapa] servicos={}", self.servicos.len()));
 
-        self.pdh.registrar("Processor", "% Processor Time");
-        self.pdh.registrar("PhysicalDisk", "% Disk Time");
-        self.pdh.registrar("Network Interface", "Bytes Total/sec");
+        let usar_pdh = opcoes.incluir_pdh || opcoes.incluir_gpu;
+        if usar_pdh {
+            self.pdh.registrar("Processor", "% Processor Time");
+            self.pdh.registrar("PhysicalDisk", "% Disk Time");
+            self.pdh.registrar("Network Interface", "Bytes Total/sec");
+            if opcoes.incluir_gpu {
+                self.pdh.registrar("GPU Process Memory", "Local Usage");
+                self.pdh.registrar("GPU Engine", "Utilization Percentage");
+            }
+            self.pdh.coletar();
+        }
         let t_etapa = Instant::now();
-        let gpu = self.ler_gpu_por_pid();
+        let gpu = if opcoes.incluir_gpu {
+            self.ler_gpu_por_pid()
+        } else {
+            HashMap::new()
+        };
         self.diag_gpu_ms = ms_desde(t_etapa);
         registrar_etapa(format_args!("[etapa] gpu pids={}", gpu.len()));
 
@@ -194,7 +211,12 @@ impl ProcessoSampler {
                 },
             );
 
-            let info = self.obter_info(registro_snap, inicio_ticks, nome_completo);
+            let info = self.obter_info(
+                registro_snap,
+                inicio_ticks,
+                opcoes.nome_completo,
+                opcoes.completa,
+            );
 
             if !usar_retrato {
                 if let Some(classe) = processo_recursos::obter_classe_prioridade(pid) {

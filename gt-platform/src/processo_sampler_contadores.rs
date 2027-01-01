@@ -9,14 +9,12 @@ use crate::processo_sampler::ProcessoSampler;
 
 impl ProcessoSampler {
     /// Memoria dedicada e motor de GPU somados por PID.
-    pub(crate) fn ler_gpu_por_pid(&mut self) -> HashMap<u32, (i64, f64)> {
+    /// Os contadores ja devem ter sido registrados e coletados na amostra.
+    pub(crate) fn ler_gpu_por_pid(&self) -> HashMap<u32, (i64, f64)> {
         let mut resultado: HashMap<u32, (i64, f64)> = HashMap::new();
         if !self.pdh.disponivel {
             return resultado;
         }
-        self.pdh.registrar("GPU Process Memory", "Local Usage");
-        self.pdh.registrar("GPU Engine", "Utilization Percentage");
-        self.pdh.coletar();
 
         for nome in self.pdh.instancias("GPU Process Memory") {
             let Some(pid) = ContadoresPdh::tentar_pid(&nome) else {

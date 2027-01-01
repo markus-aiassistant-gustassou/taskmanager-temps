@@ -190,7 +190,7 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         let contraste = gt_platform::janela::alto_contraste_ativo();
         let escuro = crate::tema::escuro_pela_configuracao(&est.config.tema);
         crate::tema::aplicar(&ui, escuro, contraste);
-        if let Some(alca) = crate::alca_da_janela(&ui) {
+        if let Some(alca) = crate::janela_app::alca_da_janela(&ui) {
             let _ = gt_platform::janela::aplicar_modo_escuro_na_moldura(alca, escuro);
         }
         aplicar_config_dados(&ui.global::<Dados>(), &est.config);

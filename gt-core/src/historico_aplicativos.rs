@@ -4,7 +4,7 @@
 pub const PERIODO_SEGUNDOS: i64 = 30 * 86_400;
 
 /// Tipo de aplicativo no banco SRUM.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TipoAplicativoHistorico {
     /// Programa executavel.
     Programa,

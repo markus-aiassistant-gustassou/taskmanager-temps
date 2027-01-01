@@ -59,12 +59,15 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ler_cadeia_versao` | 16-102 | `caminho: &str, nome_campo: &str` | Le uma cadeia do bloco de versoes, ou texto vazio quando nao existe. |
-| `obter_descricao_arquivo` | 105-107 | `caminho: &str` | Descricao do arquivo, como aparece na pagina Detalhes. |
-| `obter_editor_arquivo` | 110-112 | `caminho: &str` | Empresa do executavel, quando registrada nos dados do arquivo. |
-| `obter_versao_arquivo` | 115-117 | `caminho: &str` | Versao do arquivo como texto, por exemplo `2.2.0.0`. |
-| `test.arquivo_inexistente_devolve_vazio` | 125-128 | none | Arquivo inexistente ou vazio devolve texto vazio, como no C#. |
-| `test.sistema_traz_editor` | 133-138 | none | O proprio executavel de teste em execucao seria opaco aqui; o caminho do sistema no Windows traz empresa conhecida na maquina de referencia. |
+| `cache_textos` | 25-28 | none | Cache por caminho, para nao reler o mesmo executavel. |
+| `chave_cache` | 31-33 | `caminho: &str` | Chave sem caixa e com barras padronizadas, como o Windows compara caminhos. |
+| `ler_textos_arquivo` | 36-130 | `caminho: &str` | Le descricao, empresa e versao de um arquivo numa unica consulta ao bloco. |
+| `textos_do_arquivo` | 133-151 | `caminho: &str` | Devolve os textos do arquivo, lendo do disco so na primeira vez. |
+| `obter_descricao_arquivo` | 154-156 | `caminho: &str` | Descricao do arquivo, como aparece na pagina Detalhes. |
+| `obter_editor_arquivo` | 159-161 | `caminho: &str` | Empresa do executavel, quando registrada nos dados do arquivo. |
+| `obter_versao_arquivo` | 164-166 | `caminho: &str` | Versao do arquivo como texto, por exemplo `2.2.0.0`. |
+| `test.arquivo_inexistente_devolve_vazio` | 174-177 | none | Arquivo inexistente ou vazio devolve texto vazio, como no C#. |
+| `test.sistema_traz_editor` | 182-187 | none | O proprio executavel de teste em execucao seria opaco aqui; o caminho do sistema no Windows traz empresa conhecida na maquina de referencia. |
 
 ### `assinatura.rs`
 
@@ -224,20 +227,20 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ContadoresPdh.new` | 71-84 | none | Abre a consulta PDH vazia. |
-| `ContadoresPdh.registrar` | 87-92 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
-| `ContadoresPdh.coletar` | 95-103 | `&mut self` | Expande instancias quando preciso e coleta todos os contadores. |
-| `ContadoresPdh.instancias` | 106-115 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima expansao. |
-| `ContadoresPdh.ler` | 118-143 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
-| `ContadoresPdh.tentar_pid` | 146-153 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
-| `ContadoresPdh.atualizar_instancias_se_preciso` | 156-234 | `&mut self` | Atualiza o conjunto de instancias e os contadores de cada categoria. |
-| `ContadoresPdh.fechar` | 237-247 | `&mut self` | Fecha a consulta uma unica vez. |
-| `ContadoresPdh.default` | 252-254 | none | Consulta PDH nova, como `new`. |
-| `ContadoresPdh.drop` | 259-261 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
-| `enumerar_instancias` | 265-318 | `categoria: &str` | Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`. |
-| `nome_objeto_localizado` | 322-352 | `ingles: &str` | Traduz o nome ingles de um objeto de desempenho para o nome localizado do Windows, consultando as tabelas do Perflib uma unica vez. |
-| `dividir_multi_string` | 355-369 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
-| `test.tenta_pid_da_instancia` | 377-385 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `ler_nome` | 56-67 | `ponteiro: *const u16` | Copia um nome de instancia terminado em zero vindo do buffer do PDH. |
+| `ContadoresPdh.new` | 87-100 | none | Abre a consulta vazia. |
+| `ContadoresPdh.registrar` | 103-108 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
+| `ContadoresPdh.preparar_contador` | 112-134 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador ainda nao tentado e guarda o handle. |
+| `ContadoresPdh.coletar` | 137-180 | `&mut self` | Coleta todos os contadores e atualiza os valores por instancia. |
+| `ContadoresPdh.instancias` | 183-185 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima coleta. |
+| `ContadoresPdh.ler` | 188-195 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
+| `ContadoresPdh.tentar_pid` | 198-205 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
+| `ContadoresPdh.ler_em_bloco` | 208-277 | `&self, handle: Handle` | Le todas as instancias de um contador em uma chamada ao PDH. |
+| `ContadoresPdh.fechar` | 280-292 | `&mut self` | Fecha a consulta uma unica vez. |
+| `ContadoresPdh.default` | 297-299 | none | Consulta nova, como `new`. |
+| `ContadoresPdh.drop` | 304-306 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
+| `test.tenta_pid_da_instancia` | 315-323 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `test.consulta_em_bloco_abre_e_coleta` | 327-336 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
 
 ### `desempenho_discos.rs`
 
@@ -366,9 +369,9 @@
 | `mapa_dispositivos` | 123-150 | none | Mapa de caminhos de dispositivo (`\Device\HarddiskVolume3`) para letras. |
 | `ciclos_por_segundo` | 153-161 | none | Ciclos por segundo do contador de CPU, como o C# calcula. |
 | `ler_escopo` | 164-179 | `inicio_unix: i64, fim_unix: i64, escopo: u32, destino: &mut Vec<RegistroUsoSrum>` | Le um escopo do SRUM acrescentando os tres provedores. |
-| `ler` | 182-225 | `agora_unix: Option<i64>` | Le os ultimos 30 dias do SRUM e agrega por aplicativo. |
-| `test.ciclos_e_sid` | 233-237 | none | Ciclos por segundo e SID atual respondem no Windows real. |
-| `test.le_historico_real` | 241-246 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
+| `ler` | 182-237 | `agora_unix: Option<i64>` | Le os ultimos 30 dias do SRUM e agrega por aplicativo. |
+| `test.ciclos_e_sid` | 245-249 | none | Ciclos por segundo e SID atual respondem no Windows real. |
+| `test.le_historico_real` | 253-258 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
 
 ### `http.rs`
 
@@ -543,14 +546,14 @@
 | `JanelaTeste.drop` | 70-76 | `&mut self` | Destroi a janela e desregistra a classe do teste. |
 | `criar_janela` | 80-126 | `titulo: &str` | Cria uma janela visivel com titulo para o teste de amostragem. |
 | `mapa_preenche_titulo_e_janela` | 130-150 | none | O mapa de janelas preenche titulo e handle mesmo no caminho com retrato. |
-| `amostra_preenche_titulo_da_janela` | 154-173 | none | Com area de trabalho interativa, a amostra completa traz a janela e o titulo. |
+| `amostra_preenche_titulo_da_janela` | 154-178 | none | Com area de trabalho interativa, a amostra completa traz a janela e o titulo. |
 
 ### `processo_amostragem.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `aplicar_janelas` | 19-33 | `janelas: &HashMap<u32, usize>, pid: u32, janela: &mut usize, titulo_janela: &mut String, status: &mut String` | Preenche janela, titulo e estado de travada a partir do mapa de janelas. |
-| `ProcessoSampler.amostrar` | 37-316 | `&mut self, nome_completo: bool` | Leitura completa dos processos e dos totais do sistema. |
+| `aplicar_janelas` | 21-35 | `janelas: &HashMap<u32, usize>, pid: u32, janela: &mut usize, titulo_janela: &mut String, status: &mut String` | Preenche janela, titulo e estado de travada a partir do mapa de janelas. |
+| `ProcessoSampler.amostrar` | 39-338 | `&mut self, opcoes: OpcoesAmostra` | Leitura dos processos e dos totais do sistema. |
 
 ### `processo_conta.rs`
 
@@ -636,9 +639,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ProcessoSampler.ler_gpu_por_pid` | 12-42 | `&mut self` | Memoria dedicada e motor de GPU somados por PID. |
-| `ProcessoSampler.ler_rede_total` | 45-56 | `&self, itens: &[ProcessoLeitura]` | Taxa total de rede pelo PDH, ou a soma das linhas quando ele nao responde. |
-| `ProcessoSampler.ler_totais_pdh` | 59-67 | `&self` | Totais de CPU e disco ja coletados nesta amostra. |
+| `ProcessoSampler.ler_gpu_por_pid` | 13-40 | `&self` | Memoria dedicada e motor de GPU somados por PID. |
+| `ProcessoSampler.ler_rede_total` | 43-54 | `&self, itens: &[ProcessoLeitura]` | Taxa total de rede pelo PDH, ou a soma das linhas quando ele nao responde. |
+| `ProcessoSampler.ler_totais_pdh` | 57-65 | `&self` | Totais de CPU e disco ja coletados nesta amostra. |
 
 ### `processo_sampler_info.rs`
 
@@ -647,20 +650,20 @@
 | `prioridade_texto_base` | 12-21 | `prioridade_base: i32` | Texto de prioridade a partir da prioridade base do retrato. |
 | `classe_prioridade_texto` | 24-34 | `classe: u32` | Texto e modo de eficiencia a partir da classe do Windows. |
 | `nome_conta` | 37-40 | `pid: u32, completo: bool` | Nome de conta exibido para o processo, curto ou completo. |
-| `ProcessoSampler.obter_info` | 45-107 | `&mut self, registro: &ProcessoSnapshot, inicio_ticks: i64, nome_completo: bool` | Informacoes estaveis do processo, com cache por PID, inicio e modo de conta. |
+| `ProcessoSampler.obter_info` | 45-134 | `&mut self, registro: &ProcessoSnapshot, inicio_ticks: i64, nome_completo: bool, completo: bool` | Informacoes estaveis do processo, com cache por PID, inicio e modo de conta. |
 
 ### `processo_sampler.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ms_desde` | 63-65 | `inicio: Instant` | Milissegundos decorridos desde um instante. |
-| `etapas_ligadas` | 68-72 | none | Verdadeiro quando o diagnostico por etapas esta ligado por GT_DEBUG_ETAPAS. |
-| `registrar_etapa` | 75-79 | `mensagem: std::fmt::Arguments<'_>` | Escreve uma marca de etapa quando o diagnostico esta ligado. |
-| `ProcessoSampler.new` | 83-102 | none | Amostrador novo, sem abrir a sessao ETW ate a primeira amostra. |
-| `ProcessoSampler.rede_disponivel` | 105-107 | `&self` | Verdadeiro quando a rede por processo esta disponivel. |
-| `ProcessoSampler.pausar_rede` | 110-117 | `&mut self` | Encerra a sessao ETW de rede; a proxima amostra a recria. |
-| `ProcessoSampler.default` | 124-126 | none | Amostrador novo, como `new`. |
-| `test.amostra_contem_processo_atual` | 135-145 | none | A amostra real contem o processo de teste e totais coerentes. |
+| `ms_desde` | 77-79 | `inicio: Instant` | Milissegundos decorridos desde um instante. |
+| `etapas_ligadas` | 82-86 | none | Verdadeiro quando o diagnostico por etapas esta ligado por GT_DEBUG_ETAPAS. |
+| `registrar_etapa` | 89-93 | `mensagem: std::fmt::Arguments<'_>` | Escreve uma marca de etapa quando o diagnostico esta ligado. |
+| `ProcessoSampler.new` | 97-116 | none | Amostrador novo, sem abrir a sessao ETW ate a primeira amostra. |
+| `ProcessoSampler.rede_disponivel` | 119-121 | `&self` | Verdadeiro quando a rede por processo esta disponivel. |
+| `ProcessoSampler.pausar_rede` | 124-131 | `&mut self` | Encerra a sessao ETW de rede; a proxima amostra a recria. |
+| `ProcessoSampler.default` | 138-140 | none | Amostrador novo, como `new`. |
+| `test.amostra_contem_processo_atual` | 149-164 | none | A amostra real contem o processo de teste e totais coerentes. |
 
 ### `rede_etw.rs`
 
@@ -670,14 +673,15 @@
 | `ler_campo` | 68-80 | `parser: &Parser, campo: CampoEscolhido` | Le o campo ja descoberto no tipo conhecido. |
 | `ler_pid_payload` | 83-93 | `parser: &Parser` | PID do payload do evento de rede (`PID`), com reserva para variantes de nome. |
 | `acumular` | 96-163 | `bytes: &Arc<Mutex<HashMap<u32, i64>>>, cache: &Arc<Mutex<HashMap<String, Option<CampoEscolhido>>>>, registro: &EventRecord, localizador: &SchemaLocator` | Acumula os bytes de um evento de rede no mapa compartilhado. |
-| `RedePorProcessoEtw.new` | 175-225 | none | Limpa sessoes orfas e abre a sessao ETW de rede. |
-| `RedePorProcessoEtw.ler_bytes_por_segundo` | 228-238 | `&mut self, segundos: f64` | Bytes por segundo por PID desde a ultima leitura, esvaziando a fila. |
-| `RedePorProcessoEtw.parar` | 241-246 | `&mut self` | Encerra a sessao ETW (janela minimizada ou escondida). |
-| `RedePorProcessoEtw.default` | 251-253 | none | Sessao ETW nova, como `new`. |
-| `RedePorProcessoEtw.drop` | 258-260 | `&mut self` | Encerra a sessao ao descartar o amostrador. |
-| `eh_sessao_orfa` | 264-275 | `nome_sessao: &str, pid_atual: u32, pids_vivos: &HashSet<u32>` | Verdadeiro para sessao deste programa cujo PID nao esta vivo. |
-| `limpar_sessoes_orfas` | 278-313 | none | Encerra sessoes ETW deixadas por execucoes encerradas a forca. |
-| `test.sessao_orfa` | 321-333 | none | Sessao orfa: PID morto e este programa, nao a sessao propria nem outro nome. |
+| `RedePorProcessoEtw.new` | 176-226 | none | Abre a sessao ETW de rede. |
+| `RedePorProcessoEtw.ler_bytes_por_segundo` | 229-239 | `&mut self, segundos: f64` | Bytes por segundo por PID desde a ultima leitura, esvaziando a fila. |
+| `RedePorProcessoEtw.parar` | 242-247 | `&mut self` | Encerra a sessao ETW (janela minimizada ou escondida). |
+| `RedePorProcessoEtw.default` | 252-254 | none | Sessao ETW nova, como `new`. |
+| `RedePorProcessoEtw.drop` | 259-261 | `&mut self` | Encerra a sessao ao descartar o amostrador. |
+| `eh_sessao_orfa` | 265-276 | `nome_sessao: &str, pid_atual: u32, pids_vivos: &HashSet<u32>` | Verdadeiro para sessao deste programa cujo PID nao esta vivo. |
+| `limpar_sessoes_orfas` | 279-314 | none | Encerra sessoes ETW deixadas por execucoes encerradas a forca. |
+| `agendar_limpeza_de_sessoes_orfas` | 317-328 | none | Agenda uma unica limpeza de sessoes antigas, fora do caminho da abertura. |
+| `test.sessao_orfa` | 336-348 | none | Sessao orfa: PID morto e este programa, nao a sessao propria nem outro nome. |
 
 ### `registro_valores.rs`
 
@@ -884,14 +888,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `erro_dados_invalidos` | 19-21 | none | Erro de dados invalidos, como o Win32Exception(13) do C#. |
-| `MemoriaLegivel.new` | 58-60 | none | Estado inicial: nenhuma regiao conhecida. |
-| `MemoriaLegivel.cobre` | 63-98 | `&mut self, endereco: *const c_void, tamanho: usize` | Verdadeiro quando todo o intervalo esta em paginas legiveis. |
-| `MemoriaLegivel.comprimento_texto` | 101-113 | `&mut self, texto: *const u16, maximo: usize` | Caracteres ate o zero final, ou -1 se ilegivel ou maior que o maximo. |
-| `sid_valido` | 117-126 | `bytes: &[u8]` | Confere revisao 1 e contagem de subautoridades coerente com o tamanho. |
-| `sid_para_texto` | 129-151 | `bytes: &[u8]` | Converte um SID binario valido para o texto `S-1-...`. |
-| `ler_sid` | 154-165 | `registro: &RegistroSrum, memoria: &mut MemoriaLegivel` | Le o SID de um registro com as conferencias de memoria do C#. |
-| `converter` | 168-251 | `provedor: u32, conjunto: &ConjuntoRegistrosSrum` | Converte os registros crus do conjunto em usos prontos para agregacao. |
+| `erro_dados_invalidos` | 20-22 | none | Erro de dados invalidos, como o Win32Exception(13) do C#. |
+| `MemoriaLegivel.new` | 58-62 | none | Estado inicial: nenhuma regiao conhecida. |
+| `MemoriaLegivel.cobre` | 65-117 | `&mut self, endereco: *const c_void, tamanho: usize` | Verdadeiro quando todo o intervalo esta em paginas legiveis. |
+| `MemoriaLegivel.comprimento_texto` | 120-132 | `&mut self, texto: *const u16, maximo: usize` | Caracteres ate o zero final, ou -1 se ilegivel ou maior que o maximo. |
+| `sid_valido` | 136-145 | `bytes: &[u8]` | Confere revisao 1 e contagem de subautoridades coerente com o tamanho. |
+| `sid_para_texto` | 148-170 | `bytes: &[u8]` | Converte um SID binario valido para o texto `S-1-...`. |
+| `ler_sid` | 173-196 | `registro: &RegistroSrum, memoria: &mut MemoriaLegivel, cache: &mut HashMap<(usize, [u8; 68]), Option<String>>` | Le o SID de um registro com as conferencias de memoria do C#. |
+| `converter` | 199-301 | `provedor: u32, conjunto: &ConjuntoRegistrosSrum` | Converte os registros crus do conjunto em usos prontos para agregacao. |
 
 ### `srum.rs`
 

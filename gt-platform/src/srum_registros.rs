@@ -2,7 +2,8 @@
 
 use std::ffi::c_void;
 
-use gt_core::historico_agregador::valor_de_campo;
+use std::collections::HashMap;
+
 use gt_core::historico_aplicativos::{RegistroUsoSrum, TipoAplicativoHistorico};
 
 use crate::srum::{
@@ -49,14 +50,15 @@ const PAGE_GUARD: u32 = 0x100;
 
 /// Confere se um trecho de memoria esta comprometido e legivel.
 struct MemoriaLegivel {
-    ini: usize,
-    fim: usize,
+    regioes: Vec<(usize, usize)>,
 }
 
 impl MemoriaLegivel {
     /// Estado inicial: nenhuma regiao conhecida.
     fn new() -> Self {
-        Self { ini: 0, fim: 0 }
+        Self {
+            regioes: Vec::new(),
+        }
     }
 
     /// Verdadeiro quando todo o intervalo esta em paginas legiveis.
@@ -65,14 +67,23 @@ impl MemoriaLegivel {
             return false;
         }
         let de_inicial = endereco as usize;
-        let Some(mut de) = de_inicial.checked_add(0) else {
-            return false;
-        };
         let Some(ate) = de_inicial.checked_add(tamanho) else {
             return false;
         };
+        let mut de = de_inicial;
         while de < ate {
-            if de < self.ini || de >= self.fim {
+            let mut achada = None;
+            for (indice, &(ini, fim)) in self.regioes.iter().enumerate().rev() {
+                if de >= ini && de < fim {
+                    achada = Some((indice, fim));
+                    break;
+                }
+            }
+            let coberto_ate = if let Some((indice, fim)) = achada {
+                let regiao = self.regioes.remove(indice);
+                self.regioes.push(regiao);
+                fim
+            } else {
                 let mut info = MemoriaBasica::default();
                 let tamanho_info = std::mem::size_of::<MemoriaBasica>();
                 // SAFETY: a estrutura local e preenchida pela API.
@@ -86,13 +97,21 @@ impl MemoriaLegivel {
                 {
                     return false;
                 }
-                self.ini = info.base;
-                self.fim = info.base.saturating_add(info.tamanho_regiao);
-                if self.fim <= de {
+                let ini = info.base;
+                let fim = info.base.saturating_add(info.tamanho_regiao);
+                if fim <= de {
                     return false;
                 }
+                if self.regioes.len() >= 64 {
+                    self.regioes.remove(0);
+                }
+                self.regioes.push((ini, fim));
+                fim
+            };
+            if coberto_ate <= de {
+                return false;
             }
-            de = self.fim;
+            de = coberto_ate;
         }
         true
     }
@@ -151,7 +170,11 @@ pub fn sid_para_texto(bytes: &[u8]) -> Option<String> {
 }
 
 /// Le o SID de um registro com as conferencias de memoria do C#.
-fn ler_sid(registro: &RegistroSrum, memoria: &mut MemoriaLegivel) -> Option<String> {
+fn ler_sid(
+    registro: &RegistroSrum,
+    memoria: &mut MemoriaLegivel,
+    cache: &mut HashMap<(usize, [u8; 68]), Option<String>>,
+) -> Option<String> {
     let tamanho = registro.tamanho_sid as usize;
     if registro.sid.is_null() || tamanho == 0 || tamanho > 68 {
         return None;
@@ -161,7 +184,15 @@ fn ler_sid(registro: &RegistroSrum, memoria: &mut MemoriaLegivel) -> Option<Stri
     }
     // SAFETY: o intervalo foi conferido como legivel acima.
     let bytes = unsafe { std::slice::from_raw_parts(registro.sid as *const u8, tamanho) };
-    sid_para_texto(bytes)
+    let mut chave = [0u8; 68];
+    chave[..tamanho].copy_from_slice(bytes);
+    let chave = (tamanho, chave);
+    if let Some(valor) = cache.get(&chave) {
+        return valor.clone();
+    }
+    let valor = sid_para_texto(bytes);
+    cache.insert(chave, valor.clone());
+    valor
 }
 
 /// Converte os registros crus do conjunto em usos prontos para agregacao.
@@ -181,7 +212,8 @@ pub(crate) fn converter(
     {
         return Err(erro_dados_invalidos());
     }
-    let mut destino: Vec<RegistroUsoSrum> = Vec::new();
+    let mut destino: Vec<RegistroUsoSrum> = Vec::with_capacity(quantidade);
+    let mut cache_sid: HashMap<(usize, [u8; 68]), Option<String>> = HashMap::new();
     for i in 0..quantidade {
         // SAFETY: o vetor inteiro foi conferido como legivel acima.
         let registro = unsafe { &*conjunto.registros.add(i) };
@@ -216,35 +248,53 @@ pub(crate) fn converter(
         let Some(momento_unix) = registro.momento.para_unix() else {
             continue;
         };
-        let mut campos: Vec<(u32, u32, u64)> = Vec::new();
+        let (mut ciclos, mut enviados, mut recebidos, mut notificacoes) = (0u64, 0u64, 0u64, 0u64);
+        let mut viu = [false; 2];
         for f in 0..registro.quantidade_campos as usize {
             // SAFETY: os campos foram conferidos como legiveis acima.
             let campo = unsafe { &*registro.campos.add(f) };
-            campos.push((campo.id as u32, campo.tipo, campo.valor));
+            let id = campo.id as u32;
+            let valor = match campo.tipo {
+                1 => campo.valor,
+                0 => campo.valor & 0xFFFF_FFFF,
+                _ => 0,
+            };
+            if provedor == PROVEDOR_RECURSOS {
+                if id == 0 && !viu[0] {
+                    ciclos = ciclos.saturating_add(valor);
+                    viu[0] = true;
+                } else if id == 1 && !viu[1] {
+                    ciclos = ciclos.saturating_add(valor);
+                    viu[1] = true;
+                }
+            } else if provedor == PROVEDOR_REDE {
+                if id == 3 && !viu[0] {
+                    enviados = valor;
+                    viu[0] = true;
+                } else if id == 4 && !viu[1] {
+                    recebidos = valor;
+                    viu[1] = true;
+                }
+            } else if provedor == PROVEDOR_NOTIFICACOES && id == 1 && !viu[0] {
+                notificacoes = valor;
+                viu[0] = true;
+            }
         }
         let tipo = match registro.tipo_identidade {
             0 => TipoAplicativoHistorico::Programa,
             1 => TipoAplicativoHistorico::Servico,
             _ => TipoAplicativoHistorico::Pacote,
         };
-        let mut item = RegistroUsoSrum {
+        let item = RegistroUsoSrum {
             momento_unix,
             tipo,
             nome_app: nome,
-            sid: ler_sid(registro, &mut memoria),
-            ciclos: 0,
-            bytes_enviados: 0,
-            bytes_recebidos: 0,
-            bytes_notificacoes: 0,
+            sid: ler_sid(registro, &mut memoria, &mut cache_sid),
+            ciclos,
+            bytes_enviados: enviados,
+            bytes_recebidos: recebidos,
+            bytes_notificacoes: notificacoes,
         };
-        if provedor == PROVEDOR_RECURSOS {
-            item.ciclos = valor_de_campo(&campos, 0).saturating_add(valor_de_campo(&campos, 1));
-        } else if provedor == PROVEDOR_REDE {
-            item.bytes_enviados = valor_de_campo(&campos, 3);
-            item.bytes_recebidos = valor_de_campo(&campos, 4);
-        } else if provedor == PROVEDOR_NOTIFICACOES {
-            item.bytes_notificacoes = valor_de_campo(&campos, 1);
-        }
         destino.push(item);
     }
     Ok(destino)

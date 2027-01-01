@@ -2,11 +2,17 @@
 
 /// Roda a sonda de processos e imprime as leituras.
 pub fn sondar() {
-    use gt_platform::processo_sampler::ProcessoSampler;
+    use gt_platform::processo_sampler::{OpcoesAmostra, ProcessoSampler};
 
     println!("===== PROCESSOS =====");
     let mut sampler = ProcessoSampler::new();
-    let (itens, totais) = sampler.amostrar(false);
+    let opcoes = OpcoesAmostra {
+        completa: true,
+        incluir_gpu: true,
+        incluir_pdh: true,
+        ..Default::default()
+    };
+    let (itens, totais) = sampler.amostrar(opcoes);
     println!(
         "itens={} processos={} threads={} identificadores={} cpuTotal={:.1}% discoTotal={:.1}% redeTotal={:.0} gpu={:.1}% gpuMemoria={} redeDisponivel={}",
         itens.len(),
@@ -68,7 +74,7 @@ pub fn sondar() {
     }
 
     std::thread::sleep(std::time::Duration::from_millis(1100));
-    let (itens2, _totais2) = sampler.amostrar(false);
+    let (itens2, _totais2) = sampler.amostrar(opcoes);
     let mut por_rede: Vec<&gt_core::processo::ProcessoLeitura> =
         itens2.iter().filter(|i| i.rede_bytes_por_segundo > 0.0).collect();
     por_rede.sort_by(|a, b| b.rede_bytes_por_segundo.total_cmp(&a.rede_bytes_por_segundo));

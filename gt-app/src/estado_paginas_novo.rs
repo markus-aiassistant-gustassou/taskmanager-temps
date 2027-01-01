@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use gt_core::processo::{ProcessoLeitura, TotaisSistema};
 use gt_platform::atualizador;
 use gt_platform::desempenho_sampler::DesempenhoSampler;
-use gt_platform::processo_sampler::ProcessoSampler;
+use gt_platform::processo_sampler::{OpcoesAmostra, ProcessoSampler};
 use gt_platform::sampler_sensores::SensorSampler;
 use gt_platform::{
     historico_sampler, info_sistema, inicializacao, pawnio_instalador, processo_detalhes, sessoes,
@@ -16,8 +16,8 @@ use gt_platform::{
 };
 
 use crate::estado_paginas::{
-    EstadoPaginas, PedidoAtualizacao, PedidoProcessos, PedidoSensores, RespostaAtualizacao,
-    RespostaProcessos, StatusAtualizacao,
+    BotoesAcoes, EstadoPaginas, EtapaProc, PedidoAtualizacao, PedidoProcessos,
+    PedidoSensores, RespostaAtualizacao, RespostaProcessos, StatusAtualizacao,
 };
 use crate::trabalhadores::Trabalhador;
 
@@ -27,8 +27,19 @@ impl EstadoPaginas {
         let proc_worker = Trabalhador::novo(
             || ProcessoSampler::new(),
             |sampler, pedido: PedidoProcessos| match pedido {
-                PedidoProcessos::Amostrar(nome_completo) => {
-                    let (processos, totais) = sampler.amostrar(nome_completo);
+                PedidoProcessos::Amostrar {
+                    nome_completo,
+                    incluir_gpu,
+                    incluir_pdh,
+                    completa,
+                } => {
+                    let opcoes = OpcoesAmostra {
+                        nome_completo,
+                        incluir_gpu,
+                        incluir_pdh,
+                        completa,
+                    };
+                    let (processos, totais) = sampler.amostrar(opcoes);
                     RespostaProcessos::Amostra(processos, totais)
                 }
                 PedidoProcessos::PausarRede => {
@@ -50,7 +61,14 @@ impl EstadoPaginas {
             },
         );
         let sen_worker = Trabalhador::novo(
-            || SensorSampler::new(),
+            || {
+                if let Err(erro) = gt_platform::hawk_instalador::garantir_driver(
+                    crate::hawk_embutido::HAWK_SYS,
+                ) {
+                    gt_platform::diagnostico::registrar("HAWK", &erro.to_string());
+                }
+                SensorSampler::new()
+            },
             |sampler, pedido: PedidoSensores| match pedido {
                 PedidoSensores::Ler(restrito) => sampler.ler(restrito),
                 PedidoSensores::Recarregar => {
@@ -100,6 +118,7 @@ impl EstadoPaginas {
             proc_ultima: Vec::new(),
             proc_totais: TotaisSistema::default(),
             proc_proxima: agora,
+            proc_etapa: EtapaProc::NaoIniciada,
             des_worker,
             des_pendente: false,
             des_ultima: None,
@@ -117,6 +136,8 @@ impl EstadoPaginas {
             sen_worker,
             sen_pendente: false,
             sen_ultima: None,
+            sen_completa: false,
+            sen_restrita: false,
             sen_proxima: agora,
             hist_worker,
             hist_pendente: false,
@@ -167,9 +188,13 @@ impl EstadoPaginas {
             afinidade: None,
             mostrar_gpu_memoria: false,
             mostrar_gpu_motor: false,
+            botoes_acoes: BotoesAcoes::default(),
+            caminho_inicio_cache: None,
             ultima_pagina: usize::MAX,
             pode_coletar: false,
-            precarga_feita: false,
+            precarga_liberada: false,
+            precarga_passo: 0,
+            precarga_proxima: agora,
         }
     }
 
@@ -185,9 +210,11 @@ impl EstadoPaginas {
 
     /// Pede ao trabalhador de processos que encerre a rede e aguarda um pouco.
     pub fn encerrar(&mut self) {
-        let (aviso, espera) = mpsc::channel();
-        if self.proc_worker.pedir(PedidoProcessos::Encerrar(aviso)) {
-            let _ = espera.recv_timeout(Duration::from_secs(2));
+        if self.proc_worker.iniciado() {
+            let (aviso, espera) = mpsc::channel();
+            if self.proc_worker.pedir(PedidoProcessos::Encerrar(aviso)) {
+                let _ = espera.recv_timeout(Duration::from_secs(2));
+            }
         }
         self.rede_pausada = true;
     }

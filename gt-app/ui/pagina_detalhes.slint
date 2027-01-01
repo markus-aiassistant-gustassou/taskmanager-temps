@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { ListView } from "std-widgets.slint";
 
 export component PaginaDetalhes inherits Rectangle {
     background: transparent;
@@ -37,41 +38,34 @@ export component PaginaDetalhes inherits Rectangle {
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
-        rolagem := Flickable {
+        rolagem := ListView {
             y: 28px;
             width: parent.width;
             height: parent.height - 28px;
-            content-width: self.width;
-            content-height: Dados.detalhes.length * 28px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
             content-y <=> Dados.rolagem-detalhes;
 
-            lista := Rectangle {
-                width: rolagem.width;
-                height: rolagem.content-height;
-                background: transparent;
+            for linha[index] in Dados.detalhes : Rectangle {
+                width: parent.width;
+                height: 28px;
+                background: Dados.detalhe-selecionado == linha.pid ? Tema.selecionado : transparent;
 
-                for linha[index] in Dados.detalhes : Rectangle {
-                    y: index * 28px;
-                    width: parent.width;
-                    height: 28px;
-                    background: Dados.detalhe-selecionado == linha.pid ? Tema.selecionado : transparent;
+                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-pid; y: 4px; width: 50px; height: 20px; text: linha.pid-texto; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: 92px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-usuario; y: 4px; width: 80px; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: 52px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: 78px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-arquitetura; y: 4px; width: 40px; height: 20px; text: linha.arquitetura; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-descricao; y: 4px; width: 92px; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Tema.texto-secundario; }
 
-                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-pid; y: 4px; width: 50px; height: 20px; text: linha.pid-texto; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-status; y: 4px; width: 92px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-usuario; y: 4px; width: 80px; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-cpu; y: 4px; width: 52px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-memoria; y: 4px; width: 78px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-arquitetura; y: 4px; width: 40px; height: 20px; text: linha.arquitetura; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-descricao; y: 4px; width: 92px; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Tema.texto-secundario; }
-
-                    toque := TouchArea {
-                        clicked => { Dados.detalhe-clicado(linha.pid); }
-                        double-clicked => { Dados.detalhe-duplo-clique(linha.pid); }
-                        pointer-event(event) => {
-                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                                Dados.menu-contexto("detalhe", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
-                            }
+                toque := TouchArea {
+                    clicked => { Dados.detalhe-clicado(linha.pid); }
+                    double-clicked => { Dados.detalhe-duplo-clique(linha.pid); }
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                            Dados.menu-contexto("detalhe", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
                         }
                     }
                 }

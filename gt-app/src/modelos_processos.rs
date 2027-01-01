@@ -60,10 +60,11 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
         .iter()
         .filter(|item| textos::processo_corresponde_busca(item, &busca, idioma))
         .collect();
-    filtrados.sort_by(|a, b| {
-        b.memoria_bytes
-            .cmp(&a.memoria_bytes)
-            .then_with(|| a.nome_amigavel.to_lowercase().cmp(&b.nome_amigavel.to_lowercase()))
+    filtrados.sort_by_cached_key(|item| {
+        (
+            std::cmp::Reverse(item.memoria_bytes),
+            item.nome_amigavel.to_lowercase(),
+        )
     });
     let linhas: Vec<LinhaProcesso> = filtrados
         .iter()
@@ -86,7 +87,7 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
             }
         })
         .collect();
-    dados.set_processos(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.processos, linhas);
     let totais = &est.paginas.proc_totais;
     let disco_total: f64 = est
         .paginas
@@ -144,11 +145,7 @@ pub fn definir_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
         .iter()
         .filter(|item| textos::processo_corresponde_busca(item, &busca, idioma))
         .collect();
-    filtrados.sort_by(|a, b| {
-        a.nome_executavel
-            .to_lowercase()
-            .cmp(&b.nome_executavel.to_lowercase())
-    });
+    filtrados.sort_by_cached_key(|item| item.nome_executavel.to_lowercase());
     let linhas: Vec<LinhaDetalhe> = filtrados
         .iter()
         .map(|item| LinhaDetalhe {
@@ -168,7 +165,7 @@ pub fn definir_detalhes(ui: &MainWindow, est: &mut EstadoApp) {
             .iter()
             .position(|item| item.tem_identidade(&identidade))
     });
-    dados.set_detalhes(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.detalhes, linhas);
     let selecionado_ainda_existe = est.paginas.selecionado.is_some_and(|identidade| {
         est.paginas
             .proc_ultima

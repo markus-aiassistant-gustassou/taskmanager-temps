@@ -32,7 +32,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 13-28 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
+| `main` | 14-30 | none | Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento. |
 
 ### `paginas.rs`
 
@@ -44,7 +44,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `sondar` | 4-161 | none | Roda a sonda de processos e imprime as leituras. |
+| `sondar` | 4-167 | none | Roda a sonda de processos e imprime as leituras. |
 
 ### `sensores_unificados.rs`
 
@@ -58,4 +58,16 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `sondar` | 11-140 | none | Roda a sonda de sensores e imprime as leituras. |
+
+### `tempos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ms` | 14-16 | `inicio: Instant` | Milissegundos decorridos desde um instante, com uma casa decimal. |
+| `FileTime.ticks` | 26-28 | `&self` | Ticks de 100 ns como inteiro de 64 bits. |
+| `cpu_ms` | 44-63 | none | Tempo de CPU do processo, em milissegundos. |
+| `sondar` | 66-71 | none | Roda a bateria de tempos e imprime uma linha por fonte. |
+| `medir_processos` | 74-155 | none | Processos: amostra rapida, complemento, GPU em bloco e uma coleta fria. |
+| `medir_desempenho` | 158-176 | none | Desempenho: informacao estatica do sistema e primeira amostra. |
+| `medir_listas` | 179-205 | none | Listas das outras abas e leitura completa de sensores. |
 <!-- agents-index:end -->

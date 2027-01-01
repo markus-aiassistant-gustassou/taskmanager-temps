@@ -7,7 +7,7 @@ use gt_platform::diagnostico;
 use slint::ComponentHandle;
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{PedidoSensores, RespostaProcessos};
+use crate::estado_paginas::{EtapaProc, PedidoSensores, RespostaProcessos};
 use crate::modelos_desempenho;
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
@@ -61,6 +61,7 @@ pub(crate) fn limpar_pendencias_mortas(est: &mut EstadoApp) {
 
 /// Aplica a resposta do trabalhador de processos na tela atual.
 pub(crate) fn receber_processos(ui: &MainWindow, est: &mut EstadoApp) {
+    let etapa_antes = est.paginas.proc_etapa;
     let mut recebeu = false;
     while let Some(resposta) = est.paginas.proc_worker.tentar_receber() {
         if let RespostaProcessos::Amostra(itens, totais) = resposta {
@@ -72,6 +73,17 @@ pub(crate) fn receber_processos(ui: &MainWindow, est: &mut EstadoApp) {
     }
     if !recebeu {
         return;
+    }
+    if etapa_antes == EtapaProc::RapidaPendente {
+        est.paginas.proc_etapa = EtapaProc::Enriquecendo;
+        crate::marcas::marcar("primeira_rapida_aplicada");
+        if est.ativa && !est.pausado {
+            let agora = Instant::now();
+            crate::precarga::pedir_processos(est, agora, true, false, false);
+        }
+    } else if etapa_antes == EtapaProc::Enriquecendo {
+        est.paginas.proc_etapa = EtapaProc::Completa;
+        crate::marcas::marcar("complemento_aplicado");
     }
     match est.pagina {
         0 => modelos_listas::definir_processos(ui, est),
@@ -101,6 +113,7 @@ pub(crate) fn receber_sensores(ui: &MainWindow, est: &mut EstadoApp) {
     let mut recebeu = false;
     while let Some(leitura) = est.paginas.sen_worker.tentar_receber() {
         est.paginas.sen_pendente = false;
+        est.paginas.sen_completa = !est.paginas.sen_restrita;
         est.paginas.sen_ultima = Some(leitura);
         recebeu = true;
     }
@@ -149,6 +162,7 @@ pub(crate) fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
         }
         est.paginas.sen_proxima = Instant::now();
         if !est.paginas.sen_pendente {
+            est.paginas.sen_restrita = false;
             est.paginas.sen_worker.pedir(PedidoSensores::Recarregar);
             est.paginas.sen_pendente = true;
         }

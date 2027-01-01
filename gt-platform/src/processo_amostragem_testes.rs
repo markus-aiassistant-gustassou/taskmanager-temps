@@ -162,7 +162,12 @@ fn amostra_preenche_titulo_da_janela() {
         return;
     }
     let mut sampler = ProcessoSampler::new();
-    let (itens, _) = sampler.amostrar(false);
+    let opcoes = OpcoesAmostra {
+        completa: true,
+        incluir_pdh: true,
+        ..Default::default()
+    };
+    let (itens, _) = sampler.amostrar(opcoes);
     let atual = itens
         .iter()
         .find(|item| item.pid == std::process::id())

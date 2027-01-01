@@ -1,15 +1,16 @@
 //! Ciclo de coleta das paginas: prazos, pedidos e recebimento das respostas.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use gt_core::idioma;
 use slint::{ComponentHandle, SharedString};
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{PedidoProcessos, PedidoSensores};
+use crate::estado_paginas::{EtapaProc, PedidoProcessos};
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::modelos_temperaturas;
+use crate::precarga;
 use crate::paginas_respostas::{
     limpar_pendencias_mortas, receber_desempenho, receber_detalhes, receber_historico,
     receber_inicializacao, receber_pawnio, receber_processos, receber_sensores, receber_servicos,
@@ -36,57 +37,12 @@ pub(crate) fn aplicar_config_dados(dados: &Dados, config: &gt_core::configuracao
     dados.set_config_seguir_selecionado(config.seguir_selecionado);
 }
 
-/// Dispara uma primeira leitura de todas as fontes em segundo plano.
-fn precarregar_abas(est: &mut EstadoApp, agora: Instant, intervalo: Duration) {
-    let nome_completo = est.config.mostrar_nome_completo_da_conta;
-    let paginas = &mut est.paginas;
-    if !paginas.proc_pendente && paginas.proc_worker.vivo() {
-        paginas.proc_pendente = true;
-        paginas.rede_pausada = false;
-        paginas.proc_proxima = agora + intervalo;
-        if !paginas
-            .proc_worker
-            .pedir(PedidoProcessos::Amostrar(nome_completo))
-        {
-            paginas.proc_pendente = false;
-        }
-    }
-    if !paginas.des_pendente && paginas.des_worker.vivo() {
-        paginas.des_pendente = true;
-        paginas.des_proxima = agora + intervalo;
-        paginas.des_worker.pedir(());
-    }
-    if !paginas.sen_pendente && paginas.sen_worker.vivo() {
-        paginas.sen_pendente = true;
-        paginas.sen_proxima = agora + intervalo;
-        paginas.sen_worker.pedir(PedidoSensores::Ler(false));
-    }
-    if !paginas.hist_pendente && paginas.hist_worker.vivo() {
-        paginas.hist_pendente = true;
-        paginas.hist_proxima = agora + Duration::from_secs(60);
-        paginas.hist_worker.pedir(());
-    }
-    if !paginas.ini_pendente && paginas.ini_worker.vivo() {
-        paginas.ini_pendente = true;
-        paginas.ini_worker.pedir(());
-    }
-    if !paginas.srv_pendente && paginas.srv_worker.vivo() {
-        paginas.srv_pendente = true;
-        paginas.srv_proxima = agora + intervalo;
-        paginas.srv_worker.pedir(());
-    }
-    if !paginas.ses_pendente && paginas.ses_worker.vivo() {
-        paginas.ses_pendente = true;
-        paginas.ses_proxima = agora + intervalo;
-        paginas.ses_worker.pedir(nome_completo);
-    }
-}
-
 /// Preenche os textos iniciais da pagina de configuracoes.
 pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
     let dados = ui.global::<Dados>();
     crate::idioma_app::aplicar_textos_gerais(ui, est);
     aplicar_config_dados(&dados, &est.config);
+    crate::modelos_estado::publicar_inicial(ui, est);
 }
 
 /// Processa respostas, prazos e pedidos de coleta.
@@ -148,11 +104,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             est.paginas.reiniciar_prazos(agora);
         }
     }
-    let intervalo = Duration::from_millis(est.config.intervalo_ms());
-    if pode && !est.paginas.precarga_feita {
-        est.paginas.precarga_feita = true;
-        precarregar_abas(est, agora, intervalo);
-    }
+    precarga::verificar_primeiro_conteudo(est);
     if pode {
         match pagina {
             0 | 5 | 6 => {
@@ -160,13 +112,18 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.proc_worker.vivo()
                     && agora >= est.paginas.proc_proxima
                 {
-                    est.paginas.proc_pendente = true;
-                    est.paginas.rede_pausada = false;
-                    est.paginas.proc_proxima = agora + intervalo;
-                    if !est.paginas.proc_worker.pedir(PedidoProcessos::Amostrar(
-                        est.config.mostrar_nome_completo_da_conta,
-                    )) {
-                        est.paginas.proc_pendente = false;
+                    match est.paginas.proc_etapa {
+                        EtapaProc::NaoIniciada => {
+                            precarga::pedir_processos(est, agora, false, false, false);
+                        }
+                        EtapaProc::Enriquecendo => {
+                            precarga::pedir_processos(est, agora, true, false, false);
+                        }
+                        EtapaProc::RapidaPendente => {}
+                        EtapaProc::Completa => {
+                            let gpu = precarga::incluir_gpu(est);
+                            precarga::pedir_processos(est, agora, true, gpu, true);
+                        }
                     }
                 }
                 if pagina == 5
@@ -174,11 +131,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.ses_worker.vivo()
                     && agora >= est.paginas.ses_proxima
                 {
-                    est.paginas.ses_pendente = true;
-                    est.paginas.ses_proxima = agora + intervalo;
-                    est.paginas
-                        .ses_worker
-                        .pedir(est.config.mostrar_nome_completo_da_conta);
+                    precarga::pedir_sessoes(est, agora);
                 }
             }
             1 | 2 => {
@@ -186,19 +139,14 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.des_worker.vivo()
                     && agora >= est.paginas.des_proxima
                 {
-                    est.paginas.des_pendente = true;
-                    est.paginas.des_proxima = agora + intervalo;
-                    est.paginas.des_worker.pedir(());
+                    precarga::pedir_desempenho(est, agora);
                 }
                 if !est.paginas.sen_pendente
                     && est.paginas.sen_worker.vivo()
-                    && agora >= est.paginas.sen_proxima
+                    && ((pagina == 2 && !est.paginas.sen_completa)
+                        || agora >= est.paginas.sen_proxima)
                 {
-                    est.paginas.sen_pendente = true;
-                    est.paginas.sen_proxima = agora + intervalo;
-                    est.paginas
-                        .sen_worker
-                        .pedir(PedidoSensores::Ler(pagina != 2));
+                    precarga::pedir_sensores(est, agora, pagina != 2);
                 }
             }
             3 => {
@@ -206,10 +154,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.hist_worker.vivo()
                     && (!est.paginas.hist_carregado || agora >= est.paginas.hist_proxima)
                 {
-                    est.paginas.hist_pendente = true;
-                    est.paginas.hist_erro = false;
-                    est.paginas.hist_proxima = agora + Duration::from_secs(60);
-                    est.paginas.hist_worker.pedir(());
+                    precarga::pedir_historico(est, agora);
                 }
             }
             4 => {
@@ -217,8 +162,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.ini_worker.vivo()
                     && !est.paginas.ini_carregada
                 {
-                    est.paginas.ini_pendente = true;
-                    est.paginas.ini_worker.pedir(());
+                    precarga::pedir_inicializacao(est, agora);
                 }
             }
             7 => {
@@ -226,9 +170,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                     && est.paginas.srv_worker.vivo()
                     && agora >= est.paginas.srv_proxima
                 {
-                    est.paginas.srv_pendente = true;
-                    est.paginas.srv_proxima = agora + intervalo;
-                    est.paginas.srv_worker.pedir(());
+                    precarga::pedir_servicos(est, agora);
                 }
             }
             _ => {}
@@ -237,7 +179,9 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     let quer_rede = est.ativa && !est.pausado && matches!(pagina, 0 | 5 | 6);
     if !quer_rede && !est.paginas.rede_pausada {
         est.paginas.rede_pausada = true;
-        if !est.paginas.proc_worker.pedir(PedidoProcessos::PausarRede) {
+        if est.paginas.proc_worker.iniciado()
+            && !est.paginas.proc_worker.pedir(PedidoProcessos::PausarRede)
+        {
             est.paginas.rede_pausada = false;
         }
     }
@@ -265,6 +209,9 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                 }
             }
         }
+    }
+    if est.ativa && !est.pausado {
+        precarga::avancar_precarga(est, agora);
     }
     est.forcar = false;
     crate::acoes_paginas::atualizar_botoes(ui, est);

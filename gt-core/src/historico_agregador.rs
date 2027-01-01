@@ -74,15 +74,22 @@ pub fn chave_do_aplicativo(tipo: TipoAplicativoHistorico, nome_app: &str) -> Str
 
 /// Chave de programa sem as pastas intermediarias de versao.
 fn chave_programa(caminho_nt: &str) -> String {
-    let partes: Vec<String> = caminho_nt.to_uppercase().split('\\').map(str::to_string).collect();
+    let maiusculo = caminho_nt.to_uppercase();
+    let partes: Vec<&str> = maiusculo.split('\\').collect();
     let total = partes.len();
-    partes
-        .into_iter()
-        .enumerate()
-        .filter(|(i, parte)| !(*i < total.saturating_sub(1) && eh_pasta_versao(parte)))
-        .map(|(_, parte)| parte)
-        .collect::<Vec<String>>()
-        .join("\\")
+    let mut resultado = String::with_capacity(maiusculo.len());
+    let mut primeiro = true;
+    for (indice, parte) in partes.iter().enumerate() {
+        if indice + 1 < total && eh_pasta_versao(parte) {
+            continue;
+        }
+        if !primeiro {
+            resultado.push('\\');
+        }
+        primeiro = false;
+        resultado.push_str(parte);
+    }
+    resultado
 }
 
 /// Verdadeiro quando a pasta parece ser uma versao ou um hash de build.
@@ -147,6 +154,7 @@ pub fn converter_com_mapa(caminho_nt: &str, mapa: &HashMap<String, String>) -> O
 struct Acumulador {
     tipo: TipoAplicativoHistorico,
     nome: String,
+    nome_so_minusculo: bool,
     ciclos: u64,
     enviados: u64,
     recebidos: u64,
@@ -157,15 +165,15 @@ struct Acumulador {
 
 impl Acumulador {
     /// Soma um registro e guarda o caminho mais recente de programas.
-    fn somar(&mut self, registro: &RegistroUsoSrum) {
+    fn somar(&mut self, registro: &RegistroUsoSrum, curto: &str, curto_tem_maiuscula: bool) {
         self.ciclos = self.ciclos.saturating_add(registro.ciclos);
         self.enviados = self.enviados.saturating_add(registro.bytes_enviados);
         self.recebidos = self.recebidos.saturating_add(registro.bytes_recebidos);
         self.notificacoes = self.notificacoes.saturating_add(registro.bytes_notificacoes);
 
-        let curto = nome_curto(registro.tipo, &registro.nome_app);
-        if self.nome == self.nome.to_lowercase() && curto != curto.to_lowercase() {
-            self.nome = curto;
+        if self.nome_so_minusculo && curto_tem_maiuscula {
+            self.nome = curto.to_string();
+            self.nome_so_minusculo = false;
         }
         if registro.tipo == TipoAplicativoHistorico::Programa && registro.momento_unix >= self.ultimo_momento {
             self.ultimo_momento = registro.momento_unix;
@@ -190,29 +198,42 @@ where
 {
     let mut ordem: Vec<String> = Vec::new();
     let mut apps: HashMap<String, Acumulador> = HashMap::new();
+    let mut cache: HashMap<(TipoAplicativoHistorico, &str), (String, String, bool)> = HashMap::new();
     for registro in registros {
         if registro.nome_app.is_empty() || !filtro_sid(registro.sid.as_deref()) {
             continue;
         }
-        let chave = chave_do_aplicativo(registro.tipo, &registro.nome_app);
-        if !apps.contains_key(&chave) {
-            apps.insert(
-                chave.clone(),
-                Acumulador {
-                    tipo: registro.tipo,
-                    nome: nome_curto(registro.tipo, &registro.nome_app),
-                    ciclos: 0,
-                    enviados: 0,
-                    recebidos: 0,
-                    notificacoes: 0,
-                    ultimo_caminho_nt: None,
-                    ultimo_momento: i64::MIN,
-                },
-            );
+        let assinatura = (registro.tipo, registro.nome_app.as_str());
+        let (chave, curto, curto_tem_maiuscula) = match cache.get(&assinatura) {
+            Some(entrada) => entrada,
+            None => {
+                let chave = chave_do_aplicativo(registro.tipo, &registro.nome_app);
+                let curto = nome_curto(registro.tipo, &registro.nome_app);
+                let tem_maiuscula = curto != curto.to_lowercase();
+                cache.insert(
+                    (registro.tipo, registro.nome_app.as_str()),
+                    (chave, curto, tem_maiuscula),
+                );
+                &cache[&assinatura]
+            }
+        };
+        if let Some(app) = apps.get_mut(chave) {
+            app.somar(registro, curto, *curto_tem_maiuscula);
+        } else {
+            let mut app = Acumulador {
+                tipo: registro.tipo,
+                nome: curto.clone(),
+                nome_so_minusculo: curto == &curto.to_lowercase(),
+                ciclos: 0,
+                enviados: 0,
+                recebidos: 0,
+                notificacoes: 0,
+                ultimo_caminho_nt: None,
+                ultimo_momento: i64::MIN,
+            };
+            app.somar(registro, curto, *curto_tem_maiuscula);
             ordem.push(chave.clone());
-        }
-        if let Some(app) = apps.get_mut(&chave) {
-            app.somar(registro);
+            apps.insert(chave.clone(), app);
         }
     }
 

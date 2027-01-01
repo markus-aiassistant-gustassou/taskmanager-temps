@@ -285,6 +285,7 @@ fn confirmar_colunas(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_mostrar_gpu_memoria(est.paginas.mostrar_gpu_memoria);
     dados.set_mostrar_gpu_motor(est.paginas.mostrar_gpu_motor);
     fechar_dialogo(ui, est);
+    est.forcar = true;
     modelos_listas::definir_processos(ui, est);
 }
 

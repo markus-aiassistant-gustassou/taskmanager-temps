@@ -34,12 +34,49 @@ pub enum PedidoAtualizacao {
 
 /// Pedido feito ao trabalhador de processos.
 pub enum PedidoProcessos {
-    /// Le uma amostra completa.
-    Amostrar(bool),
+    /// Le uma amostra de processos e totais.
+    Amostrar {
+        /// Nome completo da conta, em vez do nome curto.
+        nome_completo: bool,
+        /// Le memoria e motores de GPU por processo.
+        incluir_gpu: bool,
+        /// Coleta os totais do PDH.
+        incluir_pdh: bool,
+        /// Preenche os campos completos de todos os processos.
+        completa: bool,
+    },
     /// Encerra a sessao ETW de rede sem encerrar a thread.
     PausarRede,
     /// Pausa a rede, confirma e permite encerrar a thread.
     Encerrar(mpsc::Sender<()>),
+}
+
+/// Etapa da leitura de processos da abertura.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EtapaProc {
+    /// Ainda nao pedida.
+    NaoIniciada,
+    /// Esperando a primeira amostra enxuta.
+    RapidaPendente,
+    /// Esperando o complemento dos campos de detalhe.
+    Enriquecendo,
+    /// Dados completos; as proximas amostras sao normais.
+    Completa,
+}
+
+/// Estado dos botoes de acao do cabecalho na ultima atualizacao.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BotoesAcoes {
+    pub finalizar: bool,
+    pub eficiencia: bool,
+    pub hab_inicio: bool,
+    pub desab_inicio: bool,
+    pub prop_inicio: bool,
+    pub desconectar: bool,
+    pub logoff: bool,
+    pub iniciar_srv: bool,
+    pub parar_srv: bool,
+    pub reiniciar_srv: bool,
 }
 
 /// Resposta do trabalhador de processos.
@@ -166,6 +203,7 @@ pub struct EstadoPaginas {
     pub proc_ultima: Vec<ProcessoLeitura>,
     pub proc_totais: TotaisSistema,
     pub proc_proxima: Instant,
+    pub proc_etapa: EtapaProc,
     /// Desempenho e informacoes do sistema.
     pub des_worker: Trabalhador<(), (DesempenhoLeitura, InfoSistema)>,
     pub des_pendente: bool,
@@ -185,6 +223,10 @@ pub struct EstadoPaginas {
     pub sen_worker: Trabalhador<PedidoSensores, SensoresLeitura>,
     pub sen_pendente: bool,
     pub sen_ultima: Option<SensoresLeitura>,
+    /// A ultima leitura completa de sensores ja foi feita.
+    pub sen_completa: bool,
+    /// O pedido de sensores em andamento pediu so CPU e GPU.
+    pub sen_restrita: bool,
     pub sen_proxima: Instant,
     /// Historico SRUM.
     pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, ErroHistorico>>,
@@ -244,9 +286,16 @@ pub struct EstadoPaginas {
     pub afinidade: Option<IdentidadeProcesso>,
     pub mostrar_gpu_memoria: bool,
     pub mostrar_gpu_motor: bool,
+    /// Botoes de cabecalho ja enviados e o ultimo caminho de inicializacao conferido.
+    pub botoes_acoes: BotoesAcoes,
+    pub caminho_inicio_cache: Option<(String, bool)>,
     /// Controle de pagina e coleta.
     pub ultima_pagina: usize,
     pub pode_coletar: bool,
-    /// Indicador de que a leitura inicial de todas as abas ja foi disparada.
-    pub precarga_feita: bool,
+    /// A primeira pagina ja mostrou conteudo e a pre-carga pode comecar.
+    pub precarga_liberada: bool,
+    /// Proximo passo da fila de pre-carga.
+    pub precarga_passo: usize,
+    /// Quando o proximo passo da fila pode ser disparado.
+    pub precarga_proxima: Instant,
 }

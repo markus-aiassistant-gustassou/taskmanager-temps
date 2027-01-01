@@ -171,9 +171,10 @@ pub struct RedePorProcessoEtw {
 }
 
 impl RedePorProcessoEtw {
-    /// Limpa sessoes orfas e abre a sessao ETW de rede.
+    /// Abre a sessao ETW de rede. A limpeza de sessoes antigas fica para
+    /// depois da abertura do aplicativo.
     pub fn new() -> Self {
-        limpar_sessoes_orfas();
+        agendar_limpeza_de_sessoes_orfas();
         let bytes: Arc<Mutex<HashMap<u32, i64>>> = Arc::new(Mutex::new(HashMap::new()));
         let cache: Arc<Mutex<HashMap<String, Option<CampoEscolhido>>>> =
             Arc::new(Mutex::new(HashMap::new()));
@@ -310,6 +311,20 @@ fn limpar_sessoes_orfas() {
             let _ = processo_externo::executar(&logman_texto, &format!("stop -ets {nome}"), 3000);
         }
     }
+}
+
+/// Agenda uma unica limpeza de sessoes antigas, fora do caminho da abertura.
+pub fn agendar_limpeza_de_sessoes_orfas() {
+    use std::sync::Once;
+    static AGENDADA: Once = Once::new();
+    AGENDADA.call_once(|| {
+        let _ = std::thread::Builder::new()
+            .name("limpeza-etw".to_string())
+            .spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+                limpar_sessoes_orfas();
+            });
+    });
 }
 
 #[cfg(test)]

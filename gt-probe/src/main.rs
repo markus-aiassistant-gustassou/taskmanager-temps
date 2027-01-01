@@ -8,6 +8,7 @@ mod paginas;
 mod processos;
 mod sensores;
 mod sensores_unificados;
+mod tempos;
 
 /// Ponto de entrada da sonda: escolhe o tema pelo primeiro argumento.
 fn main() {
@@ -23,6 +24,7 @@ fn main() {
             }
         }
         Some("bandeja") => bandeja::sondar(),
+        Some("tempos") => tempos::sondar(),
         _ => sensores::sondar(),
     }
 }

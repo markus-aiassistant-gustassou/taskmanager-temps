@@ -47,10 +47,28 @@ impl ProcessoSampler {
         registro: &ProcessoSnapshot,
         inicio_ticks: i64,
         nome_completo: bool,
+        completo: bool,
     ) -> InfoCache {
         let pid = registro.pid;
         if let Some(cache) = self.info.get_mut(&pid) {
-            if cache.inicio_ticks == inicio_ticks && cache.nome_completo == nome_completo {
+            if cache.inicio_ticks == inicio_ticks {
+                if cache.detalhes_completos && cache.nome_completo != nome_completo && completo {
+                    cache.usuario = nome_conta(pid, nome_completo);
+                    cache.nome_completo = nome_completo;
+                } else if !cache.detalhes_completos {
+                    if completo {
+                        cache.usuario = nome_conta(pid, nome_completo);
+                        cache.arquitetura = processo_conta::obter_arquitetura(pid);
+                        let mut parent_pid = processo_nativo::obter_processo_pai(pid);
+                        if parent_pid == 0 && pid > 4 {
+                            parent_pid = registro.pid_pai;
+                        }
+                        cache.parent_pid = parent_pid;
+                        cache.editor = arquivo_versao::obter_editor_arquivo(&cache.caminho);
+                        cache.nome_completo = nome_completo;
+                        cache.detalhes_completos = true;
+                    }
+                }
                 if let Some(lista) = self.servicos.get(&pid) {
                     if let Some(primeiro) = lista.first() {
                         cache.primeiro_servico = Some(primeiro.clone());
@@ -83,24 +101,33 @@ impl ProcessoSampler {
             .get(&pid)
             .and_then(|lista| lista.first())
             .cloned();
-        let mut parent_pid = processo_nativo::obter_processo_pai(pid);
-        if parent_pid == 0 && pid > 4 {
-            parent_pid = registro.pid_pai;
+        let mut parent_pid = 0;
+        let mut usuario = String::new();
+        let mut arquitetura = String::new();
+        let mut editor = String::new();
+        if completo {
+            parent_pid = processo_nativo::obter_processo_pai(pid);
+            if parent_pid == 0 && pid > 4 {
+                parent_pid = registro.pid_pai;
+            }
+            usuario = nome_conta(pid, nome_completo);
+            arquitetura = processo_conta::obter_arquitetura(pid);
+            editor = arquivo_versao::obter_editor_arquivo(&caminho);
         }
-        let editor = arquivo_versao::obter_editor_arquivo(&caminho);
 
         let info = InfoCache {
             caminho,
             descricao,
             amigavel,
-            usuario: nome_conta(pid, nome_completo),
-            arquitetura: processo_conta::obter_arquitetura(pid),
+            usuario,
+            arquitetura,
             editor,
             nome_exe,
             inicio_ticks,
             primeiro_servico,
             parent_pid,
-            nome_completo,
+            nome_completo: if completo { nome_completo } else { false },
+            detalhes_completos: completo,
         };
         self.info.insert(pid, info.clone());
         info

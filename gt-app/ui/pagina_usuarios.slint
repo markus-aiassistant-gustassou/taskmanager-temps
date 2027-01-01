@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { ListView } from "std-widgets.slint";
 
 export component PaginaUsuarios inherits Rectangle {
     background: transparent;
@@ -33,37 +34,30 @@ export component PaginaUsuarios inherits Rectangle {
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
-        rolagem := Flickable {
+        rolagem := ListView {
             y: 28px;
             width: parent.width;
             height: parent.height - 28px;
-            content-width: self.width;
-            content-height: Dados.usuarios.length * 28px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
 
-            lista := Rectangle {
-                width: rolagem.width;
-                height: rolagem.content-height;
-                background: transparent;
+            for linha[index] in Dados.usuarios : Rectangle {
+                width: parent.width;
+                height: 28px;
+                background: Dados.usuarios-selecionado == index ? Tema.selecionado : transparent;
 
-                for linha[index] in Dados.usuarios : Rectangle {
-                    y: index * 28px;
-                    width: parent.width;
-                    height: 28px;
-                    background: Dados.usuarios-selecionado == index ? Tema.selecionado : transparent;
+                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
 
-                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-
-                    toque := TouchArea {
-                        clicked => { Dados.usuario-clicado(index); }
-                        pointer-event(event) => {
-                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                                Dados.menu-contexto("usuario", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
-                            }
+                toque := TouchArea {
+                    clicked => { Dados.usuario-clicado(index); }
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                            Dados.menu-contexto("usuario", index, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
                         }
                     }
                 }

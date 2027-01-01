@@ -1,24 +1,30 @@
-//! Contadores de desempenho do Windows (PDH) em uma unica consulta.
+//! Contadores de desempenho do Windows (PDH) lidos em bloco.
+//!
+//! Cada par categoria e contador entra com um curinga de instancia e a leitura
+//! traz todas as instancias de uma vez. Isso evita enumerar objetos, traduzir
+//! nomes pelo registro e criar um contador para cada instancia.
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
-use std::sync::OnceLock;
-use std::time::{Duration, Instant};
 
 use crate::hawk::winapi::para_wide;
-use crate::registro::ChaveRegistro;
 
 type Handle = *mut c_void;
 
 const FORMATO_DOUBLE: u32 = 0x0000_0200;
 const PDH_MORE_DATA: u32 = 0x8000_07D2;
-const INTERVALO_EXPANSAO: Duration = Duration::from_secs(5);
 
 #[repr(C)]
 struct ValorFormatado {
     status: u32,
     _reservado: u32,
     valor: f64,
+}
+
+#[repr(C)]
+struct ItemValor {
+    nome: *mut u16,
+    valor: ValorFormatado,
 }
 
 #[link(name = "pdh")]
@@ -31,34 +37,44 @@ unsafe extern "system" {
         contador: *mut Handle,
     ) -> u32;
     fn PdhCollectQueryData(consulta: Handle) -> u32;
-    fn PdhGetFormattedCounterValue(
+    fn PdhGetFormattedCounterArrayW(
         contador: Handle,
         formato: u32,
-        tipo_retornado: *mut u32,
-        valor: *mut ValorFormatado,
+        tamanho_buffer: *mut u32,
+        itens: *mut u32,
+        buffer: *mut c_void,
     ) -> u32;
-    fn PdhEnumObjectItemsW(
-        fonte_dados: *const u16,
-        maquina: *const u16,
-        objeto: *const u16,
-        contadores: *mut u16,
-        tamanho_contadores: *mut u32,
-        instancias: *mut u16,
-        tamanho_instancias: *mut u32,
-        nivel_detalhe: u32,
-        flags: u32,
-    ) -> u32;
-    fn PdhRemoveCounter(contador: Handle) -> u32;
     fn PdhCloseQuery(consulta: Handle) -> u32;
 }
 
-/// Consulta PDH com contadores por categoria, contador e instancia.
+/// Copia um nome de instancia terminado em zero vindo do buffer do PDH.
+///
+/// # Safety
+///
+/// `ponteiro` precisa apontar para uma cadeia UTF-16 terminada em zero viva
+/// durante a leitura.
+unsafe fn ler_nome(ponteiro: *const u16) -> String {
+    let mut unidades: Vec<u16> = Vec::new();
+    for posicao in 0..1024 {
+        // SAFETY: o chamador garante que a cadeia existe na memoria.
+        let unidade = unsafe { *ponteiro.add(posicao) };
+        if unidade == 0 {
+            break;
+        }
+        unidades.push(unidade);
+    }
+    String::from_utf16_lossy(&unidades)
+}
+
+/// Consulta PDH com todos os contadores lidos em bloco.
 pub struct ContadoresPdh {
     consulta: Handle,
     desejados: Vec<(String, String)>,
     contadores: HashMap<String, Handle>,
-    instancias: HashMap<String, HashSet<String>>,
-    ultima_expansao: HashMap<String, Instant>,
+    falhos: HashSet<String>,
+    valores: HashMap<String, HashMap<String, f64>>,
+    instancias: HashMap<String, Vec<String>>,
+    /// Verdadeiro quando a consulta abriu.
     pub disponivel: bool,
 }
 
@@ -67,18 +83,18 @@ pub struct ContadoresPdh {
 unsafe impl Send for ContadoresPdh {}
 
 impl ContadoresPdh {
-    /// Abre a consulta PDH vazia.
+    /// Abre a consulta vazia.
     pub fn new() -> Self {
         let mut consulta: Handle = std::ptr::null_mut();
-        // SAFETY: fonte nula usa a maquina local e `consulta` aponta para a
-        // variavel que recebe o handle; nao ha dado reservado do chamador.
+        // SAFETY: fonte nula usa a maquina local e a consulta sai pela variavel.
         let retorno = unsafe { PdhOpenQueryW(std::ptr::null(), 0, &mut consulta) };
         Self {
             consulta,
             desejados: Vec::new(),
             contadores: HashMap::new(),
+            falhos: HashSet::new(),
+            valores: HashMap::new(),
             instancias: HashMap::new(),
-            ultima_expansao: HashMap::new(),
             disponivel: retorno == 0 && !consulta.is_null(),
         }
     }
@@ -91,55 +107,91 @@ impl ContadoresPdh {
         }
     }
 
-    /// Expande instancias quando preciso e coleta todos os contadores.
+    /// Registra no PDH um contador ainda nao tentado e guarda o handle.
+    /// Devolve verdadeiro quando um contador novo foi acrescentado.
+    fn preparar_contador(&mut self, categoria: &str, contador: &str) -> bool {
+        if !self.disponivel {
+            return false;
+        }
+        let chave = format!("{categoria}|{contador}");
+        if self.contadores.contains_key(&chave) || self.falhos.contains(&chave) {
+            return false;
+        }
+        let caminho = format!("\\{categoria}(*)\\{contador}");
+        let caminho_wide = para_wide(&caminho);
+        let mut handle: Handle = std::ptr::null_mut();
+        // SAFETY: a consulta esta aberta e o caminho termina em zero.
+        let retorno = unsafe {
+            PdhAddEnglishCounterW(self.consulta, caminho_wide.as_ptr(), 0, &mut handle)
+        };
+        if retorno == 0 && !handle.is_null() {
+            self.contadores.insert(chave, handle);
+            true
+        } else {
+            self.falhos.insert(chave);
+            false
+        }
+    }
+
+    /// Coleta todos os contadores e atualiza os valores por instancia.
     pub fn coletar(&mut self) -> bool {
         if !self.disponivel {
             return false;
         }
-        self.atualizar_instancias_se_preciso();
+        let desejados = self.desejados.clone();
+        let mut adicionou = false;
+        for (categoria, contador) in &desejados {
+            adicionou |= self.preparar_contador(categoria, contador);
+        }
+        if self.contadores.is_empty() {
+            return false;
+        }
+        if adicionou {
+            // A primeira coleta depois de registrar so cria o contexto das
+            // instancias; a leitura em bloco precisa de uma coleta seguinte.
+            // SAFETY: a consulta esta aberta e nao e usada por outra thread.
+            let _ = unsafe { PdhCollectQueryData(self.consulta) };
+        }
         // SAFETY: a consulta esta aberta e nao e usada por outra thread.
         let retorno = unsafe { PdhCollectQueryData(self.consulta) };
-        retorno == 0
+        if retorno != 0 {
+            return false;
+        }
+        let mut novos_valores: HashMap<String, HashMap<String, f64>> = HashMap::new();
+        let mut por_categoria: HashMap<String, Vec<String>> = HashMap::new();
+        for (chave, handle) in &self.contadores {
+            let categoria = chave.split_once('|').map_or("", |(antes, _)| antes);
+            let itens = self.ler_em_bloco(*handle);
+            let mut mapa: HashMap<String, f64> = HashMap::with_capacity(itens.len());
+            let nomes = por_categoria.entry(categoria.to_string()).or_default();
+            for (nome, valor) in itens {
+                nomes.push(nome.clone());
+                mapa.insert(nome, if adicionou { 0.0 } else { valor });
+            }
+            novos_valores.insert(chave.clone(), mapa);
+        }
+        for nomes in por_categoria.values_mut() {
+            nomes.sort();
+            nomes.dedup();
+        }
+        self.valores = novos_valores;
+        self.instancias = por_categoria;
+        true
     }
 
-    /// Instancias conhecidas da categoria na ultima expansao.
+    /// Instancias conhecidas da categoria na ultima coleta.
     pub fn instancias(&self, categoria: &str) -> Vec<String> {
-        match self.instancias.get(categoria) {
-            Some(conjunto) => {
-                let mut lista: Vec<String> = conjunto.iter().cloned().collect();
-                lista.sort();
-                lista
-            }
-            None => Vec::new(),
-        }
+        self.instancias.get(categoria).cloned().unwrap_or_default()
     }
 
     /// Le o valor formatado de um contador, ou zero quando nao existe.
     pub fn ler(&self, categoria: &str, contador: &str, instancia: &str) -> f64 {
-        let chave = format!("{categoria}|{contador}|{instancia}");
-        let Some(handle) = self.contadores.get(&chave) else {
-            return 0.0;
-        };
-        let mut tipo_retornado: u32 = 0;
-        let mut valor = ValorFormatado {
-            status: 0,
-            _reservado: 0,
-            valor: 0.0,
-        };
-        // SAFETY: o handle veio de PdhAddEnglishCounterW desta consulta e
-        // os ponteiros de saida apontam para variaveis locais validas.
-        let retorno = unsafe {
-            PdhGetFormattedCounterValue(
-                *handle,
-                FORMATO_DOUBLE,
-                &mut tipo_retornado,
-                &mut valor,
-            )
-        };
-        if retorno != 0 || valor.status != 0 || !valor.valor.is_finite() {
-            return 0.0;
-        }
-        valor.valor
+        let chave = format!("{categoria}|{contador}");
+        self.valores
+            .get(&chave)
+            .and_then(|mapa| mapa.get(instancia))
+            .copied()
+            .unwrap_or(0.0)
     }
 
     /// PID de um nome de instancia de GPU (`pid_1234_luid_...`).
@@ -152,85 +204,76 @@ impl ContadoresPdh {
         resto[..fim].parse::<u32>().ok()
     }
 
-    /// Atualiza o conjunto de instancias e os contadores de cada categoria.
-    fn atualizar_instancias_se_preciso(&mut self) {
-        let mut categorias: Vec<String> = Vec::new();
-        for (categoria, _) in &self.desejados {
-            if !categorias.contains(categoria) {
-                categorias.push(categoria.clone());
-            }
+    /// Le todas as instancias de um contador em uma chamada ao PDH.
+    fn ler_em_bloco(&self, handle: Handle) -> Vec<(String, f64)> {
+        let mut resultado: Vec<(String, f64)> = Vec::new();
+        let mut tamanho: u32 = 0;
+        let mut quantidade: u32 = 0;
+        // SAFETY: buffer nulo mede o tamanho necessario e a quantidade de itens.
+        let retorno = unsafe {
+            PdhGetFormattedCounterArrayW(
+                handle,
+                FORMATO_DOUBLE,
+                &mut tamanho,
+                &mut quantidade,
+                std::ptr::null_mut(),
+            )
+        };
+        if tamanho == 0 || quantidade == 0 || (retorno != 0 && retorno != PDH_MORE_DATA) {
+            return resultado;
         }
-
-        for categoria in categorias {
-            let precisa = !self.instancias.contains_key(&categoria)
-                || self
-                    .ultima_expansao
-                    .get(&categoria)
-                    .is_some_and(|quando| quando.elapsed() >= INTERVALO_EXPANSAO);
-            if !precisa {
+        for _tentativa in 0..2 {
+            let palavras = (tamanho as usize).div_ceil(8);
+            let mut buffer: Vec<u64> = vec![0; palavras];
+            let mut tamanho_real = tamanho;
+            let mut quantidade_real = quantidade;
+            // SAFETY: o buffer tem espaco para o tamanho medido acima e fica
+            // vivo durante a leitura dos itens.
+            let retorno = unsafe {
+                PdhGetFormattedCounterArrayW(
+                    handle,
+                    FORMATO_DOUBLE,
+                    &mut tamanho_real,
+                    &mut quantidade_real,
+                    buffer.as_mut_ptr().cast::<c_void>(),
+                )
+            };
+            if retorno == PDH_MORE_DATA {
+                tamanho = tamanho_real;
+                quantidade = quantidade_real.max(quantidade);
                 continue;
             }
-
-            let nomes = enumerar_instancias(&categoria);
-            self.ultima_expansao.insert(categoria.clone(), Instant::now());
-            let novo_conjunto: HashSet<String> = nomes.iter().cloned().collect();
-
-            if let Some(atual) = self.instancias.get(&categoria) {
-                if *atual == novo_conjunto {
+            if retorno != 0 {
+                return resultado;
+            }
+            let bytes_disponiveis = buffer.len().saturating_mul(8);
+            let bytes_itens = (quantidade_real as usize)
+                .saturating_mul(std::mem::size_of::<ItemValor>());
+            if bytes_itens > bytes_disponiveis {
+                return resultado;
+            }
+            let base = buffer.as_ptr().cast::<ItemValor>();
+            for indice in 0..quantidade_real as usize {
+                // SAFETY: o indice cabe no buffer conferido acima.
+                let item = unsafe { &*base.add(indice) };
+                if item.nome.is_null() {
                     continue;
                 }
-            }
-
-            let remover: Vec<String> = self
-                .contadores
-                .keys()
-                .filter(|chave| {
-                    let mut partes = chave.splitn(3, '|');
-                    let cat_par = partes.next().unwrap_or("");
-                    let _contador = partes.next();
-                    let inst_par = partes.next().unwrap_or("");
-                    cat_par == categoria && !novo_conjunto.contains(inst_par)
-                })
-                .cloned()
-                .collect();
-            for chave in remover {
-                if let Some(handle) = self.contadores.remove(&chave) {
-                    // SAFETY: handle criado por esta consulta e ainda aberto.
-                    unsafe {
-                        PdhRemoveCounter(handle);
-                    }
-                }
-            }
-
-            for (cat_par, contador) in self.desejados.clone() {
-                if cat_par != categoria {
-                    continue;
-                }
-                for instancia in &nomes {
-                    let chave = format!("{categoria}|{contador}|{instancia}");
-                    if self.contadores.contains_key(&chave) {
-                        continue;
-                    }
-                    let caminho = format!("\\{categoria}({instancia})\\{contador}");
-                    let caminho_wide = para_wide(&caminho);
-                    let mut handle: Handle = std::ptr::null_mut();
-                    // SAFETY: a consulta esta aberta e o caminho termina em zero.
-                    let retorno = unsafe {
-                        PdhAddEnglishCounterW(
-                            self.consulta,
-                            caminho_wide.as_ptr(),
-                            0,
-                            &mut handle,
-                        )
+                // SAFETY: o nome aponta para dentro do buffer da chamada do PDH,
+                // ainda vivo enquanto o buffer nao e liberado.
+                let nome = unsafe { ler_nome(item.nome) };
+                if !nome.is_empty() {
+                    let valor = if item.valor.status == 0 && item.valor.valor.is_finite() {
+                        item.valor.valor
+                    } else {
+                        0.0
                     };
-                    if retorno == 0 && !handle.is_null() {
-                        self.contadores.insert(chave, handle);
-                    }
+                    resultado.push((nome, valor));
                 }
             }
-
-            self.instancias.insert(categoria, novo_conjunto);
+            return resultado;
         }
+        resultado
     }
 
     /// Fecha a consulta uma unica vez.
@@ -244,11 +287,13 @@ impl ContadoresPdh {
         }
         self.disponivel = false;
         self.contadores.clear();
+        self.valores.clear();
+        self.instancias.clear();
     }
 }
 
 impl Default for ContadoresPdh {
-    /// Consulta PDH nova, como `new`.
+    /// Consulta nova, como `new`.
     fn default() -> Self {
         Self::new()
     }
@@ -259,113 +304,6 @@ impl Drop for ContadoresPdh {
     fn drop(&mut self) {
         self.fechar();
     }
-}
-
-/// Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`.
-fn enumerar_instancias(categoria: &str) -> Vec<String> {
-    // O PDH enumera pelo nome localizado do objeto; o caminho dos
-    // contadores usa o nome ingles por meio de PdhAddEnglishCounterW.
-    let categoria_wide = para_wide(&nome_objeto_localizado(categoria));
-    let mut tamanho_contadores: u32 = 0;
-    let mut tamanho_instancias: u32 = 0;
-    // SAFETY: buffer nulo com tamanho zero apenas consulta o tamanho necessario.
-    let _ = unsafe {
-        PdhEnumObjectItemsW(
-            std::ptr::null(),
-            std::ptr::null(),
-            categoria_wide.as_ptr(),
-            std::ptr::null_mut(),
-            &mut tamanho_contadores,
-            std::ptr::null_mut(),
-            &mut tamanho_instancias,
-            400,
-            0,
-        )
-    };
-    if tamanho_instancias == 0 {
-        return Vec::new();
-    }
-    for _tentativa in 0..2 {
-        let mut contadores = vec![0u16; (tamanho_contadores.max(1)) as usize];
-        let mut instancias = vec![0u16; tamanho_instancias as usize];
-        let mut tamanho_contadores_atual = contadores.len() as u32;
-        let mut tamanho_instancias_atual = instancias.len() as u32;
-        // SAFETY: os buffers tem os tamanhos declarados nos ponteiros.
-        let retorno = unsafe {
-            PdhEnumObjectItemsW(
-                std::ptr::null(),
-                std::ptr::null(),
-                categoria_wide.as_ptr(),
-                contadores.as_mut_ptr(),
-                &mut tamanho_contadores_atual,
-                instancias.as_mut_ptr(),
-                &mut tamanho_instancias_atual,
-                400,
-                0,
-            )
-        };
-        if retorno == PDH_MORE_DATA {
-            tamanho_contadores = tamanho_contadores_atual;
-            tamanho_instancias = tamanho_instancias_atual;
-            continue;
-        }
-        if retorno != 0 {
-            return Vec::new();
-        }
-        return dividir_multi_string(&instancias);
-    }
-    Vec::new()
-}
-
-/// Traduz o nome ingles de um objeto de desempenho para o nome localizado
-/// do Windows, consultando as tabelas do Perflib uma unica vez.
-fn nome_objeto_localizado(ingles: &str) -> String {
-    static MAPA: OnceLock<HashMap<String, String>> = OnceLock::new();
-    let mapa = MAPA.get_or_init(|| {
-        let mut resultado: HashMap<String, String> = HashMap::new();
-        let ingles_tabela = ChaveRegistro::abrir(
-            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Perflib\009",
-        )
-        .and_then(|chave| chave.multi_string("Counter"))
-        .unwrap_or_default();
-        let local_tabela = ChaveRegistro::abrir(
-            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Perflib\CurrentLanguage",
-        )
-        .and_then(|chave| chave.multi_string("Counter"))
-        .unwrap_or_default();
-        let mut por_indice: HashMap<&str, &str> = HashMap::new();
-        for par in local_tabela.chunks_exact(2) {
-            por_indice.insert(par[0].as_str(), par[1].as_str());
-        }
-        for par in ingles_tabela.chunks_exact(2) {
-            if let Some(localizado) = por_indice.get(par[0].as_str()) {
-                resultado
-                    .entry(par[1].to_lowercase())
-                    .or_insert_with(|| (*localizado).to_string());
-            }
-        }
-        resultado
-    });
-    mapa.get(&ingles.to_lowercase())
-        .cloned()
-        .unwrap_or_else(|| ingles.to_string())
-}
-
-/// Divide uma cadeia multipla terminada em zero duplo em textos.
-fn dividir_multi_string(buffer: &[u16]) -> Vec<String> {
-    let mut nomes: Vec<String> = Vec::new();
-    let mut inicio = 0usize;
-    for fim in 0..buffer.len() {
-        if buffer[fim] == 0 {
-            if fim > inicio {
-                nomes.push(String::from_utf16_lossy(&buffer[inicio..fim]));
-            } else if inicio > 0 {
-                break;
-            }
-            inicio = fim + 1;
-        }
-    }
-    nomes
 }
 
 #[cfg(test)]
@@ -382,5 +320,18 @@ mod test {
         assert_eq!(ContadoresPdh::tentar_pid("1234"), None);
         assert_eq!(ContadoresPdh::tentar_pid("pid__x"), None);
         assert_eq!(ContadoresPdh::tentar_pid(""), None);
+    }
+
+    // A consulta em bloco abre, coleta e le contadores reais sem entrar em panico.
+    #[test]
+    fn consulta_em_bloco_abre_e_coleta() {
+        let mut pdh = ContadoresPdh::new();
+        assert!(pdh.disponivel);
+        pdh.registrar("Processor", "% Processor Time");
+        pdh.registrar("GPU Engine", "Utilization Percentage");
+        let _ = pdh.coletar();
+        let _ = pdh.instancias("Processor");
+        let _ = pdh.ler("Processor", "% Processor Time", "_Total");
+        let _ = pdh.ler("GPU Engine", "Utilization Percentage", "inexistente");
     }
 }

@@ -189,6 +189,7 @@ pub fn ler(agora_unix: Option<i64>) -> Result<HistoricoAplicativosLeitura, ErroH
     let inicio = periodo_inicio(agora);
     let _com = ComSrum::iniciar();
     let mut registros: Vec<RegistroUsoSrum> = Vec::new();
+    let t_leitura = std::time::Instant::now();
     let todos_usuarios;
     match ler_escopo(inicio, agora, ESCOPO_TODOS_USUARIOS, &mut registros) {
         Ok(()) => todos_usuarios = true,
@@ -210,6 +211,8 @@ pub fn ler(agora_unix: Option<i64>) -> Result<HistoricoAplicativosLeitura, ErroH
     let sid_atual = sid_usuario_atual();
     let mapa = mapa_dispositivos();
     let ciclos = ciclos_por_segundo();
+    let leitura_ms = t_leitura.elapsed().as_millis();
+    let t_agregar = std::time::Instant::now();
     let itens = agregar(
         &registros,
         ciclos,
@@ -217,6 +220,15 @@ pub fn ler(agora_unix: Option<i64>) -> Result<HistoricoAplicativosLeitura, ErroH
         |caminho| converter_com_mapa(caminho, &mapa),
         arquivo_versao::obter_descricao_arquivo,
     );
+    if std::env::var_os("GT_DEBUG_ETAPAS").is_some() {
+        eprintln!(
+            "[historico] registros={} leitura_ms={} agregacao_ms={} itens={}",
+            registros.len(),
+            leitura_ms,
+            t_agregar.elapsed().as_millis(),
+            itens.len()
+        );
+    }
     Ok(HistoricoAplicativosLeitura {
         desde_unix: inicio,
         inclui_contas_sistema: todos_usuarios,

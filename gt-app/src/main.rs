@@ -13,12 +13,15 @@ mod estado;
 mod estado_paginas;
 mod estado_paginas_novo;
 mod idioma_app;
+mod janela_app;
+mod marcas;
 mod menus;
 mod menus_processos;
 mod modelos_comum;
 mod modelos_desempenho;
 mod modelos_desempenho_cartoes;
 mod modelos_desempenho_info;
+mod modelos_estado;
 mod modelos_listas;
 mod modelos_processos;
 mod modelos_selecao;
@@ -26,6 +29,7 @@ mod modelos_temperaturas;
 mod notas;
 mod paginas;
 mod paginas_respostas;
+mod precarga;
 mod tema;
 mod textos;
 mod trabalhadores;
@@ -47,15 +51,13 @@ use std::time::Duration;
 use gt_core::configuracao::Configuracao;
 use gt_platform::bandeja::{Bandeja, ComandoBandeja};
 use gt_platform::{diagnostico, janela};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{ComponentHandle, SharedString, Timer, TimerMode};
-
-use estado::EstadoApp;
 
 slint::include_modules!();
 
 // Abre a janela, liga os callbacks e executa o loop da interface.
 fn main() {
+    marcas::iniciar();
     let mut config = match Configuracao::carregar() {
         Ok(config) => config,
         Err(erro) => {
@@ -96,64 +98,6 @@ fn main() {
     }
 }
 
-/// Handle nativo da janela, para as chamadas do Windows.
-pub(crate) fn alca_da_janela(ui: &MainWindow) -> Option<isize> {
-    let janela = ui.window();
-    let alca = janela.window_handle();
-    let bruto = HasWindowHandle::window_handle(&alca).ok()?;
-    match bruto.as_raw() {
-        RawWindowHandle::Win32(win32) => Some(win32.hwnd.get() as isize),
-        _ => None,
-    }
-}
-
-/// Esconde a janela minimizada e mostra o icone na bandeja.
-fn ocultar_para_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
-    if est.oculto_bandeja {
-        return;
-    }
-    let mostrou = est
-        .bandeja
-        .as_ref()
-        .is_some_and(|bandeja| bandeja.mostrar());
-    if mostrou {
-        est.oculto_bandeja = true;
-        est.ativa = false;
-        if ui.hide().is_err() {
-            est.oculto_bandeja = false;
-            est.ativa = true;
-            if let Some(bandeja) = est.bandeja.as_ref() {
-                let _ = bandeja.ocultar();
-            }
-        }
-    } else {
-        diagnostico::registrar("Bandeja", "Nao foi possivel mostrar o icone da bandeja.");
-    }
-}
-
-/// Volta com a janela escondida na bandeja.
-fn restaurar_da_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
-    if !est.oculto_bandeja {
-        return;
-    }
-    est.oculto_bandeja = false;
-    if let Some(bandeja) = est.bandeja.as_ref() {
-        let _ = bandeja.ocultar();
-    }
-    ui.window().set_minimized(false);
-    let _ = ui.show();
-    if let Some(alca) = alca_da_janela(ui) {
-        let _ = janela::trazer_para_frente(alca);
-    }
-    est.foco_anterior = None;
-}
-
-/// Fecha o aplicativo e encerra o loop da interface.
-fn fechar(ui: &MainWindow) {
-    let _ = ui.hide();
-    let _ = slint::quit_event_loop();
-}
-
 /// Cria a janela principal, liga os callbacks e roda o loop da interface.
 ///
 /// # Errors
@@ -164,16 +108,12 @@ fn executar(
     config: Configuracao,
     idioma: gt_core::idioma::Idioma,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if let Err(erro) =
-        gt_platform::hawk_instalador::garantir_driver(crate::hawk_embutido::HAWK_SYS)
-    {
-        diagnostico::registrar("HAWK", &erro.to_string());
-    }
     let bandeja = Bandeja::nova();
     if bandeja.is_none() {
         diagnostico::registrar("Bandeja", "Nao foi possivel criar a janela da bandeja.");
     }
     let ui = MainWindow::new()?;
+    marcas::marcar("janela_criada");
     let estado = estado::novo(config, bandeja, idioma);
     idioma_app::registrar(&ui);
     paginas::iniciar(&ui, &estado.borrow());
@@ -239,7 +179,7 @@ fn executar(
         ui.window().set_minimized(true);
         let mut est = estado_minimizar.borrow_mut();
         if est.config.ocultar_ao_minimizar && !est.oculto_bandeja {
-            ocultar_para_bandeja(&ui, &mut est);
+            janela_app::ocultar_para_bandeja(&ui, &mut est);
         }
     });
 
@@ -254,13 +194,13 @@ fn executar(
     let ui_fechar = ui.as_weak();
     ui.on_fechar(move || {
         if let Some(ui) = ui_fechar.upgrade() {
-            fechar(&ui);
+            janela_app::fechar(&ui);
         }
     });
 
     let ui_fechar_sistema = ui.as_weak();
     ui.window().on_close_requested(move || {
-        if let Some(ui) = ui_fechar_sistema.upgrade() { fechar(&ui); }
+        if let Some(ui) = ui_fechar_sistema.upgrade() { janela_app::fechar(&ui); }
         slint::CloseRequestResponse::KeepWindowShown
     });
 
@@ -281,7 +221,7 @@ fn executar(
         }
         tema_guardado.set((novo_escuro, novo_contraste));
         tema::aplicar(&ui, novo_escuro, novo_contraste);
-        if let Some(alca) = alca_da_janela(&ui) {
+        if let Some(alca) = janela_app::alca_da_janela(&ui) {
             let _ = janela::aplicar_modo_escuro_na_moldura(alca, novo_escuro);
         }
     });
@@ -290,12 +230,12 @@ fn executar(
     let ui_poll = ui.as_weak();
     let estado_poll = Rc::clone(&estado);
     let mut janela_preparada = false;
-    timer.start(TimerMode::Repeated, Duration::from_millis(200), move || {
+    timer.start(TimerMode::Repeated, Duration::from_millis(100), move || {
         let Some(ui) = ui_poll.upgrade() else {
             return;
         };
         if !janela_preparada {
-            if let Some(alca) = alca_da_janela(&ui) {
+            if let Some(alca) = janela_app::alca_da_janela(&ui) {
                 let tema_config = estado_poll.borrow().config.tema.clone();
                 let escuro =
                     tema::escuro_pela_configuracao(&tema_config);
@@ -312,9 +252,9 @@ fn executar(
                 break;
             };
             match comando {
-                ComandoBandeja::Abrir => restaurar_da_bandeja(&ui, &mut est),
+                ComandoBandeja::Abrir => janela_app::restaurar_da_bandeja(&ui, &mut est),
                 ComandoBandeja::Sair => {
-                    fechar(&ui);
+                    janela_app::fechar(&ui);
                     return;
                 }
             }
@@ -322,7 +262,7 @@ fn executar(
         let visivel = ui.window().is_visible();
         let minimizada = ui.window().is_minimized();
         if minimizada && est.config.ocultar_ao_minimizar && !est.oculto_bandeja && visivel {
-            ocultar_para_bandeja(&ui, &mut est);
+            janela_app::ocultar_para_bandeja(&ui, &mut est);
         }
         let ativa = visivel && !minimizada && !est.oculto_bandeja;
         if ativa != est.ativa {
@@ -343,7 +283,12 @@ fn executar(
         paginas::ciclo(&ui, &mut est);
     });
 
+    {
+        let mut est = estado.borrow_mut();
+        precarga::preparar_inicio(&mut est);
+    }
     ui.show()?;
+    marcas::marcar("janela_mostrada");
     // Captura diagnostica para testes visuais: GT_CAPTURA=<arquivo.ppm> e
     // GT_CAPTURA_MS=<atraso> salvam um instantaneo e fecham o aplicativo.
     let timer_captura = Timer::default();
@@ -362,7 +307,7 @@ fn executar(
                         return;
                     };
                     let Ok(quadro) = ui.window().take_snapshot() else {
-                        fechar(&ui);
+                        janela_app::fechar(&ui);
                         return;
                     };
                     let mut ppm =
@@ -371,12 +316,12 @@ fn executar(
                         ppm.extend_from_slice(&[pixel.r, pixel.g, pixel.b]);
                     }
                     let _ = std::fs::write(&caminho, ppm);
-                    fechar(&ui);
+                    janela_app::fechar(&ui);
                 },
             );
         }
     }
-    if let Some(alca) = alca_da_janela(&ui) {
+    if let Some(alca) = janela_app::alca_da_janela(&ui) {
         let _ = janela::aplicar_icone_na_janela(alca);
         let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
     }
@@ -385,7 +330,7 @@ fn executar(
     if let Ok(destino) = std::env::var("GT_TROCAR_IDIOMA") {
         if !destino.trim().is_empty() {
             let ui_troca = ui.as_weak();
-            timer_troca.start(TimerMode::SingleShot, Duration::from_millis(1000), move || {
+                    timer_troca.start(TimerMode::SingleShot, Duration::from_millis(1000), move || {
                 if let Some(ui) = ui_troca.upgrade() {
                     ui.global::<Dados>()
                         .invoke_config_idioma_mudou(SharedString::from(destino.clone()));

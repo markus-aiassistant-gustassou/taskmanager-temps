@@ -14,6 +14,9 @@ pub(crate) fn inicializacao_visivel(
     busca: &str,
     idioma: Idioma,
 ) -> bool {
+    if busca.trim().is_empty() {
+        return true;
+    }
     contem(&item.nome, busca)
         || contem(&item.fornecedor, busca)
         || contem(&item.status, busca)
@@ -24,6 +27,9 @@ pub(crate) fn inicializacao_visivel(
 
 /// Verdadeiro quando o servico aparece com a busca e o idioma atuais.
 pub(crate) fn servico_visivel(item: &ItemServico, busca: &str, idioma: Idioma) -> bool {
+    if busca.trim().is_empty() {
+        return true;
+    }
     contem(&item.nome, busca)
         || contem(&item.descricao, busca)
         || contem(&item.status, busca)
@@ -41,6 +47,9 @@ pub(crate) fn usuario_visivel(
     busca: &str,
     idioma: Idioma,
 ) -> bool {
+    if busca.trim().is_empty() {
+        return true;
+    }
     contem(&sessao.usuario, busca)
         || contem(&sessao.status, busca)
         || contem(&textos::status_sessao(idioma, &sessao.status), busca)
@@ -54,7 +63,7 @@ pub(crate) fn inicializacoes_exibidas(est: &EstadoApp) -> Vec<&ItemInicializacao
         .iter()
         .filter(|item| inicializacao_visivel(item, &est.busca, est.idioma))
         .collect();
-    itens.sort_by(|a, b| a.nome.to_lowercase().cmp(&b.nome.to_lowercase()));
+    itens.sort_by_cached_key(|item| item.nome.to_lowercase());
     itens
 }
 
@@ -66,7 +75,7 @@ pub(crate) fn servicos_exibidos(est: &EstadoApp) -> Vec<&ItemServico> {
         .iter()
         .filter(|item| servico_visivel(item, &est.busca, est.idioma))
         .collect();
-    itens.sort_by(|a, b| a.nome.to_lowercase().cmp(&b.nome.to_lowercase()));
+    itens.sort_by_cached_key(|item| item.nome.to_lowercase());
     itens
 }
 
@@ -136,12 +145,6 @@ pub(crate) fn indice_usuario(est: &EstadoApp, sessao_id: u32) -> i32 {
         .map_or(-1, |indice| indice as i32)
 }
 
-/// Item de inicializacao escolhido pela chave estavel.
-pub(crate) fn item_inicializacao_selecionado(est: &EstadoApp) -> Option<ItemInicializacao> {
-    let chave = est.paginas.inicializacao_selecionada.as_deref()?;
-    item_inicializacao_por_chave(est, chave)
-}
-
 /// Item de inicializacao pela chave estavel.
 pub(crate) fn item_inicializacao_por_chave(
     est: &EstadoApp,
@@ -167,12 +170,6 @@ pub(crate) fn servico_por_nome(est: &EstadoApp, nome: &str) -> Option<ItemServic
         .iter()
         .find(|item| item.nome == nome)
         .cloned()
-}
-
-/// Sessao escolhida pelo identificador estavel.
-pub(crate) fn usuario_selecionado(est: &EstadoApp) -> Option<SessaoUsuario> {
-    let id = est.paginas.usuario_selecionado?;
-    usuario_por_id(est, id)
 }
 
 /// Sessao pelo identificador estavel.

@@ -11,6 +11,11 @@ para reduzir esse consumo sem perder páginas, colunas, ações ou sensores.
   `powershell -File tools\medir-cpu.ps1` mede por 10 segundos e informa a
   CPU de um núcleo (100% = um núcleo inteiro; a máquina toda é esse valor
   dividido pelo número de processadores lógicos).
+- Tempo e CPU de cada fonte: `cargo run --release -p gt-probe -- tempos`
+  imprime a primeira amostra, o complemento e cada leitura das abas.
+- Marcos da abertura: com `GT_DIAGNOSTICO_TEMPO=1`, o aplicativo escreve em
+  stderr os instantes de janela criada, janela mostrada, pedido inicial,
+  primeira amostra aplicada e complemento aplicado.
 
 ## Linha de base (versão 0.7.3, antes das otimizações)
 
@@ -298,3 +303,50 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
 - Serviços, Usuários e Inicialização mostram o aviso de carregamento correto
   até a primeira leitura terminar, em vez de exibir por instantes um estado de
   lista vazia.
+
+## Versão 0.14.0 (abertura e listas mais rápidas)
+
+Medições feitas em 31/12/2026 na mesma máquina de referência (Intel i5-10400F,
+6 núcleos e 12 threads, RTX 4070, cerca de 230 processos), na build final
+instalada da 0.14.0:
+
+- A janela ficou visível em 70 a 91 ms nas três aberturas. O primeiro conteúdo
+  entrou entre 120 e 138 ms, e o complemento dos dados, entre 213 e 215 ms.
+  Na 0.13.0, capturas da tela mostravam "Carregando processos..." em 600 ms e
+  a lista completa em 1.200 ms.
+- A primeira amostra enxuta de processos levou cerca de 52 a 58 ms, e o
+  complemento dos campos de detalhe, cerca de 43 a 46 ms. A leitura do PDH em
+  bloco substituiu a
+  criação de um contador por instância; a primeira coleta de PDH ainda gasta
+  cerca de 500 ms de CPU e foi mantida fora do caminho do primeiro conteúdo.
+  A GPU por processo só é lida quando uma coluna de GPU está ligada.
+- A abertura da sessão de rede deixou de chamar `logman query -ets` antes da
+  primeira lista. A limpeza de sessões antigas roda uma vez em segundo plano,
+  depois de 1,5 s.
+- A descrição e a empresa dos executáveis são lidas uma vez por caminho e
+  ficam em cache. A conta, a arquitetura, o processo pai e a empresa entram
+  numa segunda passada, depois que a lista já está na tela.
+- O histórico de aplicativos lê cerca de 88 mil registros do SRUM. O tempo de
+  CPU da leitura caiu de cerca de 719 ms para cerca de 438 ms com cache de
+  regiões de memória, cache de SID, campos sem vetor temporário e cache de
+  chaves na agregação; a passagem final de agregação ficou em cerca de 90 ms.
+- As seis listas grandes usam `ListView`, que só cria as linhas visíveis, e os
+  modelos são persistentes: só as linhas mudadas são atualizadas. A ordenação
+  usa uma chave calculada uma vez por item e os botões do cabeçalho só são
+  gravados quando o estado muda.
+- A janela continuou com o mesmo desenho, as mesmas colunas e os mesmos textos.
+  A rolagem pela roda do mouse, o clique em linha, o painel de Detalhes e a
+  primeira visita às seis abas foram conferidos no Windows.
+
+O que ainda não bateu a meta:
+
+- A meta de CPU dos primeiros 2,5 s era de até 1.000 ms. Ficou entre 1.250 e
+  1.375 ms nas três aberturas medidas, contra 2.031 ms na 0.13.0. O que ainda
+  pesa dentro dessa janela é o trabalho em segundo plano que deixa as abas
+  prontas: a primeira coleta do PDH (cerca de 500 ms de CPU), a leitura do
+  histórico SRUM (cerca de 440 ms de CPU e 1,6 s de tempo total) e a leitura
+  dos serviços do registro (cerca de 150 ms). Adiar o histórico e os serviços
+  para depois dos 2,5 s reduziria esse número, mas faria essas duas abas
+  mostrarem carregamento em quem clicasse nelas logo depois de abrir.
+- O instalador nos quatro idiomas e as pendências antigas de observação ao
+  vivo continuam sem nova medição nesta versão.

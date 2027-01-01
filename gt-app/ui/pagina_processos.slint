@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { ListView } from "std-widgets.slint";
 
 export component PaginaProcessos inherits Rectangle {
     background: transparent;
@@ -43,41 +44,34 @@ export component PaginaProcessos inherits Rectangle {
             Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
         }
 
-        rolagem := Flickable {
+        rolagem := ListView {
             y: 50px;
             width: parent.width;
             height: parent.height - 50px;
-            content-width: self.width;
-            content-height: Dados.processos.length * 28px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
             content-y <=> Dados.rolagem-processos;
 
-            lista := Rectangle {
-                width: rolagem.width;
-                height: rolagem.content-height;
-                background: transparent;
+            for linha[index] in Dados.processos : Rectangle {
+                width: parent.width;
+                height: 28px;
+                background: Dados.processo-selecionado == linha.pid ? Tema.selecionado : transparent;
 
-                for linha[index] in Dados.processos : Rectangle {
-                    y: index * 28px;
-                    width: parent.width;
-                    height: 28px;
-                    background: Dados.processo-selecionado == linha.pid ? Tema.selecionado : transparent;
+                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if conteudo.mostrar-status: Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.gpu-memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; height: 20px; horizontal-alignment: right; text: linha.gpu-motor; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
 
-                    Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    if conteudo.mostrar-status: Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    if Dados.mostrar-gpu-memoria: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.gpu-memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    if Dados.mostrar-gpu-motor: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; height: 20px; horizontal-alignment: right; text: linha.gpu-motor; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                    Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-
-                    toque := TouchArea {
-                        clicked => { Dados.processo-clicado(linha.pid); }
-                        double-clicked => { Dados.processo-duplo-clique(linha.pid); }
-                        pointer-event(event) => {
-                            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                                Dados.menu-contexto("processo", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
-                            }
+                toque := TouchArea {
+                    clicked => { Dados.processo-clicado(linha.pid); }
+                    double-clicked => { Dados.processo-duplo-clique(linha.pid); }
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                            Dados.menu-contexto("processo", linha.pid, toque.absolute-position.x + toque.mouse-x, toque.absolute-position.y + toque.mouse-y);
                         }
                     }
                 }

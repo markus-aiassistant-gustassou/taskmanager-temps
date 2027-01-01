@@ -5,7 +5,7 @@ use gt_core::formatacao;
 use gt_core::historico_aplicativos::{ItemHistoricoAplicativo, TipoAplicativoHistorico};
 use gt_core::idioma::{self, erros, telas};
 use gt_core::tempo;
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::ComponentHandle;
 
 use crate::estado::EstadoApp;
 use crate::modelos_comum::texto;
@@ -32,7 +32,7 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     let busca = est.busca.clone();
     let mostrar_todos = est.config.mostrar_historico_todos;
     let Some(leitura) = est.paginas.hist_ultima.as_ref() else {
-        dados.set_historico(ModelRc::new(VecModel::from(Vec::<LinhaHistorico>::new())));
+        crate::modelos_estado::atualizar(&est.modelos.historico, Vec::new());
         dados.set_historico_resumo(texto(""));
         let estado = if est.paginas.hist_erro {
             idioma::texto(idioma, erros::ERRO_HISTORICO_INDISPONIVEL)
@@ -74,7 +74,7 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
         telas::HISTORICO_RESUMO_VARIOS
     };
     let resumo = idioma::formatar(idioma, chave, &[data_texto.as_str(), contagem.as_str()]);
-    dados.set_historico(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.historico, linhas);
     dados.set_historico_resumo(texto(resumo));
     let estado = if itens.is_empty() {
         if leitura.itens.is_empty() {
@@ -112,7 +112,7 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.inicializacao_selecionada = None;
     }
     dados.set_inicializacao_selecionado(indice);
-    dados.set_inicializacao(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.inicializacao, linhas);
     let estado = if !est.paginas.ini_carregada && est.paginas.ini_ultima.is_empty() {
         idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO)
     } else if total_exibido == 0 {
@@ -169,7 +169,7 @@ pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_usuarios_selecionado(indice);
     let vazio = linhas.is_empty();
-    dados.set_usuarios(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.usuarios, linhas);
     let estado = if est.paginas.ses_ultima.is_empty() {
         if !est.paginas.ses_carregada {
             idioma::texto(idioma, telas::ESTADO_USUARIOS_CARREGANDO)
@@ -215,7 +215,7 @@ pub fn definir_servicos(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.servico_selecionado = None;
     }
     dados.set_servicos_selecionado(indice);
-    dados.set_servicos(ModelRc::new(VecModel::from(linhas)));
+    crate::modelos_estado::atualizar(&est.modelos.servicos, linhas);
     let estado = if est.paginas.srv_ultima.is_empty() {
         if !est.paginas.srv_carregada {
             idioma::texto(idioma, telas::ESTADO_SERVICOS_CARREGANDO)

@@ -7,10 +7,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `iniciar_download` | 25-45 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
-| `executar_acao` | 48-164 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 167-195 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 198-253 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
+| `executar_acao` | 47-165 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
+| `atualizar_botoes` | 168-246 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 249-304 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -76,27 +76,27 @@
 | `confirmar_dialogo` | 208-225 | `ui: &MainWindow, est: &mut EstadoApp` | Executa o botao principal da caixa aberta, como o OK do C#. |
 | `confirmar_nova_tarefa` | 228-249 | `ui: &MainWindow, est: &mut EstadoApp` | Executa a nova tarefa digitada e guarda o comando no historico. |
 | `confirmar_afinidade` | 252-277 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a mascara de afinidade marcada, recusando mascara vazia. |
-| `confirmar_colunas` | 280-289 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
-| `caixa_clicada` | 292-307 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
-| `abrir_menu` | 310-338 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
-| `fechar_menu` | 341-344 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
-| `menu_item_clicado` | 347-356 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
+| `confirmar_colunas` | 280-290 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
+| `caixa_clicada` | 293-308 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
+| `abrir_menu` | 311-339 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
+| `fechar_menu` | 342-345 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
+| `menu_item_clicado` | 348-357 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
 
 ### `estado_paginas_novo.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 26-174 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 177-184 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 187-193 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 26-199 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 202-209 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 212-220 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `indice_pagina` | 42-55 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
-| `novo` | 58-73 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
-| `test.nomes_das_paginas` | 81-92 | none | Os nomes gravados na configuracao viram os indices das paginas. |
+| `indice_pagina` | 44-57 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
+| `novo` | 60-76 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
+| `test.nomes_das_paginas` | 84-95 | none | Os nomes gravados na configuracao viram os indices das paginas. |
 
 ### `idioma_app.rs`
 
@@ -113,16 +113,29 @@
 | `test.status_em_cada_idioma` | 151-177 | none | Status usa texto traduzido e valores formatados. |
 | `test.chaves_da_interface_existem` | 181-206 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
 
+### `janela_app.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `alca_da_janela` | 11-19 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
+| `ocultar_para_bandeja` | 22-46 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
+| `restaurar_da_bandeja` | 49-63 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
+| `fechar` | 66-69 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
+
 ### `main.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 58-97 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `alca_da_janela` | 100-108 | `ui: &MainWindow` | Handle nativo da janela, para as chamadas do Windows. |
-| `ocultar_para_bandeja` | 111-132 | `ui: &MainWindow, est: &mut EstadoApp` | Esconde a janela minimizada e mostra o icone na bandeja. |
-| `restaurar_da_bandeja` | 135-149 | `ui: &MainWindow, est: &mut EstadoApp` | Volta com a janela escondida na bandeja. |
-| `fechar` | 152-155 | `ui: &MainWindow` | Fecha o aplicativo e encerra o loop da interface. |
-| `executar` | 163-400 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 59-99 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 107-345 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+
+### `marcas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ligadas` | 10-15 | none | Verdadeiro quando as marcas foram pedidas pelo ambiente. |
+| `iniciar` | 18-21 | none | Guarda o instante inicial do aplicativo. |
+| `marcar` | 24-34 | `evento: &str` | Grava uma marca em stderr, quando as marcas estao ligadas. |
 
 ### `menus_processos.rs`
 
@@ -181,6 +194,15 @@
 | `caminho_grafico` | 60-75 | `serie: &VecDeque<AmostraFrequencia>, agora: f64, intervalo: f64, maximo: f64` | Monta o traco de um cartao usando o instante real de cada amostra. |
 | `test.caminho_respeita_instantes_das_amostras` | 85-96 | none | Amostras separadas por mais de um intervalo nao viram linha continua. |
 
+### `modelos_estado.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ModelosListas.novo` | 25-34 | none | Cria todos os modelos vazios. |
+| `publicar_inicial` | 38-46 | `ui: &MainWindow, est: &EstadoApp` | Entrega os modelos persistentes para a interface uma unica vez. |
+| `atualizar` | 49-63 | `modelo: &Rc<VecModel<T>>, novos: Vec<T>` | Atualiza um modelo: troca so as linhas mudadas ou todo o vetor se o tamanho mudar. |
+| `test.atualiza_linhas_sem_trocar_o_tamanho` | 71-79 | none | Com o mesmo tamanho, so as linhas diferentes sao trocadas. |
+
 ### `modelos_listas_testes.rs`
 
 | Function | Lines | Parameters | Description |
@@ -214,34 +236,32 @@
 | --- | --- | --- | --- |
 | `rolagem_para_manter_visivel` | 15-26 | `indice: usize, rolagem: f32, altura_lista: f32` | Calcula a rolagem que mantem o item escolhido dentro da janela visivel. |
 | `seguir_selecao` | 29-50 | `ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: bool` | Mantem o item selecionado visivel na lista quando a opcao esta ligada. |
-| `definir_processos` | 53-134 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
-| `definir_detalhes` | 137-196 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
-| `definir_info_detalhe` | 199-371 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
+| `definir_processos` | 53-135 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
+| `definir_detalhes` | 138-193 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
+| `definir_info_detalhe` | 196-368 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
 
 ### `modelos_selecao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `inicializacao_visivel` | 12-23 | `item: &ItemInicializacao, busca: &str, idioma: Idioma` | Verdadeiro quando o item de inicializacao aparece com a busca e o idioma atuais. |
-| `servico_visivel` | 26-36 | `item: &ItemServico, busca: &str, idioma: Idioma` | Verdadeiro quando o servico aparece com a busca e o idioma atuais. |
-| `usuario_visivel` | 39-47 | `sessao: &SessaoUsuario, busca: &str, idioma: Idioma` | Verdadeiro quando a sessao aparece com a busca e o idioma atuais. |
-| `inicializacoes_exibidas` | 50-59 | `est: &EstadoApp` | Lista de inicializacao filtrada e ordenada como e exibida. |
-| `servicos_exibidos` | 62-71 | `est: &EstadoApp` | Lista de servicos filtrada e ordenada como e exibida. |
-| `usuarios_exibidos` | 74-80 | `est: &EstadoApp` | Lista de sessoes filtrada como e exibida. |
-| `item_inicializacao_at` | 83-93 | `est: &EstadoApp, indice: i32` | Item de inicializacao na posicao da lista filtrada e ordenada exibida. |
-| `servico_at` | 96-103 | `est: &EstadoApp, indice: i32` | Servico na posicao da lista filtrada e ordenada exibida. |
-| `usuario_at` | 106-113 | `est: &EstadoApp, indice: i32` | Sessao na posicao da lista filtrada exibida, na mesma ordem da coleta. |
-| `indice_inicializacao` | 116-121 | `est: &EstadoApp, chave: &str` | Indice exibido do item de inicializacao com a chave informada. |
-| `indice_servico` | 124-129 | `est: &EstadoApp, nome: &str` | Indice exibido do servico com o nome interno informado. |
-| `indice_usuario` | 132-137 | `est: &EstadoApp, sessao_id: u32` | Indice exibido da sessao com o identificador informado. |
-| `item_inicializacao_selecionado` | 140-143 | `est: &EstadoApp` | Item de inicializacao escolhido pela chave estavel. |
-| `item_inicializacao_por_chave` | 146-155 | `est: &EstadoApp, chave: &str` | Item de inicializacao pela chave estavel. |
-| `servico_selecionado` | 158-161 | `est: &EstadoApp` | Servico escolhido pelo nome interno estavel. |
-| `servico_por_nome` | 164-170 | `est: &EstadoApp, nome: &str` | Servico pelo nome interno estavel. |
-| `usuario_selecionado` | 173-176 | `est: &EstadoApp` | Sessao escolhida pelo identificador estavel. |
-| `usuario_por_id` | 179-185 | `est: &EstadoApp, id: u32` | Sessao pelo identificador estavel. |
-| `processo_por_identidade` | 188-198 | `est: &EstadoApp, identidade: Option<IdentidadeProcesso>` | Processo da amostra atual que ainda pertence a identidade escolhida. |
-| `identidade_por_pid` | 201-207 | `est: &EstadoApp, pid: u32` | Identidade atual de um PID na ultima amostra, para acoes de interface. |
+| `inicializacao_visivel` | 12-26 | `item: &ItemInicializacao, busca: &str, idioma: Idioma` | Verdadeiro quando o item de inicializacao aparece com a busca e o idioma atuais. |
+| `servico_visivel` | 29-42 | `item: &ItemServico, busca: &str, idioma: Idioma` | Verdadeiro quando o servico aparece com a busca e o idioma atuais. |
+| `usuario_visivel` | 45-56 | `sessao: &SessaoUsuario, busca: &str, idioma: Idioma` | Verdadeiro quando a sessao aparece com a busca e o idioma atuais. |
+| `inicializacoes_exibidas` | 59-68 | `est: &EstadoApp` | Lista de inicializacao filtrada e ordenada como e exibida. |
+| `servicos_exibidos` | 71-80 | `est: &EstadoApp` | Lista de servicos filtrada e ordenada como e exibida. |
+| `usuarios_exibidos` | 83-89 | `est: &EstadoApp` | Lista de sessoes filtrada como e exibida. |
+| `item_inicializacao_at` | 92-102 | `est: &EstadoApp, indice: i32` | Item de inicializacao na posicao da lista filtrada e ordenada exibida. |
+| `servico_at` | 105-112 | `est: &EstadoApp, indice: i32` | Servico na posicao da lista filtrada e ordenada exibida. |
+| `usuario_at` | 115-122 | `est: &EstadoApp, indice: i32` | Sessao na posicao da lista filtrada exibida, na mesma ordem da coleta. |
+| `indice_inicializacao` | 125-130 | `est: &EstadoApp, chave: &str` | Indice exibido do item de inicializacao com a chave informada. |
+| `indice_servico` | 133-138 | `est: &EstadoApp, nome: &str` | Indice exibido do servico com o nome interno informado. |
+| `indice_usuario` | 141-146 | `est: &EstadoApp, sessao_id: u32` | Indice exibido da sessao com o identificador informado. |
+| `item_inicializacao_por_chave` | 149-158 | `est: &EstadoApp, chave: &str` | Item de inicializacao pela chave estavel. |
+| `servico_selecionado` | 161-164 | `est: &EstadoApp` | Servico escolhido pelo nome interno estavel. |
+| `servico_por_nome` | 167-173 | `est: &EstadoApp, nome: &str` | Servico pelo nome interno estavel. |
+| `usuario_por_id` | 176-182 | `est: &EstadoApp, id: u32` | Sessao pelo identificador estavel. |
+| `processo_por_identidade` | 185-195 | `est: &EstadoApp, identidade: Option<IdentidadeProcesso>` | Processo da amostra atual que ainda pertence a identidade escolhida. |
+| `identidade_por_pid` | 198-204 | `est: &EstadoApp, pid: u32` | Identidade atual de um PID na ultima amostra, para acoes de interface. |
 
 ### `modelos_temperaturas.rs`
 
@@ -270,26 +290,43 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `limpar_pendencias_mortas` | 18-60 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
-| `receber_processos` | 63-82 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 85-97 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 100-122 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 125-156 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `receber_historico` | 159-178 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 181-199 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 202-221 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 224-243 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 246-263 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 266-276 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `receber_processos` | 63-94 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
+| `receber_desempenho` | 97-109 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 112-135 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 138-170 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `receber_historico` | 173-192 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 195-213 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 216-235 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 238-257 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 260-277 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 280-290 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
 
 ### `paginas.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `texto` | 20-22 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
-| `aplicar_config_dados` | 25-37 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `precarregar_abas` | 40-83 | `est: &mut EstadoApp, agora: Instant, intervalo: Duration` | Dispara uma primeira leitura de todas as fontes em segundo plano. |
-| `iniciar` | 86-90 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 93-271 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
+| `aplicar_config_dados` | 26-38 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
+| `iniciar` | 41-46 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 49-218 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+
+### `precarga.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `intervalo` | 13-15 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
+| `incluir_gpu` | 18-20 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
+| `pedir_processos` | 23-53 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
+| `pedir_sensores` | 56-71 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, completa ou so de CPU e GPU. |
+| `pedir_desempenho` | 74-84 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
+| `pedir_inicializacao` | 87-96 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
+| `pedir_servicos` | 99-109 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
+| `pedir_sessoes` | 112-126 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
+| `pedir_historico` | 129-140 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
+| `preparar_inicio` | 143-175 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
+| `pagina_pronta` | 178-189 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
+| `verificar_primeiro_conteudo` | 192-199 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
+| `avancar_precarga` | 202-259 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
 
 ### `tema.rs`
 
@@ -336,9 +373,13 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `Trabalhador.novo` | 17-50 | `criar: C, mut processar: F` | Sobe a thread, cria o estado com `criar` e processa cada pedido em ordem. |
-| `Trabalhador.novo.AvisoFim.drop` | 32-34 | `&mut self` | Registra que a thread nao esta mais ativa. |
-| `Trabalhador.pedir` | 53-55 | `&self, pedido: Req` | Envia um pedido; falso quando a thread ja terminou. |
-| `Trabalhador.tentar_receber` | 58-60 | `&self` | Pega uma resposta pronta, se houver. |
-| `Trabalhador.vivo` | 63-65 | `&self` | Verdadeiro enquanto a thread do trabalhador continua ativa. |
+| `Trabalhador.novo` | 25-70 | `criar: C, mut processar: F` | Guarda o trabalho para iniciar a thread no primeiro pedido. |
+| `Trabalhador.novo.AvisoFim.drop` | 44-46 | `&mut self` | Registra que a thread nao esta mais ativa. |
+| `Trabalhador.pedir` | 73-76 | `&self, pedido: Req` | Sobe a thread e o estado na primeira chamada, e envia o pedido. |
+| `Trabalhador.tentar_receber` | 79-81 | `&self` | Pega uma resposta pronta, se houver. |
+| `Trabalhador.vivo` | 84-86 | `&self` | Verdadeiro enquanto a thread do trabalhador continua ativa ou ainda vai nascer. |
+| `Trabalhador.iniciado` | 89-91 | `&self` | Verdadeiro quando a thread e o estado ja foram criados. |
+| `Trabalhador.garantir_inicio` | 94-104 | `&self` | Cria a thread e entrega os canais uma unica vez. |
+| `test.esperar` | 113-121 | `worker: &Trabalhador<u32, Resp>` | Espera uma resposta do trabalhador dentro de um prazo curto. |
+| `test.nasce_no_primeiro_pedido_e_responde_em_ordem` | 125-144 | none | A thread e o estado so nascem no primeiro pedido e os pedidos sao atendidos em ordem. |
 <!-- agents-index:end -->
