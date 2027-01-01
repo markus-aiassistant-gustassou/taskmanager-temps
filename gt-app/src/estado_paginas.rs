@@ -93,14 +93,19 @@ pub enum RespostaProcessos {
 
 /// Resposta do trabalhador de atualizacoes.
 pub enum RespostaAtualizacao {
-    /// Resultado da consulta e se a copia esta instalada.
-    Verificado(Result<(ResultadoVerificacao, Option<InstalacaoRegistrada>), ErroAtualizacao>),
+    /// Resultado da consulta, se a copia esta instalada e o registro encontrado.
+    Verificado(
+        Result<
+            (ResultadoVerificacao, bool, Option<InstalacaoRegistrada>),
+            ErroAtualizacao,
+        >,
+    ),
     /// Caminho do instalador baixado e conferido.
     Baixado(Result<InstaladorVerificado, ErroAtualizacao>),
 }
 
 /// Estado da verificacao ou instalacao de atualizacao, guardado sem texto pronto.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub enum StatusAtualizacao {
     /// Ainda nao verificado nesta sessao.
     #[default]

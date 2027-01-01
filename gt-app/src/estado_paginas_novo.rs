@@ -99,8 +99,8 @@ impl EstadoPaginas {
         });
         let atual_worker = Trabalhador::novo(|| (), |_, pedido: PedidoAtualizacao| match pedido {
             PedidoAtualizacao::Verificar(versao) => {
-                let instalacao = atualizador::esta_instalado().1;
-                let resultado = atualizador::verificar(&versao).map(|r| (r, instalacao));
+                let (instalado, instalacao) = atualizador::esta_instalado();
+                let resultado = atualizador::verificar(&versao).map(|r| (r, instalado, instalacao));
                 RespostaAtualizacao::Verificado(resultado)
             }
             PedidoAtualizacao::Baixar { info, progresso } => {

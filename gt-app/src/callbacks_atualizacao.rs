@@ -2,6 +2,7 @@
 
 use std::sync::atomic::Ordering;
 
+use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
 use gt_platform::atualizador;
 use gt_platform::diagnostico;
 use slint::ComponentHandle;
@@ -26,39 +27,19 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
             RespostaAtualizacao::Verificado(resultado) => {
                 est.paginas.atual_pendente = false;
                 match resultado {
-                    Ok((verificacao, instalacao)) => {
-                        let instalado = instalacao.is_some();
+                    Ok((verificacao, instalado, instalacao)) => {
                         est.paginas.atual_instalado = instalado;
                         est.paginas.atual_instalacao = instalacao;
-                        let info = verificacao.info.clone();
-                        est.paginas.atual_info = if verificacao.tem_atualizacao {
-                            info.clone()
-                        } else {
-                            None
-                        };
-                        let status = if verificacao.tem_atualizacao {
-                            match &info {
-                                Some(info) => StatusAtualizacao::Disponivel {
-                                    versao: info.versao.clone(),
-                                    instalado,
-                                },
-                                None => StatusAtualizacao::FalhaGenerica,
-                            }
-                        } else {
-                            StatusAtualizacao::MaisRecente {
-                                versao: verificacao.versao_atual.clone(),
-                                instalado,
-                            }
-                        };
+                        let (info, status, disponivel) =
+                            estado_verificacao(&verificacao, instalado);
+                        est.paginas.atual_info = info;
                         est.paginas.atualizacao_status = status;
                         idioma_app::aplicar_status(
                             &dados,
                             est.idioma,
                             &est.paginas.atualizacao_status,
                         );
-                        dados.set_atualizacao_disponivel(
-                            verificacao.tem_atualizacao && instalado && info.is_some(),
-                        );
+                        dados.set_atualizacao_disponivel(disponivel);
                     }
                     Err(erro) => {
                         diagnostico::registrar("Atualizacao.Verificar", &erro.to_string());
@@ -132,5 +113,84 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
             };
             idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
         }
+    }
+}
+
+/// Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia.
+pub(crate) fn estado_verificacao(
+    verificacao: &ResultadoVerificacao,
+    instalado: bool,
+) -> (Option<InfoAtualizacao>, StatusAtualizacao, bool) {
+    let info = verificacao.info.clone();
+    let info_atual = if verificacao.tem_atualizacao {
+        info.clone()
+    } else {
+        None
+    };
+    let status = if verificacao.tem_atualizacao {
+        match &info {
+            Some(item) => StatusAtualizacao::Disponivel {
+                versao: item.versao.clone(),
+                instalado,
+            },
+            None => StatusAtualizacao::FalhaGenerica,
+        }
+    } else {
+        StatusAtualizacao::MaisRecente {
+            versao: verificacao.versao_atual.clone(),
+            instalado,
+        }
+    };
+    let disponivel = verificacao.tem_atualizacao && instalado && info_atual.is_some();
+    (info_atual, status, disponivel)
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    /// Resultado sintetico com versao nova disponivel.
+    fn verificacao_com_nova_versao() -> ResultadoVerificacao {
+        ResultadoVerificacao {
+            tem_atualizacao: true,
+            versao_atual: "0.16.0".to_string(),
+            info: Some(InfoAtualizacao {
+                tag: "v0.16.1".to_string(),
+                versao: "0.16.1".to_string(),
+                pagina_url: String::new(),
+                notas: String::new(),
+                instalador: None,
+            }),
+        }
+    }
+
+    // A copia portatil recebe o status de portatil e nao ganha botao de instalar.
+    #[test]
+    fn portatil_nao_oferece_instalacao() {
+        let (info, status, disponivel) =
+            estado_verificacao(&verificacao_com_nova_versao(), false);
+        assert!(info.is_some());
+        assert_eq!(
+            status,
+            StatusAtualizacao::Disponivel {
+                versao: "0.16.1".to_string(),
+                instalado: false
+            }
+        );
+        assert!(!disponivel);
+    }
+
+    // A copia instalada pode oferecer o botao quando ha versao nova.
+    #[test]
+    fn instalada_oferece_instalacao() {
+        let (_, status, disponivel) = estado_verificacao(&verificacao_com_nova_versao(), true);
+        assert_eq!(
+            status,
+            StatusAtualizacao::Disponivel {
+                versao: "0.16.1".to_string(),
+                instalado: true
+            }
+        );
+        assert!(disponivel);
     }
 }

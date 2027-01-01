@@ -55,8 +55,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `salvar_config` | 15-19 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
-| `receber_atualizacao` | 22-136 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
+| `salvar_config` | 16-20 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
+| `receber_atualizacao` | 23-117 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
+| `estado_verificacao` | 120-146 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
+| `test.verificacao_com_nova_versao` | 153-165 | none | Resultado sintetico com versao nova disponivel. |
+| `test.portatil_nao_oferece_instalacao` | 169-181 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
+| `test.instalada_oferece_instalacao` | 185-195 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
 
 ### `callbacks_dialogos.rs`
 
