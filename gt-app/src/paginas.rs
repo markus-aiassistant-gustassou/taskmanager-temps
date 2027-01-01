@@ -12,9 +12,9 @@ use crate::modelos_listas;
 use crate::modelos_temperaturas;
 use crate::precarga;
 use crate::paginas_respostas::{
-    limpar_pendencias_mortas, receber_desempenho, receber_detalhes, receber_historico,
-    receber_inicializacao, receber_pawnio, receber_processos, receber_sensores, receber_servicos,
-    receber_sessoes,
+    limpar_pendencias_mortas, receber_controle_servico, receber_desempenho, receber_detalhes,
+    receber_historico, receber_inicializacao, receber_pawnio, receber_processos,
+    receber_sensores, receber_servicos, receber_sessoes,
 };
 use crate::{Dados, MainWindow};
 /// Converte um texto comum em texto compartilhado da interface.
@@ -56,6 +56,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     receber_sensores(ui, est);
     receber_historico(ui, est);
     receber_inicializacao(ui, est);
+    receber_controle_servico(ui, est);
     receber_servicos(ui, est);
     receber_sessoes(ui, est);
     receber_detalhes(ui, est);

@@ -206,9 +206,10 @@ pub fn abrir_menu_contexto(
                 } else {
                     servico.nome_exibicao.clone()
                 };
+                let controle_livre = est.paginas.srv_controle_pendente.is_none();
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_INICIAR),
-                    !servico.em_execucao,
+                    controle_livre && !servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao.clone(),
                         servico.nome.clone(),
@@ -217,7 +218,7 @@ pub fn abrir_menu_contexto(
                 ));
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_PARAR),
-                    servico.em_execucao,
+                    controle_livre && servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao.clone(),
                         servico.nome.clone(),
@@ -226,7 +227,7 @@ pub fn abrir_menu_contexto(
                 ));
                 menu.empurrar(linha(
                     idioma::texto(idioma, base::ACAO_REINICIAR),
-                    servico.em_execucao,
+                    controle_livre && servico.em_execucao,
                     AcaoPendente::ServicoControlar(
                         exibicao,
                         servico.nome.clone(),

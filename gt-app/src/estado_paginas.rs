@@ -267,6 +267,9 @@ pub struct EstadoPaginas {
     pub srv_ultima: Vec<ItemServico>,
     pub srv_carregada: bool,
     pub srv_proxima: Instant,
+    /// Controle de servico em andamento.
+    pub srv_controle_worker: Trabalhador<(String, String), bool>,
+    pub srv_controle_pendente: Option<(String, String)>,
     pub servico_selecionado: Option<String>,
     pub ordenacao_servicos: OrdenacaoPagina,
     /// Sessoes WTS.

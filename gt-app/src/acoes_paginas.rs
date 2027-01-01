@@ -227,6 +227,7 @@ pub fn atualizar_botoes(ui: &MainWindow, est: &mut EstadoApp) {
                 .iter()
                 .find(|item| item.nome == nome)
         });
+    let controle_livre = est.paginas.srv_controle_pendente.is_none();
     let novo = crate::estado_paginas::BotoesAcoes {
         finalizar: processo_hab,
         eficiencia: processo_hab,
@@ -235,9 +236,9 @@ pub fn atualizar_botoes(ui: &MainWindow, est: &mut EstadoApp) {
         prop_inicio,
         desconectar: usuario.is_some_and(|u| !u.atual && u.estado_codigo == 0),
         logoff: usuario.is_some(),
-        iniciar_srv: servico.is_some_and(|s| !s.em_execucao),
-        parar_srv: servico.is_some_and(|s| s.em_execucao),
-        reiniciar_srv: servico.is_some_and(|s| s.em_execucao),
+        iniciar_srv: controle_livre && servico.is_some_and(|s| !s.em_execucao),
+        parar_srv: controle_livre && servico.is_some_and(|s| s.em_execucao),
+        reiniciar_srv: controle_livre && servico.is_some_and(|s| s.em_execucao),
     };
     if novo == est.paginas.botoes_acoes {
         return;

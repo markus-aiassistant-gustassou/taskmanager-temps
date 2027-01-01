@@ -84,6 +84,10 @@ impl EstadoPaginas {
         );
         let ini_worker = Trabalhador::novo(|| (), |_, _: ()| inicializacao::ler_inicializacao());
         let srv_worker = Trabalhador::novo(|| (), |_, _: ()| servicos::ler_servicos());
+        let srv_controle_worker = Trabalhador::novo(
+            || (),
+            |_, (nome, acao): (String, String)| servicos::controlar_servico(&nome, &acao),
+        );
         let ses_worker = Trabalhador::novo(
             || (),
             |_, completo: bool| sessoes::ler_sessoes_para_ui(completo),
@@ -164,6 +168,8 @@ impl EstadoPaginas {
             srv_ultima: Vec::new(),
             srv_carregada: false,
             srv_proxima: agora,
+            srv_controle_worker,
+            srv_controle_pendente: None,
             servico_selecionado: None,
             ordenacao_servicos: OrdenacaoPagina::padrao("nome", false),
             ses_worker,

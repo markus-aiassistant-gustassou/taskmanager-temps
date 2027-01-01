@@ -9,8 +9,8 @@
 | --- | --- | --- | --- |
 | `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
 | `executar_acao` | 47-174 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 177-256 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 259-314 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `atualizar_botoes` | 177-257 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 260-315 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -31,11 +31,16 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `servico_controlar` | 14-46 | `ui: &MainWindow, est: &mut EstadoApp, exibicao: String, nome: String, acao: String` | Controla o servico, confirmando parar e reiniciar como no C#. |
-| `servico_controlar_agora` | 49-75 | `ui: &MainWindow, est: &mut EstadoApp, nome: String, acao: String` | Controla o servico sem perguntar e pede a lista de novo. |
-| `usuario_acao` | 78-121 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, desconectar: bool` | Desconecta ou faz logoff da sessao, confirmando antes como no C#. |
-| `usuario_confirmado` | 124-166 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool` | Desconecta ou faz logoff depois da confirmacao, com aviso de falha. |
-| `inicializacao_alternar` | 169-192 | `ui: &MainWindow, est: &mut EstadoApp, chave: &str` | Alterna o item de inicializacao e pede a lista de novo. |
+| `servico_controlar` | 14-49 | `ui: &MainWindow, est: &mut EstadoApp, exibicao: String, nome: String, acao: String` | Controla o servico, confirmando parar e reiniciar como no C#. |
+| `despachar_controle_servico` | 52-62 | `est: &mut EstadoApp, nome: String, acao: String` | Despacha o controle do servico ao trabalhador, sem esperar a resposta. |
+| `servico_controlar_agora` | 65-74 | `ui: &MainWindow, est: &mut EstadoApp, nome: String, acao: String` | Controla o servico sem perguntar; a resposta chega pelo ciclo da pagina. |
+| `aplicar_resposta_controle` | 77-92 | `est: &mut EstadoApp, sucesso: bool` | Aplica a resposta do controle: limpa a pendencia e recarrega a lista no sucesso. |
+| `usuario_acao` | 95-138 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, desconectar: bool` | Desconecta ou faz logoff da sessao, confirmando antes como no C#. |
+| `usuario_confirmado` | 141-183 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool` | Desconecta ou faz logoff depois da confirmacao, com aviso de falha. |
+| `inicializacao_alternar` | 186-209 | `ui: &MainWindow, est: &mut EstadoApp, chave: &str` | Alterna o item de inicializacao e pede a lista de novo. |
+| `test.despacha_controle_sem_esperar_resposta` | 222-258 | none | Despacho marca pendente, envia ao trabalhador e evita pedido duplicado. |
+| `test.resposta_do_controle_limpa_pendente_e_recarrega_lista` | 262-281 | none | A resposta de sucesso limpa a pendencia e pede a lista de servicos de novo. |
+| `test.resposta_de_falha_limpa_pendente_sem_recarregar` | 285-294 | none | A resposta de falha limpa a pendencia sem pedir a lista. |
 
 ### `alerta_temperatura.rs`
 
@@ -147,10 +152,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-211 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 214-220 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 223-234 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
-| `test.troca_de_pagina_preserva_prazo_do_historico` | 243-251 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
+| `EstadoPaginas.novo` | 27-217 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 220-226 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 229-240 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 249-257 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 
@@ -242,8 +247,8 @@
 | `Montador.novo` | 74-79 | none | Comeca um menu vazio. |
 | `Montador.empurrar` | 82-85 | `&mut self, par: (LinhaMenu, AcaoPendente)` | Acrescenta um par item e acao. |
 | `Montador.itens` | 89-91 | `&self` | Itens empilhados, para conferencia em testes. |
-| `abrir_menu_contexto` | 95-260 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
-| `nome_do_pid` | 263-267 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
+| `abrir_menu_contexto` | 95-261 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
+| `nome_do_pid` | 264-268 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
 
 ### `modelos_comum.rs`
 
@@ -441,19 +446,20 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `limpar_pendencias_mortas` | 18-60 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
-| `receber_processos` | 63-94 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 97-112 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 115-140 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 143-170 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `agendar_recarga_sensores` | 173-177 | `est: &mut EstadoApp, agora: Instant` | Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento. |
-| `receber_historico` | 180-199 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 202-220 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 223-242 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 245-264 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 267-284 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 287-297 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
-| `test.instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente` | 308-317 | none | O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente. |
+| `limpar_pendencias_mortas` | 18-64 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
+| `receber_processos` | 67-98 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
+| `receber_desempenho` | 101-116 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 119-144 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 147-174 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `agendar_recarga_sensores` | 177-181 | `est: &mut EstadoApp, agora: Instant` | Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento. |
+| `receber_historico` | 184-203 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 206-224 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 227-246 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_controle_servico` | 249-261 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do controle de servico e mostra o aviso em falha. |
+| `receber_sessoes` | 264-283 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 286-303 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 306-316 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `test.instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente` | 327-336 | none | O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente. |
 
 ### `paginas.rs`
 
@@ -462,11 +468,11 @@
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
 | `iniciar` | 44-49 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 52-226 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `pedidos_da_pagina` | 240-258 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
-| `test.temperaturas_nao_pede_desempenho` | 266-271 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
-| `test.desempenho_pede_sensores_restritos` | 275-280 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
-| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 284-290 | none | As demais paginas nao pedem desempenho nem sensores. |
+| `ciclo` | 52-227 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 241-259 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 267-272 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 276-281 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 285-291 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga.rs`
 

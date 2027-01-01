@@ -44,6 +44,10 @@ pub(crate) fn limpar_pendencias_mortas(est: &mut EstadoApp) {
         p.srv_recarregar = false;
         registrados.push("Servicos");
     }
+    if p.srv_controle_pendente.is_some() && !p.srv_controle_worker.vivo() {
+        p.srv_controle_pendente = None;
+        registrados.push("Servicos");
+    }
     if p.ses_pendente && !p.ses_worker.vivo() {
         p.ses_pendente = false;
         p.ses_recarregar = false;
@@ -238,6 +242,21 @@ pub(crate) fn receber_servicos(ui: &MainWindow, est: &mut EstadoApp) {
     }
     if recebeu && est.pagina == 7 {
         modelos_listas::definir_servicos(ui, est);
+    }
+}
+
+/// Aplica a resposta do controle de servico e mostra o aviso em falha.
+pub(crate) fn receber_controle_servico(ui: &MainWindow, est: &mut EstadoApp) {
+    while let Some(sucesso) = est.paginas.srv_controle_worker.tentar_receber() {
+        if !crate::acoes_sistema::aplicar_resposta_controle(est, sucesso) {
+            let idioma = est.idioma;
+            crate::dialogos::abrir_aviso(
+                ui,
+                est,
+                idioma::texto(idioma, gt_core::idioma::base::PAGINA_SERVICOS),
+                idioma::texto(idioma, gt_core::idioma::acoes::ACAO_SERVICO_ERRO_CONTROLAR),
+            );
+        }
     }
 }
 
