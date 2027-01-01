@@ -111,6 +111,12 @@ export component MainWindow inherits Window {
                     height: parent.height;
                 }
 
+                TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    double-clicked => { root.maximizar(); }
+                }
+
                 Rectangle {
                     x: 12px;
                     y: (parent.height - 16px) / 2;
