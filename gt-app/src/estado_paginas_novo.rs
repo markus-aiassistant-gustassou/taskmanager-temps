@@ -139,6 +139,7 @@ impl EstadoPaginas {
             sen_ultima: None,
             sen_completa: false,
             sen_restrita: false,
+            sen_recarregar: false,
             sen_proxima: agora,
             hist_worker,
             hist_pendente: false,

@@ -139,9 +139,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-210 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 213-220 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 223-234 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 27-211 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 214-221 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 224-235 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
@@ -402,13 +402,15 @@
 | `receber_processos` | 63-94 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
 | `receber_desempenho` | 97-112 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
 | `receber_sensores` | 115-140 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 143-175 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `receber_historico` | 178-197 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 200-218 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 221-240 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 243-262 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 265-282 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 285-295 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `receber_pawnio` | 143-170 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `agendar_recarga_sensores` | 173-177 | `est: &mut EstadoApp, agora: Instant` | Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento. |
+| `receber_historico` | 180-199 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 202-220 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 223-242 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 245-264 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 267-284 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 287-297 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `test.instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente` | 308-317 | none | O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente. |
 
 ### `paginas.rs`
 
@@ -427,18 +429,19 @@
 | `intervalo` | 25-27 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
 | `incluir_gpu` | 30-32 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
 | `pedir_processos` | 35-65 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
-| `pedir_sensores` | 68-83 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, completa ou so de CPU e GPU. |
-| `pedir_desempenho` | 86-96 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
-| `pedir_inicializacao` | 99-108 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
-| `pedir_servicos` | 111-121 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
-| `pedir_sessoes` | 124-138 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
-| `pedir_historico` | 141-152 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
-| `preparar_inicio` | 155-188 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
-| `pagina_pronta` | 191-202 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
-| `verificar_primeiro_conteudo` | 205-212 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
-| `avancar_precarga` | 215-277 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
-| `test.passos_servicos_e_historico_esperam_2_5_segundos` | 286-291 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
-| `test.demais_passos_liberados_desde_o_inicio` | 295-299 | none | Os demais passos da fila liberam desde o instante zero. |
+| `pedir_sensores` | 68-90 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, reabrindo os drivers quando ha recarga pendente. |
+| `pedir_desempenho` | 93-103 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
+| `pedir_inicializacao` | 106-115 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
+| `pedir_servicos` | 118-128 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
+| `pedir_sessoes` | 131-145 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
+| `pedir_historico` | 148-159 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
+| `preparar_inicio` | 162-195 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
+| `pagina_pronta` | 198-209 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
+| `verificar_primeiro_conteudo` | 212-219 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
+| `avancar_precarga` | 222-284 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
+| `test.passos_servicos_e_historico_esperam_2_5_segundos` | 299-304 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
+| `test.demais_passos_liberados_desde_o_inicio` | 308-312 | none | Os demais passos da fila liberam desde o instante zero. |
+| `test.recarga_pendente_pede_recarregar` | 316-342 | none | Recarga pendente vence o pedido restrito da pagina e reabre os drivers. |
 
 ### `teclas.rs`
 

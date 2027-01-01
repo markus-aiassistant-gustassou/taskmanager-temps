@@ -64,20 +64,27 @@ pub(crate) fn pedir_processos(
     true
 }
 
-/// Pede uma leitura de sensores, completa ou so de CPU e GPU.
+/// Pede uma leitura de sensores, reabrindo os drivers quando ha recarga pendente.
 pub(crate) fn pedir_sensores(est: &mut EstadoApp, agora: Instant, restrito: bool) -> bool {
     if est.paginas.sen_pendente || !est.paginas.sen_worker.vivo() {
         return false;
     }
+    let recarregar = est.paginas.sen_recarregar;
+    let pedido = if recarregar {
+        PedidoSensores::Recarregar
+    } else {
+        PedidoSensores::Ler(restrito)
+    };
     if !est
         .paginas
         .sen_worker
-        .pedir(PedidoSensores::Ler(restrito))
+        .pedir(pedido)
     {
         return false;
     }
     est.paginas.sen_pendente = true;
-    est.paginas.sen_restrita = restrito;
+    est.paginas.sen_restrita = !recarregar && restrito;
+    est.paginas.sen_recarregar = false;
     est.paginas.sen_proxima = agora + intervalo(est);
     true
 }
@@ -278,8 +285,14 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
 
 #[cfg(test)]
 mod test {
-    use super::passo_liberado;
-    use std::time::Duration;
+    use super::{passo_liberado, pedir_sensores};
+    use crate::estado_paginas::PedidoSensores;
+    use crate::trabalhadores::Trabalhador;
+    use gt_core::configuracao::Configuracao;
+    use gt_core::idioma::Idioma;
+    use gt_core::sensores::SensoresLeitura;
+    use std::sync::mpsc;
+    use std::time::{Duration, Instant};
 
     /// Servicos e Historico so liberam depois de 2,5 s de abertura.
     #[test]
@@ -296,5 +309,35 @@ mod test {
         for passo in [0, 1, 2, 4, 5] {
             assert!(passo_liberado(passo, Duration::ZERO));
         }
+    }
+
+    // Recarga pendente vence o pedido restrito da pagina e reabre os drivers.
+    #[test]
+    fn recarga_pendente_pede_recarregar() {
+        let (envio, recebimento) = mpsc::channel();
+        let fake: Trabalhador<PedidoSensores, SensoresLeitura> = Trabalhador::novo(
+            || (),
+            move |_, pedido| {
+                let _ = envio.send(pedido);
+                SensoresLeitura::default()
+            },
+        );
+        let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
+        let mut est = estado.borrow_mut();
+        est.paginas.sen_worker = fake;
+        est.paginas.sen_pendente = false;
+        est.paginas.sen_recarregar = true;
+        est.paginas.sen_restrita = true;
+        let agora = Instant::now();
+        est.paginas.sen_proxima = agora;
+
+        assert!(pedir_sensores(&mut est, agora, true));
+        let pedido = recebimento
+            .recv_timeout(Duration::from_secs(2))
+            .expect("trabalhador falso recebeu");
+        assert!(matches!(pedido, PedidoSensores::Recarregar));
+        assert!(est.paginas.sen_pendente);
+        assert!(!est.paginas.sen_recarregar);
+        assert!(!est.paginas.sen_restrita);
     }
 }

@@ -231,6 +231,8 @@ pub struct EstadoPaginas {
     pub sen_completa: bool,
     /// O pedido de sensores em andamento pediu so CPU e GPU.
     pub sen_restrita: bool,
+    /// A proxima leitura de sensores deve reabrir os drivers.
+    pub sen_recarregar: bool,
     pub sen_proxima: Instant,
     /// Historico SRUM.
     pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, ErroHistorico>>,

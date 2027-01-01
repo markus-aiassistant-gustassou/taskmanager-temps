@@ -7,7 +7,7 @@ use gt_platform::diagnostico;
 use slint::ComponentHandle;
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{EtapaProc, PedidoSensores, RespostaProcessos};
+use crate::estado_paginas::{EtapaProc, RespostaProcessos};
 use crate::modelos_desempenho;
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
@@ -165,13 +165,15 @@ pub(crate) fn receber_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
                 crate::dialogos::abrir_aviso(ui, est, "PawnIO", &mensagem);
             }
         }
-        est.paginas.sen_proxima = Instant::now();
-        if !est.paginas.sen_pendente {
-            est.paginas.sen_restrita = false;
-            est.paginas.sen_worker.pedir(PedidoSensores::Recarregar);
-            est.paginas.sen_pendente = true;
-        }
+        agendar_recarga_sensores(est, Instant::now());
     }
+}
+
+/// Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento.
+fn agendar_recarga_sensores(est: &mut EstadoApp, agora: Instant) {
+    est.paginas.sen_recarregar = true;
+    est.paginas.sen_restrita = false;
+    est.paginas.sen_proxima = agora;
 }
 
 /// Aplica a resposta do trabalhador de histórico SRUM.
@@ -291,5 +293,26 @@ pub fn ao_buscar(ui: &MainWindow, est: &mut EstadoApp) {
         6 => modelos_listas::definir_detalhes(ui, est),
         7 => modelos_listas::definir_servicos(ui, est),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::agendar_recarga_sensores;
+    use gt_core::configuracao::Configuracao;
+    use gt_core::idioma::Idioma;
+    use std::time::Instant;
+
+    // O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente.
+    #[test]
+    fn instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente() {
+        let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
+        let mut est = estado.borrow_mut();
+        est.paginas.sen_pendente = true;
+        let agora = Instant::now();
+        agendar_recarga_sensores(&mut est, agora);
+        assert!(est.paginas.sen_recarregar);
+        assert!(!est.paginas.sen_restrita);
+        assert_eq!(est.paginas.sen_proxima, agora);
     }
 }
