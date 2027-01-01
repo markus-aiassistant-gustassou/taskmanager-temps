@@ -31,6 +31,7 @@ pub mod icones;
 pub mod idioma_sistema;
 pub mod janela;
 pub mod janela_geometria;
+mod janela_titulo;
 mod nvidia_smi;
 pub mod hawk_chip;
 pub mod historico_sampler;

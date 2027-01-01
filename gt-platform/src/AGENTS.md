@@ -506,31 +506,39 @@
 | `ponto_em_monitor` | 70-73 | `x: i32, y: i32` | Verdadeiro quando o ponto cai dentro de algum monitor ligado. |
 | `restaurar` | 76-93 | `janela: isize, x: i32, y: i32, largura: i32, altura: i32` | Move e redimensiona a janela para o retângulo salvo, se ele estiver visível. |
 
+### `janela_titulo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `fator_dpi` | 72-80 | `janela: *mut c_void` | Fator de escala da janela (96 DPI equivale a 1.0). |
+| `zona_titulo` | 86-88 | `x: i32, y: i32, largura: i32` | Verdadeiro quando o ponto cai na barra de titulo fora da busca e dos botoes. |
+| `zona_titulo_em` | 91-114 | `x: i32, y: i32, largura: i32, fator: f64` | Como `zona_titulo`, convertendo coordenadas e largura fisicas pelo fator de DPI. |
+| `eh_duplo_clique` | 117-123 | `x: i32, y: i32, agora: u64, anterior: (i32, i32, u64)` | Verdadeiro quando dois cliques seguidos contam como duplo clique. |
+| `procedimento_minimo` | 126-196 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior. |
+| `limitar_tamanho_minimo` | 199-219 | `janela: isize, largura: i32, altura: i32` | Garante que a janela nao fique menor que o tamanho informado em pixels logicos. |
+| `test.zona_titulo_exclui_busca_e_botoes` | 227-233 | none | A zona do duplo clique cobre a barra fora da busca e dos botoes. |
+| `test.zona_titulo_aplica_fator_de_dpi` | 237-253 | none | Em 125% e 150%, a classificacao usa o fator de DPI e nao as medidas fisicas. |
+| `test.duplo_clique_exige_proximidade` | 257-263 | none | Dois cliques contam como duplo clique so perto no tempo e no lugar. |
+
 ### `janela.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `escuro_pelo_valor` | 126-128 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
-| `tema_do_sistema_escuro` | 131-138 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
-| `aplicar_modo_escuro_na_moldura` | 141-156 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
-| `carregar_icone_do_recurso` | 159-178 | `largura: i32, altura: i32` | Carrega um dos tamanhos do icone embutido no executavel (recurso 1). |
-| `icones_da_janela` | 181-197 | none | Carrega os icones grande e pequeno uma unica vez por processo. |
-| `aplicar_icone_na_janela` | 200-222 | `janela: isize` | Aplica o icone do proprio executavel na barra de tarefas e no Alt+Tab. |
-| `primeiro_plano_e_do_processo_atual` | 227-241 | none | Diz se a janela em primeiro plano pertence a este processo. |
-| `rgb_de_colorref` | 261-266 | `valor: u32` | Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB). |
-| `cores_do_sistema` | 269-281 | none | Le as cores de sistema usadas quando o alto contraste esta ativo. |
-| `alto_contraste_ativo` | 291-307 | none | Verdadeiro quando o Windows esta no modo de alto contraste. |
-| `trazer_para_frente` | 310-319 | `janela: isize` | Restaura e traz para frente uma janela pelo handle nativo. |
-| `zona_titulo` | 323-342 | `x: i32, y: i32, largura: i32` | Verdadeiro quando o ponto cai na barra de titulo fora da busca e dos botoes. |
-| `eh_duplo_clique` | 345-351 | `x: i32, y: i32, agora: u64, anterior: (i32, i32, u64)` | Verdadeiro quando dois cliques seguidos contam como duplo clique. |
-| `procedimento_minimo` | 354-419 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior. |
-| `limitar_tamanho_minimo` | 422-442 | `janela: isize, largura: i32, altura: i32` | Garante que a janela nao fique menor que o tamanho informado em pixels logicos. |
-| `test.interpreta_tema_pelo_registro` | 450-454 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
-| `test.moldura_sem_janela_nao_falha` | 458-463 | none | Sem janela, aplicar a moldura apenas devolve falso. |
-| `test.consultas_reais_respondem` | 467-473 | none | As consultas reais respondem sem entrar em panico. |
-| `test.converte_cor_de_sistema` | 477-480 | none | COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB). |
-| `test.zona_titulo_exclui_busca_e_botoes` | 484-490 | none | A zona do duplo clique cobre a barra fora da busca e dos botoes. |
-| `test.duplo_clique_exige_proximidade` | 494-500 | none | Dois cliques contam como duplo clique so perto no tempo e no lugar. |
+| `escuro_pelo_valor` | 74-76 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
+| `tema_do_sistema_escuro` | 79-86 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
+| `aplicar_modo_escuro_na_moldura` | 89-104 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
+| `carregar_icone_do_recurso` | 107-126 | `largura: i32, altura: i32` | Carrega um dos tamanhos do icone embutido no executavel (recurso 1). |
+| `icones_da_janela` | 129-145 | none | Carrega os icones grande e pequeno uma unica vez por processo. |
+| `aplicar_icone_na_janela` | 148-170 | `janela: isize` | Aplica o icone do proprio executavel na barra de tarefas e no Alt+Tab. |
+| `primeiro_plano_e_do_processo_atual` | 175-189 | none | Diz se a janela em primeiro plano pertence a este processo. |
+| `rgb_de_colorref` | 209-214 | `valor: u32` | Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB). |
+| `cores_do_sistema` | 217-229 | none | Le as cores de sistema usadas quando o alto contraste esta ativo. |
+| `alto_contraste_ativo` | 239-255 | none | Verdadeiro quando o Windows esta no modo de alto contraste. |
+| `trazer_para_frente` | 258-267 | `janela: isize` | Restaura e traz para frente uma janela pelo handle nativo. |
+| `test.interpreta_tema_pelo_registro` | 275-279 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
+| `test.moldura_sem_janela_nao_falha` | 283-288 | none | Sem janela, aplicar a moldura apenas devolve falso. |
+| `test.consultas_reais_respondem` | 292-298 | none | As consultas reais respondem sem entrar em panico. |
+| `test.converte_cor_de_sistema` | 302-305 | none | COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB). |
 
 ### `linha_comando.rs`
 
