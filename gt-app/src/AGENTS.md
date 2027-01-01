@@ -140,8 +140,9 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `EstadoPaginas.novo` | 27-211 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 214-221 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 224-235 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.reiniciar_prazos` | 214-220 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 223-234 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 243-251 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 

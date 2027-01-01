@@ -215,7 +215,6 @@ impl EstadoPaginas {
         self.proc_proxima = agora;
         self.des_proxima = agora;
         self.sen_proxima = agora;
-        self.hist_proxima = agora;
         self.srv_proxima = agora;
         self.ses_proxima = agora;
     }
@@ -232,5 +231,22 @@ impl EstadoPaginas {
             }
         }
         self.rede_pausada = true;
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    // Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico.
+    #[test]
+    fn troca_de_pagina_preserva_prazo_do_historico() {
+        let mut paginas = EstadoPaginas::novo();
+        let base = Instant::now();
+        let futuro = base + Duration::from_secs(60);
+        paginas.hist_proxima = futuro;
+        paginas.reiniciar_prazos(base + Duration::from_secs(5));
+        assert_eq!(paginas.hist_proxima, futuro);
+        assert_eq!(paginas.proc_proxima, base + Duration::from_secs(5));
     }
 }
