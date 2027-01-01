@@ -381,6 +381,22 @@
 | `modelo_das_notas` | 60-77 | `releases: &[InfoAtualizacao], idioma: gt_core::idioma::Idioma` | Converte as releases recebidas no modelo exibido pela janela. |
 | `receber` | 80-97 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de notas, se houver. |
 
+### `ordenacao_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `processo` | 10-16 | `nome: &str, pid: u32` | Processo de teste com o campo escolhido preenchido. |
+| `processo_detalhe` | 19-25 | `nome: &str, descricao: &str, pid: u32` | Processo de teste da página Detalhes com nome, descrição e PID. |
+| `proxima_ordem_estreia_e_alterna` | 29-42 | none | Primeira escolha usa a direção padrão da coluna; repetir na mesma coluna alterna. |
+| `ordenar_processos_por_cpu` | 46-59 | none | Processos ordenam por CPU descendente, com o nome desempatando. |
+| `ordenar_servicos_por_pid` | 63-77 | none | Serviços ordenam por PID quando o cabeçalho de PID é escolhido. |
+| `ordenar_historico_por_rede` | 81-107 | none | Histórico ordena pela soma de rede enviada e recebida. |
+| `ordenar_usuarios_usa_agregado` | 111-139 | none | Usuários ordenam pelo uso agregado da sessão, não pela ordem da coleta. |
+| `ordenar_usuarios_sem_coluna_mantem_ordem` | 143-159 | none | Sem clique no cabeçalho, usuários ficam na ordem da coleta, como antes. |
+| `ordenar_detalhes_por_nome_usa_texto_traduzido` | 163-172 | none | O nome dos Detalhes ordena pelo texto traduzido que aparece na tela. |
+| `ordenar_detalhes_por_descricao_usa_texto_traduzido` | 176-189 | none | A descrição dos Detalhes ordena pelo texto traduzido que aparece na tela. |
+| `ordenar_detalhes_desempata_pelo_nome_traduzido` | 193-202 | none | Empate na descrição desempata pelo nome traduzido, como a tela mostra. |
+
 ### `ordenacao.rs`
 
 | Function | Lines | Parameters | Description |
@@ -391,19 +407,14 @@
 | `nome_processo` | 69-75 | `item: &ProcessoLeitura` | Nome de comparação de um processo, amigável com reserva para o executável. |
 | `aplicar_direcao` | 78-84 | `principal: std::cmp::Ordering, decrescente: bool` | Aplica a direção escolhida à comparação principal da coluna. |
 | `ordenar_processos` | 87-106 | `itens: &mut [&ProcessoLeitura], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os processos exibidos pela coluna escolhida. |
-| `ordenar_detalhes` | 109-125 | `itens: &mut [&ProcessoLeitura], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os detalhes exibidos pela coluna escolhida. |
-| `nome_historico` | 128-134 | `item: &ItemHistoricoAplicativo` | Nome de comparação de um aplicativo do histórico. |
-| `ordenar_historico` | 137-148 | `itens: &mut [&ItemHistoricoAplicativo], ordem: &OrdenacaoPagina` | Ordena o histórico exibido pela coluna escolhida. |
-| `ordenar_inicializacao` | 151-167 | `itens: &mut [&ItemInicializacao], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena a inicialização exibida pela coluna escolhida. |
-| `ordenar_servicos` | 170-186 | `itens: &mut [&ItemServico], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os serviços exibidos pela coluna escolhida. |
-| `ordenar_usuarios` | 189-212 | `itens: &mut [&SessaoUsuario], agregados: &HashMap<i32, AgregadoUso>, ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena as sessões exibidas pelo uso agregado da sessão. |
-| `test.processo` | 223-229 | `nome: &str, pid: u32` | Processo de teste com o campo escolhido preenchido. |
-| `test.proxima_ordem_estreia_e_alterna` | 233-246 | none | Primeira escolha usa a direção padrão da coluna; repetir na mesma coluna alterna. |
-| `test.ordenar_processos_por_cpu` | 250-263 | none | Processos ordenam por CPU descendente, com o nome desempatando. |
-| `test.ordenar_servicos_por_pid` | 267-281 | none | Serviços ordenam por PID quando o cabeçalho de PID é escolhido. |
-| `test.ordenar_historico_por_rede` | 285-311 | none | Histórico ordena pela soma de rede enviada e recebida. |
-| `test.ordenar_usuarios_usa_agregado` | 315-343 | none | Usuários ordenam pelo uso agregado da sessão, não pela ordem da coleta. |
-| `test.ordenar_usuarios_sem_coluna_mantem_ordem` | 347-363 | none | Sem clique no cabeçalho, usuários ficam na ordem da coleta, como antes. |
+| `nome_detalhe` | 109-111 | `item: &ProcessoLeitura, idioma: Idioma` | Nome de comparação de um processo na página Detalhes, já traduzido como a tela mostra. |
+| `descricao_detalhe` | 114-116 | `item: &ProcessoLeitura, idioma: Idioma` | Descrição de comparação de um processo na página Detalhes, já traduzida. |
+| `ordenar_detalhes` | 119-138 | `itens: &mut [&ProcessoLeitura], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os detalhes exibidos pela coluna escolhida. |
+| `nome_historico` | 141-147 | `item: &ItemHistoricoAplicativo` | Nome de comparação de um aplicativo do histórico. |
+| `ordenar_historico` | 150-161 | `itens: &mut [&ItemHistoricoAplicativo], ordem: &OrdenacaoPagina` | Ordena o histórico exibido pela coluna escolhida. |
+| `ordenar_inicializacao` | 164-180 | `itens: &mut [&ItemInicializacao], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena a inicialização exibida pela coluna escolhida. |
+| `ordenar_servicos` | 183-199 | `itens: &mut [&ItemServico], ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena os serviços exibidos pela coluna escolhida. |
+| `ordenar_usuarios` | 202-225 | `itens: &mut [&SessaoUsuario], agregados: &HashMap<i32, AgregadoUso>, ordem: &OrdenacaoPagina, idioma: Idioma` | Ordena as sessões exibidas pelo uso agregado da sessão. |
 
 ### `paginas_respostas.rs`
 
