@@ -5,17 +5,26 @@ para reduzir esse consumo sem perder páginas, colunas, ações ou sensores.
 
 ## Como medir
 
-- Sonda por coletor (custo de cada leitura, no projeto de testes):
-  `dotnet run --project tests\GerenciadorTemperaturas.Testes\GerenciadorTemperaturas.Testes.csproj -c Release -- --perfil`
+- Sonda por coletor (custo de cada leitura):
+  `cargo run --release -p gt-probe -- tempos` mede a primeira amostra, o
+  complemento e cada leitura das abas.
 - Processo inteiro (no Windows, com o programa aberto):
   `powershell -File tools\medir-cpu.ps1` mede por 10 segundos e informa a
   CPU de um núcleo (100% = um núcleo inteiro; a máquina toda é esse valor
   dividido pelo número de processadores lógicos).
-- Tempo e CPU de cada fonte: `cargo run --release -p gt-probe -- tempos`
-  imprime a primeira amostra, o complemento e cada leitura das abas.
-- Marcos da abertura: com `GT_DIAGNOSTICO_TEMPO=1`, o aplicativo escreve em
-  stderr os instantes de janela criada, janela mostrada, pedido inicial,
-  primeira amostra aplicada e complemento aplicado.
+- Outras sondas do `gt-probe`: `cargo run --release -p gt-probe -- desempenho`
+  (ou `processos`, `paginas`, `historico`, `sensores`, `atualizacao`,
+  `bandeja` e `tempos`); sem argumento, roda a sonda `sensores`.
+- Marcos da abertura: com a variável de ambiente `GT_DIAGNOSTICO_TEMPO`
+  definida (no PowerShell, `$env:GT_DIAGNOSTICO_TEMPO=1` antes de abrir o
+  aplicativo), o aplicativo escreve em stderr os instantes `janela_criada`,
+  `janela_mostrada`, `pedido_inicial`, `primeiro_conteudo`,
+  `primeira_rapida_aplicada` e `complemento_aplicado`.
+
+As medições históricas abaixo citam a sonda `--perfil`; ela é do projeto
+C# do ramo `legacy/csharp-0.8.1` (também na tag `v0.8.1`), não existe na
+branch `main` e não é necessária. Para medir o código atual, use os
+comandos do `gt-probe` acima.
 
 ## Linha de base (versão 0.7.3, antes das otimizações)
 
