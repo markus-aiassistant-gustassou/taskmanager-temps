@@ -74,32 +74,34 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `contar_temporarios` | 6-15 | `pasta: &Path, prefixo: &str` | Conta arquivos temporarios com o prefixo informado na pasta. |
-| `padroes_da_versao_anterior` | 19-27 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
-| `velocidade_rapida_e_lenta` | 31-39 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
-| `ida_e_volta_em_temporario` | 43-71 | none | Configuracao salva, trocada por renomeacao e relida sem sobras temporarias. |
-| `falha_ao_trocar_preserva_arquivo_anterior` | 76-102 | none | Falha na troca preserva o arquivo anterior e remove o temporario. |
-| `aceita_bom_utf8` | 106-116 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
-| `sem_idioma_usa_sistema` | 120-128 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
-| `padroes_da_janela_sem_retangulo` | 132-138 | none | Janela comeca sem retangulo salvo e com a barra lateral normal. |
-| `retangulo_janela_exige_tamanho_minimo` | 142-161 | none | Retangulo so e restauravel com tamanho maior ou igual ao minimo novo. |
-| `retangulo_da_janela_ida_e_volta` | 165-184 | none | Retangulo salvo volta na releitura com os nomes gravados. |
-| `limite_alerta_efetivo` | 188-203 | none | O limite efetivo do alerta exige interruptor ligado e faixa valida. |
+| `contar_temporarios` | 7-16 | `pasta: &Path, prefixo: &str` | Conta arquivos temporarios com o prefixo informado na pasta. |
+| `padroes_da_versao_anterior` | 20-28 | none | Padroes batem com a versao anterior e intervalo normal e 1000 ms. |
+| `velocidade_rapida_e_lenta` | 32-40 | none | Velocidade rapida da 500 ms e lenta da 2000 ms. |
+| `ida_e_volta_em_temporario` | 44-72 | none | Configuracao salva, trocada por renomeacao e relida sem sobras temporarias. |
+| `falha_ao_trocar_preserva_arquivo_anterior` | 77-103 | none | Falha na troca preserva o arquivo anterior e remove o temporario. |
+| `aceita_bom_utf8` | 107-117 | none | O arquivo gravado pela versao C# pode comecar com BOM e ainda assim carrega. |
+| `sem_idioma_usa_sistema` | 121-129 | none | Configuracao antiga sem Idioma carrega usando o padrao Sistema. |
+| `padroes_da_janela_sem_retangulo` | 133-139 | none | Janela comeca sem retangulo salvo e com a barra lateral normal. |
+| `retangulo_janela_exige_tamanho_minimo` | 143-162 | none | Retangulo so e restauravel com tamanho maior ou igual ao minimo novo. |
+| `retangulo_da_janela_ida_e_volta` | 166-185 | none | Retangulo salvo volta na releitura com os nomes gravados. |
+| `limite_alerta_efetivo` | 189-204 | none | O limite efetivo do alerta exige interruptor ligado e faixa valida. |
+| `configuracao_sem_larguras_usa_mapa_vazio` | 208-214 | none | Configuracao sem a chave de larguras continua valendo, com o mapa vazio. |
+| `larguras_de_colunas_ida_e_volta` | 218-236 | none | As larguras personalizadas das colunas sobrevivem a gravacao e leitura. |
 
 ### `configuracao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `criar_temporario` | 13-39 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 130-154 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 159-165 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.retangulo_janela` | 168-177 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
-| `Configuracao.limite_alerta_efetivo` | 180-188 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
-| `Configuracao.caminho_padrao` | 191-197 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 204-206 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 213-220 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 227-229 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 240-261 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `criar_temporario` | 14-40 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
+| `Configuracao.default` | 134-159 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 164-170 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 173-182 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.limite_alerta_efetivo` | 185-193 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
+| `Configuracao.caminho_padrao` | 196-202 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 209-211 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 218-225 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 232-234 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 245-266 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 

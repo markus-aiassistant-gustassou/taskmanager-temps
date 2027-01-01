@@ -184,3 +184,53 @@ export component CabecalhoColuna inherits Rectangle {
         clicked => { root.clicou(); }
     }
 }
+
+// Alca de arrasto na divisoria entre colunas; fica no vao a direita da coluna.
+export component DivisorColuna inherits Rectangle {
+    in property <length> largura-inicial;
+    in property <length> minima: 40px;
+    in property <length> maxima: 2000px;
+    callback redimensionou(length);
+    callback finalizou(length);
+    callback restaurou();
+
+    width: 8px;
+    height: 28px;
+    property <length> largura: 0px;
+    property <bool> movendo: false;
+
+    Rectangle {
+        x: 3px;
+        y: 0;
+        width: 1px;
+        height: parent.height;
+        background: (toque.has-hover || root.movendo) ? Tema.destaque : transparent;
+    }
+
+    toque := TouchArea {
+        mouse-cursor: ew-resize;
+
+        pointer-event(evento) => {
+            if (evento.button == PointerEventButton.left && evento.kind == PointerEventKind.down) {
+                root.largura = root.largura-inicial;
+                root.movendo = false;
+            } else if (root.movendo && !self.pressed) {
+                root.finalizou(root.largura);
+                root.movendo = false;
+            }
+        }
+
+        moved => {
+            if (self.pressed && self.mouse-x != self.pressed-x) {
+                root.largura = min(root.maxima, max(root.minima, root.largura + (self.mouse-x - self.pressed-x)));
+                root.movendo = true;
+                root.redimensionou(root.largura);
+            }
+        }
+
+        double-clicked => {
+            root.movendo = false;
+            root.restaurou();
+        }
+    }
+}

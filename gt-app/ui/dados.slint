@@ -129,6 +129,15 @@ export global Dados {
     in-out property <int> processo-selecionado: -1;
     in-out property <bool> mostrar-gpu-memoria: false;
     in-out property <bool> mostrar-gpu-motor: false;
+    // Largura personalizada das colunas de Processos; 0px usa o padrao da pagina.
+    in-out property <length> largura-processos-nome: 0px;
+    in-out property <length> largura-processos-status: 0px;
+    in-out property <length> largura-processos-cpu: 0px;
+    in-out property <length> largura-processos-memoria: 0px;
+    in-out property <length> largura-processos-gpu-memoria: 0px;
+    in-out property <length> largura-processos-gpu-motor: 0px;
+    in-out property <length> largura-processos-disco: 0px;
+    in-out property <length> largura-processos-rede: 0px;
 
     in-out property <[CartaoDesempenho]> cartoes: [];
     in-out property <string> desempenho-titulo: "";
@@ -247,6 +256,7 @@ export global Dados {
     callback cartao-clicado(int);
     callback historico-clicado(int);
     callback ordenar-cabecalho(string, string);
+    callback largura-coluna-mudou(string, string, length);
     callback tecla-lista(string);
     callback inicializacao-clicado(int);
     callback inicializacao-duplo-clique(int);

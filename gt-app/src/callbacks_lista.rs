@@ -322,7 +322,7 @@ pub fn tratar_tecla(ui: &MainWindow, est: &mut EstadoApp, acao: &str) {
     }
 }
 
-/// Liga ordenação pelo cabeçalho, teclado das listas e clique no histórico.
+/// Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas.
 pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     let dados = ui.global::<Dados>();
     dados.on_pagina_do_digito(move |texto| {
@@ -378,4 +378,6 @@ pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         let mut est = estado_cb.borrow_mut();
         crate::exportar_csv::executar(&ui, &mut est);
     });
+
+    crate::colunas::registrar(&dados, estado);
 }

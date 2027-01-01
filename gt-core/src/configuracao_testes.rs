@@ -1,4 +1,5 @@
 use crate::configuracao::*;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 
@@ -200,4 +201,36 @@ fn limite_alerta_efetivo() {
     cfg.limite_alerta_temperatura_c = 120;
     assert_eq!(cfg.limite_alerta_efetivo(), None);
     assert!(!Configuracao::default().iniciar_com_windows);
+}
+
+// Configuracao sem a chave de larguras continua valendo, com o mapa vazio.
+#[test]
+fn configuracao_sem_larguras_usa_mapa_vazio() {
+    let lida: Configuracao =
+        serde_json::from_str("{\"Tema\":\"Claro\"}").expect("carregar sem larguras");
+    assert_eq!(lida.tema, "Claro");
+    assert!(lida.larguras_colunas.is_empty());
+    assert!(Configuracao::default().larguras_colunas.is_empty());
+}
+
+// As larguras personalizadas das colunas sobrevivem a gravacao e leitura.
+#[test]
+fn larguras_de_colunas_ida_e_volta() {
+    let mut caminho = std::env::temp_dir();
+    caminho.push(format!("gt-config-colunas-{}.json", std::process::id()));
+    let larguras = BTreeMap::from([
+        ("processos.nome".to_string(), 420),
+        ("processos.cpu".to_string(), 95),
+    ]);
+    let cfg = Configuracao {
+        larguras_colunas: larguras.clone(),
+        ..Default::default()
+    };
+    cfg.salvar_em(&caminho).expect("salvar");
+    let lida = Configuracao::carregar_de(&caminho).expect("carregar");
+    let _ = std::fs::remove_file(&caminho);
+    assert_eq!(lida.larguras_colunas, larguras);
+    let texto = serde_json::to_string(&lida).expect("serializar");
+    assert!(texto.contains("\"LargurasDasColunas\""));
+    assert!(texto.contains("\"processos.nome\""));
 }

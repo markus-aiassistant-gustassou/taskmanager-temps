@@ -1,5 +1,6 @@
 //! Configurações do usuário, gravadas em JSON.
 
+use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -116,6 +117,9 @@ pub struct Configuracao {
     /// Iniciar junto com o Windows.
     #[serde(rename = "IniciarComWindows")]
     pub iniciar_com_windows: bool,
+    /// Larguras personalizadas das colunas, em pixels lógicos, por chave "pagina.coluna".
+    #[serde(rename = "LargurasDasColunas")]
+    pub larguras_colunas: BTreeMap<String, i32>,
 }
 
 /// Menor largura restaurável da janela salva.
@@ -150,6 +154,7 @@ impl Default for Configuracao {
             alerta_temperatura_ligado: false,
             limite_alerta_temperatura_c: 85,
             iniciar_com_windows: false,
+            larguras_colunas: BTreeMap::new(),
         }
     }
 }

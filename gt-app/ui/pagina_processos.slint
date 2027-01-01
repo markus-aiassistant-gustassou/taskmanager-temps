@@ -1,6 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { CabecalhoColuna } from "componentes.slint";
+import { CabecalhoColuna, DivisorColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaProcessos inherits Rectangle {
@@ -13,38 +13,149 @@ export component PaginaProcessos inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-rede: self.width - 96px;
-        property <length> x-disco: self.width - 180px;
-        property <length> x-gpu-motor: self.width - 260px;
         property <bool> gpu-memoria-visivel: Dados.mostrar-gpu-memoria && self.width >= 860px;
         property <bool> gpu-motor-visivel: Dados.mostrar-gpu-motor && self.width >= 860px;
-        property <length> x-gpu-memoria: conteudo.gpu-motor-visivel ? conteudo.x-gpu-motor - 108px : conteudo.x-disco - 108px;
-        property <length> x-memoria: conteudo.gpu-memoria-visivel ? conteudo.x-gpu-memoria - 108px : (conteudo.gpu-motor-visivel ? conteudo.x-gpu-motor - 100px : self.width - 280px);
-        property <length> x-cpu: conteudo.x-memoria - 70px;
-        property <length> x-status: conteudo.x-cpu - 110px;
         property <bool> mostrar-status: !(conteudo.gpu-memoria-visivel && conteudo.gpu-motor-visivel && conteudo.width < 800px);
-        property <length> largura-nome: (conteudo.mostrar-status ? conteudo.x-status : conteudo.x-cpu) - 12px;
 
-        Text { x: conteudo.x-cpu; y: 0; width: 70px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-cpu-total; font-size: 12px; color: Tema.texto-primario; }
-        Text { x: conteudo.x-memoria; y: 0; width: 100px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-memoria-total; font-size: 12px; color: Tema.texto-primario; }
-        Text { x: conteudo.x-disco; y: 0; width: 84px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-disco-total; font-size: 12px; color: Tema.texto-primario; }
-        Text { x: conteudo.x-rede; y: 0; width: 88px; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-rede-total; font-size: 12px; color: Tema.texto-primario; }
+        property <length> largura-status: Dados.largura-processos-status > 0px ? min(2000px, max(60px, Dados.largura-processos-status)) : 100px;
+        property <length> largura-cpu: Dados.largura-processos-cpu > 0px ? min(2000px, max(50px, Dados.largura-processos-cpu)) : 70px;
+        property <length> largura-memoria: Dados.largura-processos-memoria > 0px ? min(2000px, max(70px, Dados.largura-processos-memoria)) : 100px;
+        property <length> largura-gpu-memoria: Dados.largura-processos-gpu-memoria > 0px ? min(2000px, max(70px, Dados.largura-processos-gpu-memoria)) : 100px;
+        property <length> largura-gpu-motor: Dados.largura-processos-gpu-motor > 0px ? min(2000px, max(56px, Dados.largura-processos-gpu-motor)) : 72px;
+        property <length> largura-disco: Dados.largura-processos-disco > 0px ? min(2000px, max(60px, Dados.largura-processos-disco)) : 84px;
+        property <length> largura-rede: Dados.largura-processos-rede > 0px ? min(2000px, max(60px, Dados.largura-processos-rede)) : 88px;
+
+        property <int> n-colunas: 5 + (mostrar-status ? 1 : 0) + (gpu-memoria-visivel ? 1 : 0) + (gpu-motor-visivel ? 1 : 0);
+        property <length> soma-fixas: (mostrar-status ? largura-status : 0px) + largura-cpu + largura-memoria + (gpu-memoria-visivel ? largura-gpu-memoria : 0px) + (gpu-motor-visivel ? largura-gpu-motor : 0px) + largura-disco + largura-rede;
+        property <length> largura-nome: Dados.largura-processos-nome > 0px ? min(2000px, max(120px, Dados.largura-processos-nome)) : max(120px, self.width - soma-fixas - (n-colunas + 1) * 8px);
+
+        property <length> x-nome: 8px;
+        property <length> x-status: x-nome + largura-nome + 8px;
+        property <length> x-cpu: mostrar-status ? x-status + largura-status + 8px : x-nome + largura-nome + 8px;
+        property <length> x-memoria: x-cpu + largura-cpu + 8px;
+        property <length> x-gpu-memoria: x-memoria + largura-memoria + 8px;
+        property <length> x-gpu-motor: gpu-memoria-visivel ? x-gpu-memoria + largura-gpu-memoria + 8px : x-memoria + largura-memoria + 8px;
+        property <length> x-disco: gpu-motor-visivel ? x-gpu-motor + largura-gpu-motor + 8px : (gpu-memoria-visivel ? x-gpu-memoria + largura-gpu-memoria + 8px : x-memoria + largura-memoria + 8px);
+        property <length> x-rede: x-disco + largura-disco + 8px;
+        property <length> x-fim: x-rede + largura-rede + 8px;
+        property <length> largura-conteudo: max(self.width, x-fim);
+        property <length> maximo-rolagem: max(0px, largura-conteudo - self.width);
+
+        changed maximo-rolagem => {
+            if (rolagem.content-x < -maximo-rolagem) {
+                rolagem.content-x = -maximo-rolagem;
+            }
+        }
 
         Rectangle {
-            y: 22px;
+            y: 0;
             width: parent.width;
-            height: 28px;
+            height: 50px;
+            clip: true;
             background: transparent;
 
-            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-processos-coluna == "nome"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "nome"); } }
-            if conteudo.mostrar-status: CabecalhoColuna { x: conteudo.x-status; width: 100px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-processos-coluna == "status"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "status"); } }
-            CabecalhoColuna { x: conteudo.x-cpu; width: 70px; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-processos-coluna == "cpu"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "cpu"); } }
-            CabecalhoColuna { x: conteudo.x-memoria; width: 100px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-processos-coluna == "memoria"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "memoria"); } }
-            if conteudo.gpu-memoria-visivel: CabecalhoColuna { x: conteudo.x-gpu-memoria; width: 100px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA_GPU"); ativa: Dados.ord-processos-coluna == "gpu_memoria"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "gpu_memoria"); } }
-            if conteudo.gpu-motor-visivel: CabecalhoColuna { x: conteudo.x-gpu-motor; width: 72px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MOTOR_GPU"); ativa: Dados.ord-processos-coluna == "gpu_motor"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "gpu_motor"); } }
-            CabecalhoColuna { x: conteudo.x-disco; width: 84px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); ativa: Dados.ord-processos-coluna == "disco"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "disco"); } }
-            CabecalhoColuna { x: conteudo.x-rede; width: 88px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-processos-coluna == "rede"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "rede"); } }
-            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+            Rectangle {
+                x: rolagem.content-x;
+                width: conteudo.largura-conteudo;
+                height: parent.height;
+                background: transparent;
+
+                Text { x: conteudo.x-cpu; y: 0; width: conteudo.largura-cpu; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-cpu-total; overflow: elide; font-size: 12px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 0; width: conteudo.largura-memoria; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-memoria-total; overflow: elide; font-size: 12px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-disco; y: 0; width: conteudo.largura-disco; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-disco-total; overflow: elide; font-size: 12px; color: Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 0; width: conteudo.largura-rede; height: 22px; horizontal-alignment: right; vertical-alignment: bottom; text: Dados.processos-rede-total; overflow: elide; font-size: 12px; color: Tema.texto-primario; }
+
+                Rectangle {
+                    y: 22px;
+                    width: parent.width;
+                    height: 28px;
+                    background: transparent;
+
+                    CabecalhoColuna { x: conteudo.x-nome; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-processos-coluna == "nome"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "nome"); } }
+                    if conteudo.mostrar-status: CabecalhoColuna { x: conteudo.x-status; width: conteudo.largura-status; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-processos-coluna == "status"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "status"); } }
+                    CabecalhoColuna { x: conteudo.x-cpu; width: conteudo.largura-cpu; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-processos-coluna == "cpu"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "cpu"); } }
+                    CabecalhoColuna { x: conteudo.x-memoria; width: conteudo.largura-memoria; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-processos-coluna == "memoria"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "memoria"); } }
+                    if conteudo.gpu-memoria-visivel: CabecalhoColuna { x: conteudo.x-gpu-memoria; width: conteudo.largura-gpu-memoria; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA_GPU"); ativa: Dados.ord-processos-coluna == "gpu_memoria"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "gpu_memoria"); } }
+                    if conteudo.gpu-motor-visivel: CabecalhoColuna { x: conteudo.x-gpu-motor; width: conteudo.largura-gpu-motor; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MOTOR_GPU"); ativa: Dados.ord-processos-coluna == "gpu_motor"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "gpu_motor"); } }
+                    CabecalhoColuna { x: conteudo.x-disco; width: conteudo.largura-disco; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); ativa: Dados.ord-processos-coluna == "disco"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "disco"); } }
+                    CabecalhoColuna { x: conteudo.x-rede; width: conteudo.largura-rede; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-processos-coluna == "rede"; descendente: Dados.ord-processos-desc; clicou => { Dados.ordenar-cabecalho("processos", "rede"); } }
+
+                    DivisorColuna {
+                        x: conteudo.x-nome + conteudo.largura-nome;
+                        largura-inicial: conteudo.largura-nome;
+                        minima: 120px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-nome = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "nome", largura); }
+                        restaurou => { Dados.largura-processos-nome = 0px; Dados.largura-coluna-mudou("processos", "nome", 0px); }
+                    }
+                    if conteudo.mostrar-status: DivisorColuna {
+                        x: conteudo.x-status + conteudo.largura-status;
+                        largura-inicial: conteudo.largura-status;
+                        minima: 60px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-status = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "status", largura); }
+                        restaurou => { Dados.largura-processos-status = 0px; Dados.largura-coluna-mudou("processos", "status", 0px); }
+                    }
+                    DivisorColuna {
+                        x: conteudo.x-cpu + conteudo.largura-cpu;
+                        largura-inicial: conteudo.largura-cpu;
+                        minima: 50px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-cpu = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "cpu", largura); }
+                        restaurou => { Dados.largura-processos-cpu = 0px; Dados.largura-coluna-mudou("processos", "cpu", 0px); }
+                    }
+                    DivisorColuna {
+                        x: conteudo.x-memoria + conteudo.largura-memoria;
+                        largura-inicial: conteudo.largura-memoria;
+                        minima: 70px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-memoria = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "memoria", largura); }
+                        restaurou => { Dados.largura-processos-memoria = 0px; Dados.largura-coluna-mudou("processos", "memoria", 0px); }
+                    }
+                    if conteudo.gpu-memoria-visivel: DivisorColuna {
+                        x: conteudo.x-gpu-memoria + conteudo.largura-gpu-memoria;
+                        largura-inicial: conteudo.largura-gpu-memoria;
+                        minima: 70px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-gpu-memoria = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "gpu_memoria", largura); }
+                        restaurou => { Dados.largura-processos-gpu-memoria = 0px; Dados.largura-coluna-mudou("processos", "gpu_memoria", 0px); }
+                    }
+                    if conteudo.gpu-motor-visivel: DivisorColuna {
+                        x: conteudo.x-gpu-motor + conteudo.largura-gpu-motor;
+                        largura-inicial: conteudo.largura-gpu-motor;
+                        minima: 56px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-gpu-motor = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "gpu_motor", largura); }
+                        restaurou => { Dados.largura-processos-gpu-motor = 0px; Dados.largura-coluna-mudou("processos", "gpu_motor", 0px); }
+                    }
+                    DivisorColuna {
+                        x: conteudo.x-disco + conteudo.largura-disco;
+                        largura-inicial: conteudo.largura-disco;
+                        minima: 60px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-disco = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "disco", largura); }
+                        restaurou => { Dados.largura-processos-disco = 0px; Dados.largura-coluna-mudou("processos", "disco", 0px); }
+                    }
+                    DivisorColuna {
+                        x: conteudo.x-rede + conteudo.largura-rede;
+                        largura-inicial: conteudo.largura-rede;
+                        minima: 60px;
+                        maxima: 2000px;
+                        redimensionou(largura) => { Dados.largura-processos-rede = largura; }
+                        finalizou(largura) => { Dados.largura-coluna-mudou("processos", "rede", largura); }
+                        restaurou => { Dados.largura-processos-rede = 0px; Dados.largura-coluna-mudou("processos", "rede", 0px); }
+                    }
+
+                    Rectangle { y: 27px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+                }
+            }
         }
 
         rolagem := ListView {
@@ -52,22 +163,23 @@ export component PaginaProcessos inherits Rectangle {
             width: parent.width;
             height: parent.height - 50px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            content-width: conteudo.largura-conteudo;
             content-y <=> Dados.rolagem-processos;
 
             for linha[index] in Dados.processos : Rectangle {
-                width: parent.width;
+                width: conteudo.largura-conteudo;
                 height: 28px;
                 background: Dados.processo-selecionado == linha.pid ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                if conteudo.mostrar-status: Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                if conteudo.gpu-memoria-visivel: Text { x: conteudo.x-gpu-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.gpu-memoria; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                if conteudo.gpu-motor-visivel: Text { x: conteudo.x-gpu-motor; y: 4px; width: 72px; height: 20px; horizontal-alignment: right; text: linha.gpu-motor; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-nome; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if conteudo.mostrar-status: Text { x: conteudo.x-status; y: 4px; width: conteudo.largura-status; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: conteudo.largura-cpu; height: 20px; horizontal-alignment: right; text: linha.cpu; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: conteudo.largura-memoria; height: 20px; horizontal-alignment: right; text: linha.memoria; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if conteudo.gpu-memoria-visivel: Text { x: conteudo.x-gpu-memoria; y: 4px; width: conteudo.largura-gpu-memoria; height: 20px; horizontal-alignment: right; text: linha.gpu-memoria; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                if conteudo.gpu-motor-visivel: Text { x: conteudo.x-gpu-motor; y: 4px; width: conteudo.largura-gpu-motor; height: 20px; horizontal-alignment: right; text: linha.gpu-motor; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-disco; y: 4px; width: conteudo.largura-disco; height: 20px; horizontal-alignment: right; text: linha.disco; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: conteudo.largura-rede; height: 20px; horizontal-alignment: right; text: linha.rede; overflow: elide; font-size: 13px; color: Dados.processo-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
 
                 toque := TouchArea {
                     clicked => { Dados.processo-clicado(linha.pid); }

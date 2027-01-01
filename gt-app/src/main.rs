@@ -10,6 +10,7 @@ mod callbacks;
 mod callbacks_atualizacao;
 mod callbacks_lista;
 mod callbacks_dialogos;
+mod colunas;
 mod copiar;
 mod dialogos;
 mod dica_bandeja;

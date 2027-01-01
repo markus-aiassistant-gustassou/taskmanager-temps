@@ -88,13 +88,33 @@
 | `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
 | `copiar_selecionado` | 256-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
 | `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
-| `registrar` | 326-381 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas e clique no histórico. |
+| `registrar` | 326-383 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
 
 ### `callbacks.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `registrar_callbacks` | 18-340 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+
+### `colunas_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `chave_usa_pagina_e_coluna` | 6-8 | none | Chave de coluna junta pagina e coluna com ponto. |
+| `largura_positiva_arredonda_e_guarda` | 12-16 | none | Largura positiva e arredondada e guardada na chave da coluna. |
+| `largura_e_limitada_ao_minimo_e_ao_maximo` | 20-32 | none | Larguras fora da faixa sao limitadas ao minimo e ao maximo. |
+| `zero_ou_negativo_remove_a_personalizacao` | 36-45 | none | Zero ou valor negativo remove a personalizacao; remover de novo nao muda nada. |
+| `largura_igual_nao_muda` | 49-53 | none | Repetir a mesma largura nao conta como mudanca. |
+| `largura_invalida_e_ignorada` | 57-67 | none | Valores nao finitos sao ignorados sem tocar na configuracao. |
+
+### `colunas.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `chave_coluna` | 19-21 | `pagina: &str, coluna: &str` | Chave da largura de uma coluna no mapa de configuracao. |
+| `registrar_largura` | 24-41 | `config: &mut Configuracao, pagina: &str, coluna: &str, largura: f32` | Atualiza a largura personalizada de uma coluna e diz se a configuracao mudou. |
+| `aplicar_larguras` | 44-62 | `dados: &Dados, config: &Configuracao` | Copia as larguras guardadas para o modelo da interface. |
+| `registrar` | 65-75 | `dados: &Dados, estado: &Rc<RefCell<EstadoApp>>` | Liga o callback de redimensionamento das colunas. |
 
 ### `copiar.rs`
 
@@ -213,8 +233,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 66-106 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 114-387 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 67-107 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 115-388 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -467,12 +487,12 @@
 | --- | --- | --- | --- |
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `iniciar` | 44-49 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 52-227 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `pedidos_da_pagina` | 241-259 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
-| `test.temperaturas_nao_pede_desempenho` | 267-272 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
-| `test.desempenho_pede_sensores_restritos` | 276-281 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
-| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 285-291 | none | As demais paginas nao pedem desempenho nem sensores. |
+| `iniciar` | 44-50 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 53-228 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 242-260 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 268-273 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 277-282 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 286-292 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga_testes.rs`
 

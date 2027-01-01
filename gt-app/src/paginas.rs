@@ -45,6 +45,7 @@ pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
     let dados = ui.global::<Dados>();
     crate::idioma_app::aplicar_textos_gerais(ui, est);
     aplicar_config_dados(&dados, &est.config);
+    crate::colunas::aplicar_larguras(&dados, &est.config);
     crate::modelos_estado::publicar_inicial(ui, est);
 }
 
