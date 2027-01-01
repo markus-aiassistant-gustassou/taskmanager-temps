@@ -5,9 +5,11 @@ use gt_core::desempenho::{
     temperatura_gpu_exibida,
 };
 use gt_core::formatacao;
+use std::collections::VecDeque;
+
 use gt_core::grafico::{
-    caminho_serie, limite_escala_frequencia, maior_valor, serie_tem_linha, valor_atual,
-    AmostraFrequencia, JANELA_GRAFICO_SEGUNDOS,
+    caminho_serie, limite_escala_frequencia, maior_valor, media_janela, serie_tem_linha,
+    ultimo_ponto, valor_atual, AmostraFrequencia, JANELA_GRAFICO_SEGUNDOS,
 };
 use gt_core::idioma::{self, base, telas};
 use slint::{ComponentHandle, ModelRc, VecModel};
@@ -29,10 +31,17 @@ fn temperatura_do_cartao(valor: Option<f64>) -> (String, i32) {
     }
 }
 
-/// Grafico de frequencia da CPU em GHz.
-fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
+/// Monta um grafico de frequencia a partir de uma serie, com escala, media, pico e ultimo ponto.
+fn grafico_de_serie(
+    est: &EstadoApp,
+    chave_titulo: &str,
+    serie: &VecDeque<AmostraFrequencia>,
+    passo: f64,
+    minimo: f64,
+    formatar_valor: &dyn Fn(f64) -> String,
+    formatar_escala: &dyn Fn(f64) -> String,
+) -> Option<GraficoDesempenho> {
     let idioma = est.idioma;
-    let serie = &est.paginas.hist_frequencia_cpu;
     let dados: Vec<AmostraFrequencia> = serie.iter().copied().collect();
     let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
     let intervalo = est.config.intervalo_ms() as f64 / 1000.0;
@@ -40,61 +49,59 @@ fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
         return None;
     }
     let atual = valor_atual(&dados, agora, JANELA_GRAFICO_SEGUNDOS)?;
-    let maximo = limite_escala_frequencia(
-        maior_valor(&dados, agora, JANELA_GRAFICO_SEGUNDOS),
-        0.5,
-        1.0,
-    );
+    let pico = maior_valor(&dados, agora, JANELA_GRAFICO_SEGUNDOS);
+    let escala = limite_escala_frequencia(pico, passo, minimo);
+    let medio = media_janela(&dados, agora, JANELA_GRAFICO_SEGUNDOS).unwrap_or(atual);
+    let ponto = ultimo_ponto(&dados, agora, JANELA_GRAFICO_SEGUNDOS, escala)
+        .unwrap_or((59.0, 100.0));
     Some(GraficoDesempenho {
-        titulo: texto(idioma::texto(idioma, telas::DESEMPENHO_FREQ_CPU)),
-        valor: texto(format!(
-            "{} GHz",
-            formatacao::decimal(atual, 2, idioma)
-        )),
-        maximo: texto(format!(
-            "{} GHz",
-            formatacao::decimal(maximo, 1, idioma)
-        )),
+        titulo: texto(idioma::texto(idioma, chave_titulo)),
+        valor: texto(formatar_valor(atual)),
+        maximo: texto(formatar_escala(escala)),
         minimo: texto("0"),
         caminho: texto(caminho_serie(
             &dados,
             agora,
             JANELA_GRAFICO_SEGUNDOS,
             intervalo,
-            maximo,
+            escala,
         )),
+        resumo: texto(idioma::formatar(
+            idioma,
+            telas::DESEMPENHO_MEDIO_PICO,
+            &[&formatar_valor(medio), &formatar_valor(pico)],
+        )),
+        medio_escala: texto(formatar_escala(escala / 2.0)),
+        ultimo_x: ponto.0 as f32,
+        ultimo_y: ponto.1 as f32,
     })
+}
+
+/// Grafico de frequencia da CPU em GHz.
+fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
+    let idioma = est.idioma;
+    grafico_de_serie(
+        est,
+        telas::DESEMPENHO_FREQ_CPU,
+        &est.paginas.hist_frequencia_cpu,
+        0.5,
+        1.0,
+        &|valor| format!("{} GHz", formatacao::decimal(valor, 2, idioma)),
+        &|valor| format!("{} GHz", formatacao::decimal(valor, 1, idioma)),
+    )
 }
 
 /// Grafico de clock da GPU em MHz.
 fn grafico_gpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
-    let idioma = est.idioma;
-    let serie = &est.paginas.hist_clock_gpu;
-    let dados: Vec<AmostraFrequencia> = serie.iter().copied().collect();
-    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
-    let intervalo = est.config.intervalo_ms() as f64 / 1000.0;
-    if !serie_tem_linha(&dados, agora, JANELA_GRAFICO_SEGUNDOS, intervalo) {
-        return None;
-    }
-    let atual = valor_atual(&dados, agora, JANELA_GRAFICO_SEGUNDOS)?;
-    let maximo = limite_escala_frequencia(
-        maior_valor(&dados, agora, JANELA_GRAFICO_SEGUNDOS),
+    grafico_de_serie(
+        est,
+        telas::DESEMPENHO_CLOCK_GPU,
+        &est.paginas.hist_clock_gpu,
         100.0,
         500.0,
-    );
-    Some(GraficoDesempenho {
-        titulo: texto(idioma::texto(idioma, telas::DESEMPENHO_CLOCK_GPU)),
-        valor: texto(format!("{} MHz", arredondar(atual))),
-        maximo: texto(format!("{} MHz", arredondar(maximo))),
-        minimo: texto("0"),
-        caminho: texto(caminho_serie(
-            &dados,
-            agora,
-            JANELA_GRAFICO_SEGUNDOS,
-            intervalo,
-            maximo,
-        )),
-    })
+        &|valor| format!("{} MHz", arredondar(valor)),
+        &|valor| format!("{} MHz", arredondar(valor)),
+    )
 }
 
 /// Graficos de frequencia do cartao escolhido.

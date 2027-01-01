@@ -41,6 +41,7 @@ export component PaginaDesempenho inherits Rectangle {
                         text: cartao.temperatura;
                         overflow: elide;
                         font-size: 12px;
+                        font-weight: cartao.temperatura-nivel >= 2 ? 600 : 400;
                         color: cartao.temperatura-nivel >= 2 ? Tema.temperatura-alta : (cartao.temperatura-nivel == 1 ? Tema.temperatura-media : Tema.temperatura-baixa);
                     }
                     Path {
@@ -81,13 +82,13 @@ export component PaginaDesempenho inherits Rectangle {
             x: 16px;
             y: 48px;
             width: parent.width - 32px;
-            height: Dados.desempenho-frequencias.length * 116px;
+            height: Dados.desempenho-frequencias.length * 152px;
             background: transparent;
 
             for grafico[index] in Dados.desempenho-frequencias : Rectangle {
-                y: index * 116px;
+                y: index * 152px;
                 width: parent.width;
-                height: 108px;
+                height: 144px;
                 border-radius: 4px;
                 border-width: 1px;
                 border-color: Tema.linha-grade;
@@ -98,9 +99,9 @@ export component PaginaDesempenho inherits Rectangle {
 
                 Rectangle {
                     x: 10px;
-                    y: 28px;
+                    y: 30px;
                     width: parent.width - 20px;
-                    height: 64px;
+                    height: 88px;
                     background: transparent;
 
                     Rectangle { x: 0; y: 0; width: parent.width; height: 1px; background: Tema.linha-grade; }
@@ -117,23 +118,34 @@ export component PaginaDesempenho inherits Rectangle {
                         stroke-width: 2px;
                         fill: transparent;
                     }
+                    Rectangle {
+                        x: grafico.ultimo-x * parent.width / 60 - 3px;
+                        y: grafico.ultimo-y * parent.height / 100 - 3px;
+                        width: 7px;
+                        height: 7px;
+                        border-radius: 3.5px;
+                        background: Tema.destaque;
+                    }
                 }
 
-                Text { x: 10px; y: 93px; text: grafico.maximo; font-size: 10px; color: Tema.texto-secundario; }
-                Text { x: parent.width - 60px; y: 93px; width: 50px; horizontal-alignment: right; text: grafico.minimo; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: 14px; y: 33px; text: grafico.maximo; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: 14px; y: 68px; text: grafico.medio-escala; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: 14px; y: 103px; text: grafico.minimo; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: 10px; y: 122px; text: grafico.resumo; font-size: 10px; color: Tema.texto-secundario; }
+                Text { x: parent.width - 170px; y: 122px; width: 160px; height: 14px; horizontal-alignment: right; text: Dados.traduzir(Dados.idioma, "DESEMPENHO_JANELA_60S"); font-size: 10px; color: Tema.texto-secundario; }
             }
         }
 
         if Dados.desempenho-info.length == 0: Text {
             x: 16px;
-            y: 52px + Dados.desempenho-frequencias.length * 116px;
+            y: 52px + Dados.desempenho-frequencias.length * 152px;
             text: Dados.desempenho-estado;
             font-size: 13px;
             color: Tema.texto-secundario;
         }
 
         rolagemInfo := Flickable {
-            y: 52px + Dados.desempenho-frequencias.length * 116px;
+            y: 52px + Dados.desempenho-frequencias.length * 152px;
             width: parent.width;
             height: parent.height - self.y;
             content-width: self.width;

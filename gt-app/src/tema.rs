@@ -27,6 +27,9 @@ struct Paleta {
     temperatura_baixa: u32,
     temperatura_media: u32,
     temperatura_alta: u32,
+    aviso_fundo: u32,
+    aviso_borda: u32,
+    aviso_texto: u32,
     desabilitado: u32,
     cartao_borda: u32,
     controle_fundo: u32,
@@ -61,6 +64,9 @@ const CLARO: Paleta = Paleta {
     temperatura_baixa: 0x1F4E79,
     temperatura_media: 0x8A4B00,
     temperatura_alta: 0xB3261E,
+    aviso_fundo: 0xFEF3C7,
+    aviso_borda: 0xC9A227,
+    aviso_texto: 0x713F12,
     desabilitado: 0x9A9A9A,
     cartao_borda: 0xDEDEDE,
     controle_fundo: 0xFFFFFF,
@@ -95,6 +101,9 @@ const ESCURO: Paleta = Paleta {
     temperatura_baixa: 0xC8E1FF,
     temperatura_media: 0xF0AA3C,
     temperatura_alta: 0xE8645A,
+    aviso_fundo: 0x332B1A,
+    aviso_borda: 0x7A5A1F,
+    aviso_texto: 0xF0D49A,
     desabilitado: 0x6E6E6E,
     cartao_borda: 0x3A3A3A,
     controle_fundo: 0x2B2B2B,
@@ -132,6 +141,9 @@ fn alto_contraste() -> Paleta {
         temperatura_baixa: sistema.texto,
         temperatura_media: sistema.texto,
         temperatura_alta: sistema.texto,
+        aviso_fundo: sistema.janela,
+        aviso_borda: sistema.moldura,
+        aviso_texto: sistema.texto,
         desabilitado: sistema.texto_cinza,
         cartao_borda: sistema.moldura,
         controle_fundo: sistema.janela,
@@ -185,6 +197,9 @@ pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
     tema.set_temperatura_baixa(cor(paleta.temperatura_baixa));
     tema.set_temperatura_media(cor(paleta.temperatura_media));
     tema.set_temperatura_alta(cor(paleta.temperatura_alta));
+    tema.set_aviso_fundo(cor(paleta.aviso_fundo));
+    tema.set_aviso_borda(cor(paleta.aviso_borda));
+    tema.set_aviso_texto(cor(paleta.aviso_texto));
     tema.set_desabilitado(cor(paleta.desabilitado));
     tema.set_cartao_borda(cor(paleta.cartao_borda));
     tema.set_controle_fundo(cor(paleta.controle_fundo));
@@ -248,6 +263,11 @@ mod test {
                     "contraste {razao:.2} abaixo de 4.5 para {cor_temperatura:#08x}"
                 );
             }
+            let razao_aviso = contraste(paleta.aviso_texto, paleta.aviso_fundo);
+            assert!(
+                razao_aviso >= 4.5,
+                "contraste do aviso {razao_aviso:.2} abaixo de 4.5"
+            );
         }
     }
 

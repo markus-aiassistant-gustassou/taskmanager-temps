@@ -74,6 +74,10 @@ export struct LinhaTemperatura {
     valor: string,
     minmax: string,
     barra: float,
+    // Faixa da temperatura: 0 baixa, 1 media, 2 alta, 3 neutro (nao e temperatura), -1 sem leitura.
+    nivel: int,
+    // Rotulo textual da faixa, vazio quando normal ou neutro.
+    status: string,
 }
 
 export struct CartaoDesempenho {
@@ -93,6 +97,11 @@ export struct GraficoDesempenho {
     maximo: string,
     minimo: string,
     caminho: string,
+    resumo: string,
+    medio-escala: string,
+    // Ultimo ponto do traco na caixa 60x100 do caminho, para o marcador final.
+    ultimo-x: float,
+    ultimo-y: float,
 }
 
 export struct LinhaMenu {
@@ -134,6 +143,7 @@ export global Dados {
     in-out property <string> temperatura-aviso: "";
     in-out property <bool> temperatura-mostrar-instalar: false;
     in-out property <string> temperatura-texto-instalar: "";
+    in-out property <string> temperatura-quente: "";
 
     in-out property <[LinhaHistorico]> historico: [];
     in-out property <string> historico-resumo: "";

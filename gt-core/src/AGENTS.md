@@ -154,6 +154,24 @@
 | `test.temperatura_formata` | 283-287 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
 | `test.data_por_idioma` | 291-296 | none | A data segue a ordem do idioma. |
 
+### `grafico_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `frequencia_cpu_prefere_sensor_e_cai_na_velocidade` | 7-30 | none | Frequencia da CPU prefere o sensor e cai na velocidade do Windows. |
+| `clock_gpu_ausente_quando_sem_leitura` | 34-42 | none | Clock da GPU so aparece quando o sensor informa valor valido. |
+| `limite_escala_arredonda_para_cima_com_folga` | 46-52 | none | Escala arredonda para cima com folga e respeita o minimo. |
+| `amostra` | 55-57 | `instante: f64, valor: Option<f64>` | Cria uma amostra de frequencia para os testes. |
+| `caminho_serie_usa_janela_de_sessenta_segundos` | 61-67 | none | O caminho usa a janela de 60 segundos reais, nao 60 amostras. |
+| `lacuna_maior_que_intervalo_quebra_linha` | 71-78 | none | Lacuna maior que o intervalo esperado quebra o traco sem virar zero. |
+| `amostra_none_quebra_linha` | 82-93 | none | Amostra sem leitura quebra o seguimento e nao vira zero. |
+| `intervalo_rapido_define_o_limite_da_lacuna` | 97-102 | none | Intervalo rapido liga pontos proximos e separa pontos distantes. |
+| `amostras_fora_da_janela_sao_ignoradas` | 106-119 | none | Amostras fora da janela nao aparecem nem contam para atual e maximo. |
+| `media_e_menor_da_janela_ignoram_invalidas_e_fora_da_janela` | 123-133 | none | Media e menor valor da janela ignoram amostra sem leitura e fora da janela. |
+| `media_e_menor_sem_valido_na_janela_sao_none` | 137-143 | none | Sem amostra valida na janela, media e menor valor nao existem. |
+| `ultimo_ponto_usa_ultima_amostra_valida_da_janela` | 147-159 | none | Ultimo ponto valido usa a mesma caixa 60x100 do caminho da serie. |
+| `serie_tem_linha_exige_par_seguido` | 163-169 | none | Duas amostras validas seguidas formam linha; isoladas nao. |
+
 ### `grafico.rs`
 
 | Function | Lines | Parameters | Description |
@@ -164,21 +182,14 @@
 | `amostras_visiveis` | 42-58 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Amostras dentro da janela de tempo, em ordem de coleta. |
 | `valor_atual` | 61-70 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Ultimo valor valido dentro da janela de tempo. |
 | `maior_valor` | 73-79 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Maior valor valido dentro da janela de tempo. |
-| `frequencia_cpu_para_grafico` | 82-94 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Frequencia da CPU para o grafico, com o sensor tendo prioridade. |
-| `clock_gpu_para_grafico` | 97-101 | `sensores: Option<&SensoresLeitura>` | Clock da GPU para o grafico, quando o sensor informa valor valido. |
-| `limite_escala_frequencia` | 104-114 | `maximo_observado: f64, passo: f64, minimo: f64` | Limite superior da escala, com folga e arredondado pelo passo. |
-| `serie_tem_linha` | 117-141 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64` | Diz se ha um par seguido de amostras validas dentro da janela. |
-| `caminho_serie` | 144-178 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho SVG do grafico na janela de tempo, quebrando lacunas. |
-| `test.frequencia_cpu_prefere_sensor_e_cai_na_velocidade` | 186-209 | none | Frequencia da CPU prefere o sensor e cai na velocidade do Windows. |
-| `test.clock_gpu_ausente_quando_sem_leitura` | 213-221 | none | Clock da GPU so aparece quando o sensor informa valor valido. |
-| `test.limite_escala_arredonda_para_cima_com_folga` | 225-231 | none | Escala arredonda para cima com folga e respeita o minimo. |
-| `test.amostra` | 234-236 | `instante: f64, valor: Option<f64>` | Cria uma amostra de frequencia para os testes. |
-| `test.caminho_serie_usa_janela_de_sessenta_segundos` | 240-246 | none | O caminho usa a janela de 60 segundos reais, nao 60 amostras. |
-| `test.lacuna_maior_que_intervalo_quebra_linha` | 250-257 | none | Lacuna maior que o intervalo esperado quebra o traco sem virar zero. |
-| `test.amostra_none_quebra_linha` | 261-272 | none | Amostra sem leitura quebra o seguimento e nao vira zero. |
-| `test.intervalo_rapido_define_o_limite_da_lacuna` | 276-281 | none | Intervalo rapido liga pontos proximos e separa pontos distantes. |
-| `test.amostras_fora_da_janela_sao_ignoradas` | 285-298 | none | Amostras fora da janela nao aparecem nem contam para atual e maximo. |
-| `test.serie_tem_linha_exige_par_seguido` | 302-308 | none | Duas amostras validas seguidas formam linha; isoladas nao. |
+| `media_janela` | 82-96 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Media dos valores validos dentro da janela de tempo. |
+| `menor_valor` | 99-107 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Menor valor valido dentro da janela de tempo. |
+| `frequencia_cpu_para_grafico` | 110-122 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Frequencia da CPU para o grafico, com o sensor tendo prioridade. |
+| `clock_gpu_para_grafico` | 125-129 | `sensores: Option<&SensoresLeitura>` | Clock da GPU para o grafico, quando o sensor informa valor valido. |
+| `limite_escala_frequencia` | 132-142 | `maximo_observado: f64, passo: f64, minimo: f64` | Limite superior da escala, com folga e arredondado pelo passo. |
+| `serie_tem_linha` | 145-169 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64` | Diz se ha um par seguido de amostras validas dentro da janela. |
+| `caminho_serie` | 172-206 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho SVG do grafico na janela de tempo, quebrando lacunas. |
+| `ultimo_ponto` | 209-230 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, maximo: f64` | Ultimo ponto valido da janela, nas mesmas coordenadas do caminho da serie. |
 
 ### `historico_agregador.rs`
 

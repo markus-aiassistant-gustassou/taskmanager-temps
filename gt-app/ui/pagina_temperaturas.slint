@@ -12,7 +12,18 @@ export component PaginaTemperaturas inherits Rectangle {
         background: transparent;
 
         Text { x: 0; y: 2px; text: Dados.temperatura-resumo; font-size: 14px; color: Tema.texto-primario; }
-        Text { x: 0; y: 22px; text: Dados.temperatura-detalhe; font-size: 12px; color: Tema.texto-secundario; }
+        if Dados.temperaturas.length > 0: Text { x: 0; y: 22px; text: Dados.temperatura-detalhe; font-size: 12px; color: Tema.texto-secundario; }
+        if Dados.temperatura-quente != "": Text {
+            x: 210px;
+            y: 4px;
+            width: parent.width - 210px;
+            height: 16px;
+            horizontal-alignment: right;
+            text: Dados.temperatura-quente;
+            overflow: elide;
+            font-size: 12px;
+            color: Tema.texto-secundario;
+        }
 
         if Dados.temperatura-aviso != "": Rectangle {
             x: 0;
@@ -21,10 +32,10 @@ export component PaginaTemperaturas inherits Rectangle {
             height: 34px;
             border-radius: 4px;
             border-width: 1px;
-            border-color: #7A5A1F;
-            background: #332B1A;
+            border-color: Tema.aviso-borda;
+            background: Tema.aviso-fundo;
 
-            Text { x: 12px; y: 8px; width: parent.width - (Dados.temperatura-mostrar-instalar ? 184px : 24px); height: 18px; text: Dados.temperatura-aviso; overflow: elide; font-size: 12px; color: #F0D49A; }
+            Text { x: 12px; y: 8px; width: parent.width - (Dados.temperatura-mostrar-instalar ? 184px : 24px); height: 18px; text: Dados.temperatura-aviso; overflow: elide; font-size: 12px; color: Tema.aviso-texto; }
 
             if Dados.temperatura-mostrar-instalar: BotaoCabecalho {
                 x: parent.width - 160px;
@@ -34,6 +45,16 @@ export component PaginaTemperaturas inherits Rectangle {
                 rotulo-acessivel: Dados.traduzir(Dados.idioma, "TEMP_INSTALAR_ACESSIVEL");
                 clicou => { Dados.instalar-pawnio(); }
             }
+        }
+
+        if Dados.temperaturas.length == 0: Text {
+            x: 0;
+            y: 90px;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: Dados.temperatura-detalhe;
+            font-size: 13px;
+            color: Tema.texto-secundario;
         }
 
         rolagem := Flickable {
@@ -81,7 +102,16 @@ export component PaginaTemperaturas inherits Rectangle {
                         horizontal-alignment: right;
                         text: linha.valor;
                         font-size: 20px;
-                        color: Tema.texto-primario;
+                        color: linha.nivel >= 2 ? Tema.temperatura-alta : (linha.nivel == 1 ? Tema.temperatura-media : (linha.nivel == 0 ? Tema.temperatura-baixa : Tema.texto-primario));
+                    }
+                    if linha.cabecalho && linha.status != "": Text {
+                        x: parent.width - 140px;
+                        y: 32px;
+                        width: 126px;
+                        horizontal-alignment: right;
+                        text: linha.status;
+                        font-size: 10px;
+                        color: linha.nivel >= 2 ? Tema.temperatura-alta : Tema.temperatura-media;
                     }
                     if !linha.cabecalho: Text {
                         x: 14px;
@@ -91,7 +121,7 @@ export component PaginaTemperaturas inherits Rectangle {
                         text: linha.titulo;
                         overflow: elide;
                         font-size: 13px;
-                        color: Tema.texto-primario;
+                        color: linha.nivel == -1 ? Tema.desabilitado : Tema.texto-primario;
                     }
                     if !linha.cabecalho: Text {
                         x: 14px;
@@ -105,17 +135,31 @@ export component PaginaTemperaturas inherits Rectangle {
                     }
                     if !linha.cabecalho: Rectangle {
                         x: parent.width - 250px;
-                        y: 18px;
+                        y: 17px;
                         width: 150px;
-                        height: 4px;
-                        border-radius: 2px;
+                        height: 6px;
+                        border-radius: 3px;
                         background: Tema.linha-grade;
 
                         Rectangle {
                             width: 150px * linha.barra;
-                            height: 4px;
-                            border-radius: 2px;
-                            background: Tema.destaque;
+                            height: 6px;
+                            border-radius: 3px;
+                            background: linha.nivel >= 2 ? Tema.temperatura-alta : (linha.nivel == 1 ? Tema.temperatura-media : (linha.nivel == 0 ? Tema.temperatura-baixa : Tema.destaque));
+                        }
+                        if linha.nivel >= 0 && linha.nivel <= 2: Rectangle {
+                            x: 86px;
+                            y: -1px;
+                            width: 1px;
+                            height: 8px;
+                            background: Tema.temperatura-media;
+                        }
+                        if linha.nivel >= 0 && linha.nivel <= 2: Rectangle {
+                            x: 118px;
+                            y: -1px;
+                            width: 1px;
+                            height: 8px;
+                            background: Tema.temperatura-alta;
                         }
                     }
                     if !linha.cabecalho: Text {
@@ -125,7 +169,16 @@ export component PaginaTemperaturas inherits Rectangle {
                         horizontal-alignment: right;
                         text: linha.valor;
                         font-size: 14px;
-                        color: Tema.texto-primario;
+                        color: linha.nivel >= 2 ? Tema.temperatura-alta : (linha.nivel == 1 ? Tema.temperatura-media : (linha.nivel == 0 ? Tema.temperatura-baixa : (linha.nivel == -1 ? Tema.desabilitado : Tema.texto-primario)));
+                    }
+                    if !linha.cabecalho && linha.status != "": Text {
+                        x: parent.width - 92px;
+                        y: 27px;
+                        width: 78px;
+                        horizontal-alignment: right;
+                        text: linha.status;
+                        font-size: 10px;
+                        color: linha.nivel >= 2 ? Tema.temperatura-alta : Tema.temperatura-media;
                     }
                 }
             }

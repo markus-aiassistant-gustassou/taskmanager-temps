@@ -169,11 +169,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `temperatura_do_cartao` | 22-30 | `valor: Option<f64>` | Texto e nivel de cor da temperatura de um cartao. |
-| `grafico_cpu` | 33-67 | `est: &EstadoApp` | Grafico de frequencia da CPU em GHz. |
-| `grafico_gpu` | 70-98 | `est: &EstadoApp` | Grafico de clock da GPU em MHz. |
-| `montar_graficos` | 101-107 | `est: &EstadoApp, id: usize` | Graficos de frequencia do cartao escolhido. |
-| `definir_desempenho` | 110-276 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido. |
+| `temperatura_do_cartao` | 24-32 | `valor: Option<f64>` | Texto e nivel de cor da temperatura de um cartao. |
+| `grafico_de_serie` | 35-78 | `est: &EstadoApp, chave_titulo: &str, serie: &VecDeque<AmostraFrequencia>, passo: f64, minimo: f64, formatar_valor: &dyn Fn(f64) -> String, formatar_escala: &dyn Fn(f64) -> String` | Monta um grafico de frequencia a partir de uma serie, com escala, media, pico e ultimo ponto. |
+| `grafico_cpu` | 81-92 | `est: &EstadoApp` | Grafico de frequencia da CPU em GHz. |
+| `grafico_gpu` | 95-105 | `est: &EstadoApp` | Grafico de clock da GPU em MHz. |
+| `montar_graficos` | 108-114 | `est: &EstadoApp, id: usize` | Graficos de frequencia do cartao escolhido. |
+| `definir_desempenho` | 117-283 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido. |
 
 ### `modelos_desempenho_info.rs`
 
@@ -267,13 +268,23 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `arredondar` | 13-15 | `valor: f64` | Formata um numero sem casas decimais, arredondando para inteiro. |
-| `grupo_chave` | 18-27 | `grupo: GrupoSensor` | Chave do nome exibido do grupo de sensores. |
-| `sensores_do_grupo` | 30-43 | `leitura: &'a SensoresLeitura, grupo: GrupoSensor` | Sensores da leitura que pertencem ao grupo pedido. |
-| `valor_sensor` | 46-60 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Formata o valor atual do sensor com a unidade. |
-| `fracao_barra` | 63-72 | `sensor: &LeituraSensor` | Fracao de preenchimento da barra de um sensor. |
-| `minmax_sensor` | 75-84 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e maximo do sensor, quando medidos. |
-| `definir_temperaturas` | 87-205 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+| `sensor_legivel` | 21-23 | `sensor: &LeituraSensor` | Diz se o sensor tem leitura que pode ser exibida. |
+| `nivel_sensor` | 27-36 | `sensor: &LeituraSensor` | Faixa de cor de um sensor: 0 baixa, 1 media, 2 alta, 3 neutro, -1 sem leitura. |
+| `nivel_grupo` | 39-52 | `sensores: &[&LeituraSensor]` | Faixa do cabecalho do grupo, pela maior temperatura legivel do grupo. |
+| `status_nivel` | 55-61 | `idioma: idioma::Idioma, nivel: i32` | Rotulo textual da faixa, vazio quando normal, neutro ou sem leitura. |
+| `mais_quente` | 64-85 | `leitura: &SensoresLeitura` | Sensor em °C mais quente da leitura, com grupo, nome e valor. |
+| `arredondar` | 88-90 | `valor: f64` | Formata um numero sem casas decimais, arredondando para inteiro. |
+| `grupo_chave` | 93-102 | `grupo: GrupoSensor` | Chave do nome exibido do grupo de sensores. |
+| `sensores_do_grupo` | 105-118 | `leitura: &'a SensoresLeitura, grupo: GrupoSensor` | Sensores da leitura que pertencem ao grupo pedido. |
+| `valor_sensor` | 121-138 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Formata o valor atual do sensor com a unidade. |
+| `fracao_barra` | 141-153 | `sensor: &LeituraSensor` | Fracao de preenchimento da barra de um sensor. |
+| `minmax_sensor` | 156-173 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
+| `definir_temperaturas` | 176-313 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+| `test.sensor` | 321-327 | `nome: &str, valor: f64, unidade: &str` | Monta um sensor com os campos que cada teste varia. |
+| `test.nivel_sensor_por_faixa_unidade_e_leitura` | 331-340 | none | Nivel segue a faixa de temperatura; RPM e neutro; sem leitura e -1. |
+| `test.valor_sensor_sem_leitura_vira_travessao` | 344-356 | none | Sensor sem leitura vira travessao, nunca um zero falso. |
+| `test.minmax_sensor_parcial_mostra_so_o_lado_que_existe` | 360-375 | none | Minimo ou maximo sozinho aparece; os dois juntos seguem o texto atual. |
+| `test.mais_quente_escolhe_o_maior_e_ignora_sem_leitura` | 379-396 | none | Mais quente e o maior em °C com leitura, ignorando sensor sem leitura. |
 
 ### `notas.rs`
 
@@ -335,14 +346,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `alto_contraste` | 112-147 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
-| `cor` | 150-156 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
-| `aplicar` | 159-201 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
-| `escuro_pela_configuracao` | 204-210 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
-| `test.luminancia` | 217-227 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
-| `test.contraste` | 230-234 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
-| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 238-252 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
-| `test.texto_selecionado_tem_contraste` | 256-266 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
+| `alto_contraste` | 121-159 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
+| `cor` | 162-168 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
+| `aplicar` | 171-216 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
+| `escuro_pela_configuracao` | 219-225 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
+| `test.luminancia` | 232-242 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
+| `test.contraste` | 245-249 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
+| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 253-272 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
+| `test.texto_selecionado_tem_contraste` | 276-286 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
 
 ### `textos.rs`
 
