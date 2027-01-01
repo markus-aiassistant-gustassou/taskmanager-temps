@@ -223,24 +223,41 @@
 | `diagnostico` | 180-243 | `caminho: &str` | Diagnostico curto de assinatura para sondas: codigo, assunto e cadeia. |
 | `test.cadeia_de_kernel32_e_confiavel` | 252-256 | none | A cadeia do certificado de um binario assinado do sistema monta sem erro. |
 
+### `contadores_pdh_bloco.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ler_nome` | 38-49 | `ponteiro: *const u16` | Copia um nome de instancia terminado em zero vindo do buffer do PDH. |
+| `ler_em_bloco` | 52-121 | `handle: *mut c_void` | Le todas as instancias de um contador em uma chamada ao PDH. |
+
+### `contadores_pdh_instancias.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `enumerar_instancias` | 27-80 | `categoria: &str` | Enumera as instancias de uma categoria com `PdhEnumObjectItemsW`. |
+| `nome_objeto_localizado` | 84-114 | `ingles: &str` | Traduz o nome ingles de um objeto de desempenho para o nome localizado do Windows, consultando as tabelas do Perflib uma unica vez. |
+| `dividir_multi_string` | 117-131 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
+
 ### `contadores_pdh.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ler_nome` | 56-67 | `ponteiro: *const u16` | Copia um nome de instancia terminado em zero vindo do buffer do PDH. |
-| `ContadoresPdh.new` | 87-100 | none | Abre a consulta vazia. |
-| `ContadoresPdh.registrar` | 103-108 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
-| `ContadoresPdh.preparar_contador` | 112-134 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador ainda nao tentado e guarda o handle. |
-| `ContadoresPdh.coletar` | 137-180 | `&mut self` | Coleta todos os contadores e atualiza os valores por instancia. |
-| `ContadoresPdh.instancias` | 183-185 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima coleta. |
-| `ContadoresPdh.ler` | 188-195 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
-| `ContadoresPdh.tentar_pid` | 198-205 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
-| `ContadoresPdh.ler_em_bloco` | 208-277 | `&self, handle: Handle` | Le todas as instancias de um contador em uma chamada ao PDH. |
-| `ContadoresPdh.fechar` | 280-292 | `&mut self` | Fecha a consulta uma unica vez. |
-| `ContadoresPdh.default` | 297-299 | none | Consulta nova, como `new`. |
-| `ContadoresPdh.drop` | 304-306 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
-| `test.tenta_pid_da_instancia` | 315-323 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
-| `test.consulta_em_bloco_abre_e_coleta` | 327-336 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
+| `bloco_vazio_pede_reserva` | 37-39 | `quantidade_itens: usize` | Verdadeiro quando a leitura em bloco sem itens pede o caminho reserva. |
+| `ContadoresPdh.new` | 61-76 | none | Abre a consulta vazia. |
+| `ContadoresPdh.registrar` | 79-84 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
+| `ContadoresPdh.preparar_contador` | 88-110 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador ainda nao tentado e guarda o handle. |
+| `ContadoresPdh.coletar` | 113-164 | `&mut self` | Coleta todos os contadores e atualiza os valores por instancia. |
+| `ContadoresPdh.instancias` | 167-169 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima coleta. |
+| `ContadoresPdh.ler` | 172-179 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
+| `ContadoresPdh.tentar_pid` | 182-189 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
+| `ContadoresPdh.ler_reserva` | 192-254 | `&mut self, categoria: &str, contador: &str` | Le um contador instancia por instancia, o caminho reserva do bloco. |
+| `ContadoresPdh.fechar` | 257-277 | `&mut self` | Fecha a consulta uma unica vez. |
+| `ContadoresPdh.default` | 282-284 | none | Consulta nova, como `new`. |
+| `ContadoresPdh.drop` | 289-291 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
+| `test.tenta_pid_da_instancia` | 300-308 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `test.bloco_com_itens_nao_pede_reserva` | 312-314 | none | Leitura em bloco com itens nao pede o caminho reserva. |
+| `test.bloco_vazio_pede_reserva` | 318-320 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
+| `test.consulta_em_bloco_abre_e_coleta` | 324-333 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
 
 ### `desempenho_discos.rs`
 

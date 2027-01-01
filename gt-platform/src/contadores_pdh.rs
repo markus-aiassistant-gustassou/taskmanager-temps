@@ -1,31 +1,17 @@
 //! Contadores de desempenho do Windows (PDH) lidos em bloco.
 //!
 //! Cada par categoria e contador entra com um curinga de instancia e a leitura
-//! traz todas as instancias de uma vez. Isso evita enumerar objetos, traduzir
-//! nomes pelo registro e criar um contador para cada instancia.
+//! traz todas as instancias de uma vez. Quando o bloco de um contador volta
+//! vazio, o caminho reserva le instancia por instancia, como antes de 0.14.0.
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 
+use crate::contadores_pdh_bloco::{ler_em_bloco, ValorFormatado, FORMATO_DOUBLE};
+use crate::contadores_pdh_instancias::enumerar_instancias;
 use crate::hawk::winapi::para_wide;
 
 type Handle = *mut c_void;
-
-const FORMATO_DOUBLE: u32 = 0x0000_0200;
-const PDH_MORE_DATA: u32 = 0x8000_07D2;
-
-#[repr(C)]
-struct ValorFormatado {
-    status: u32,
-    _reservado: u32,
-    valor: f64,
-}
-
-#[repr(C)]
-struct ItemValor {
-    nome: *mut u16,
-    valor: ValorFormatado,
-}
 
 #[link(name = "pdh")]
 unsafe extern "system" {
@@ -37,33 +23,19 @@ unsafe extern "system" {
         contador: *mut Handle,
     ) -> u32;
     fn PdhCollectQueryData(consulta: Handle) -> u32;
-    fn PdhGetFormattedCounterArrayW(
+    fn PdhGetFormattedCounterValue(
         contador: Handle,
         formato: u32,
-        tamanho_buffer: *mut u32,
-        itens: *mut u32,
-        buffer: *mut c_void,
+        tipo_retornado: *mut u32,
+        valor: *mut ValorFormatado,
     ) -> u32;
+    fn PdhRemoveCounter(contador: Handle) -> u32;
     fn PdhCloseQuery(consulta: Handle) -> u32;
 }
 
-/// Copia um nome de instancia terminado em zero vindo do buffer do PDH.
-///
-/// # Safety
-///
-/// `ponteiro` precisa apontar para uma cadeia UTF-16 terminada em zero viva
-/// durante a leitura.
-unsafe fn ler_nome(ponteiro: *const u16) -> String {
-    let mut unidades: Vec<u16> = Vec::new();
-    for posicao in 0..1024 {
-        // SAFETY: o chamador garante que a cadeia existe na memoria.
-        let unidade = unsafe { *ponteiro.add(posicao) };
-        if unidade == 0 {
-            break;
-        }
-        unidades.push(unidade);
-    }
-    String::from_utf16_lossy(&unidades)
+/// Verdadeiro quando a leitura em bloco sem itens pede o caminho reserva.
+fn bloco_vazio_pede_reserva(quantidade_itens: usize) -> bool {
+    quantidade_itens == 0
 }
 
 /// Consulta PDH com todos os contadores lidos em bloco.
@@ -74,6 +46,8 @@ pub struct ContadoresPdh {
     falhos: HashSet<String>,
     valores: HashMap<String, HashMap<String, f64>>,
     instancias: HashMap<String, Vec<String>>,
+    reserva: HashMap<String, Handle>,
+    falhos_reserva: HashSet<String>,
     /// Verdadeiro quando a consulta abriu.
     pub disponivel: bool,
 }
@@ -95,6 +69,8 @@ impl ContadoresPdh {
             falhos: HashSet::new(),
             valores: HashMap::new(),
             instancias: HashMap::new(),
+            reserva: HashMap::new(),
+            falhos_reserva: HashSet::new(),
             disponivel: retorno == 0 && !consulta.is_null(),
         }
     }
@@ -159,9 +135,17 @@ impl ContadoresPdh {
         }
         let mut novos_valores: HashMap<String, HashMap<String, f64>> = HashMap::new();
         let mut por_categoria: HashMap<String, Vec<String>> = HashMap::new();
-        for (chave, handle) in &self.contadores {
+        let handles: Vec<(String, Handle)> =
+            self.contadores.iter().map(|(c, h)| (c.clone(), *h)).collect();
+        for (chave, handle) in &handles {
             let categoria = chave.split_once('|').map_or("", |(antes, _)| antes);
-            let itens = self.ler_em_bloco(*handle);
+            let contador = chave.split_once('|').map_or("", |(_, depois)| depois);
+            let itens = ler_em_bloco(*handle);
+            let itens = if bloco_vazio_pede_reserva(itens.len()) {
+                self.ler_reserva(categoria, contador)
+            } else {
+                itens
+            };
             let mut mapa: HashMap<String, f64> = HashMap::with_capacity(itens.len());
             let nomes = por_categoria.entry(categoria.to_string()).or_default();
             for (nome, valor) in itens {
@@ -204,74 +188,67 @@ impl ContadoresPdh {
         resto[..fim].parse::<u32>().ok()
     }
 
-    /// Le todas as instancias de um contador em uma chamada ao PDH.
-    fn ler_em_bloco(&self, handle: Handle) -> Vec<(String, f64)> {
-        let mut resultado: Vec<(String, f64)> = Vec::new();
-        let mut tamanho: u32 = 0;
-        let mut quantidade: u32 = 0;
-        // SAFETY: buffer nulo mede o tamanho necessario e a quantidade de itens.
-        let retorno = unsafe {
-            PdhGetFormattedCounterArrayW(
-                handle,
-                FORMATO_DOUBLE,
-                &mut tamanho,
-                &mut quantidade,
-                std::ptr::null_mut(),
-            )
-        };
-        if tamanho == 0 || quantidade == 0 || (retorno != 0 && retorno != PDH_MORE_DATA) {
-            return resultado;
-        }
-        for _tentativa in 0..2 {
-            let palavras = (tamanho as usize).div_ceil(8);
-            let mut buffer: Vec<u64> = vec![0; palavras];
-            let mut tamanho_real = tamanho;
-            let mut quantidade_real = quantidade;
-            // SAFETY: o buffer tem espaco para o tamanho medido acima e fica
-            // vivo durante a leitura dos itens.
-            let retorno = unsafe {
-                PdhGetFormattedCounterArrayW(
-                    handle,
-                    FORMATO_DOUBLE,
-                    &mut tamanho_real,
-                    &mut quantidade_real,
-                    buffer.as_mut_ptr().cast::<c_void>(),
-                )
-            };
-            if retorno == PDH_MORE_DATA {
-                tamanho = tamanho_real;
-                quantidade = quantidade_real.max(quantidade);
-                continue;
-            }
-            if retorno != 0 {
-                return resultado;
-            }
-            let bytes_disponiveis = buffer.len().saturating_mul(8);
-            let bytes_itens = (quantidade_real as usize)
-                .saturating_mul(std::mem::size_of::<ItemValor>());
-            if bytes_itens > bytes_disponiveis {
-                return resultado;
-            }
-            let base = buffer.as_ptr().cast::<ItemValor>();
-            for indice in 0..quantidade_real as usize {
-                // SAFETY: o indice cabe no buffer conferido acima.
-                let item = unsafe { &*base.add(indice) };
-                if item.nome.is_null() {
+    /// Le um contador instancia por instancia, o caminho reserva do bloco.
+    fn ler_reserva(&mut self, categoria: &str, contador: &str) -> Vec<(String, f64)> {
+        let chave_contador = format!("{categoria}|{contador}");
+        let prefixo = format!("{chave_contador}|");
+        let mut handles: Vec<(String, Handle)> = self
+            .reserva
+            .iter()
+            .filter(|(chave, _)| chave.starts_with(&prefixo))
+            .map(|(chave, handle)| (chave[prefixo.len()..].to_string(), *handle))
+            .collect();
+        if handles.is_empty() && !self.falhos_reserva.contains(&chave_contador) {
+            let mut adicionou = false;
+            for instancia in enumerar_instancias(categoria) {
+                let chave = format!("{prefixo}{instancia}");
+                if self.reserva.contains_key(&chave) {
                     continue;
                 }
-                // SAFETY: o nome aponta para dentro do buffer da chamada do PDH,
-                // ainda vivo enquanto o buffer nao e liberado.
-                let nome = unsafe { ler_nome(item.nome) };
-                if !nome.is_empty() {
-                    let valor = if item.valor.status == 0 && item.valor.valor.is_finite() {
-                        item.valor.valor
-                    } else {
-                        0.0
-                    };
-                    resultado.push((nome, valor));
+                let caminho = format!("\\{categoria}({instancia})\\{contador}");
+                let caminho_wide = para_wide(&caminho);
+                let mut handle: Handle = std::ptr::null_mut();
+                // SAFETY: a consulta esta aberta e o caminho termina em zero.
+                let retorno = unsafe {
+                    PdhAddEnglishCounterW(self.consulta, caminho_wide.as_ptr(), 0, &mut handle)
+                };
+                if retorno == 0 && !handle.is_null() {
+                    self.reserva.insert(chave, handle);
+                    adicionou = true;
                 }
             }
-            return resultado;
+            if adicionou {
+                // SAFETY: a consulta esta aberta e nao e usada por outra thread.
+                let _ = unsafe { PdhCollectQueryData(self.consulta) };
+                handles = self
+                    .reserva
+                    .iter()
+                    .filter(|(chave, _)| chave.starts_with(&prefixo))
+                    .map(|(chave, handle)| (chave[prefixo.len()..].to_string(), *handle))
+                    .collect();
+            } else {
+                self.falhos_reserva.insert(chave_contador);
+            }
+        }
+        let mut resultado: Vec<(String, f64)> = Vec::new();
+        for (instancia, handle) in handles {
+            let mut tipo_retornado: u32 = 0;
+            let mut valor = ValorFormatado {
+                status: 0,
+                _reservado: 0,
+                valor: 0.0,
+            };
+            // SAFETY: o handle veio de PdhAddEnglishCounterW desta consulta e
+            // os ponteiros de saida apontam para variaveis locais validas.
+            let retorno = unsafe {
+                PdhGetFormattedCounterValue(handle, FORMATO_DOUBLE, &mut tipo_retornado, &mut valor)
+            };
+            let numero = if retorno == 0 && valor.status == 0 && valor.valor.is_finite() {
+                valor.valor
+            } else {
+                0.0
+            };
+            resultado.push((instancia, numero));
         }
         resultado
     }
@@ -286,6 +263,14 @@ impl ContadoresPdh {
             self.consulta = std::ptr::null_mut();
         }
         self.disponivel = false;
+        for handle in self.reserva.values() {
+            // SAFETY: handle criado por esta consulta e ainda aberto.
+            unsafe {
+                PdhRemoveCounter(*handle);
+            }
+        }
+        self.reserva.clear();
+        self.falhos_reserva.clear();
         self.contadores.clear();
         self.valores.clear();
         self.instancias.clear();
@@ -320,6 +305,18 @@ mod test {
         assert_eq!(ContadoresPdh::tentar_pid("1234"), None);
         assert_eq!(ContadoresPdh::tentar_pid("pid__x"), None);
         assert_eq!(ContadoresPdh::tentar_pid(""), None);
+    }
+
+    /// Leitura em bloco com itens nao pede o caminho reserva.
+    #[test]
+    fn bloco_com_itens_nao_pede_reserva() {
+        assert!(!super::bloco_vazio_pede_reserva(3));
+    }
+
+    /// Leitura em bloco vazia pede o caminho reserva por instancia.
+    #[test]
+    fn bloco_vazio_pede_reserva() {
+        assert!(super::bloco_vazio_pede_reserva(0));
     }
 
     // A consulta em bloco abre, coleta e le contadores reais sem entrar em panico.

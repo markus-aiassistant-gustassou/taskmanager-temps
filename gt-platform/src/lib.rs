@@ -13,6 +13,8 @@ mod bandeja_janela;
 pub mod certificado;
 pub mod certificado_nome;
 pub mod contadores_pdh;
+pub(crate) mod contadores_pdh_bloco;
+pub(crate) mod contadores_pdh_instancias;
 pub mod diagnostico;
 pub mod elevacao;
 mod desempenho_discos;
