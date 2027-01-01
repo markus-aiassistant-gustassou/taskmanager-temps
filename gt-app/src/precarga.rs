@@ -14,7 +14,7 @@ const ESPERA_SERVICOS_HISTORICO_MS: u64 = 2500;
 
 /// Verdadeiro quando o passo da fila pode disparar neste instante da abertura.
 pub(crate) fn passo_liberado(passo: usize, desde_inicio: Duration) -> bool {
-    if passo == 3 || passo == 6 {
+    if passo == 5 || passo == 6 {
         desde_inicio >= Duration::from_millis(ESPERA_SERVICOS_HISTORICO_MS)
     } else {
         true
@@ -246,13 +246,6 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
             }
         }
         3 => {
-            if !passo_liberado(3, desde_inicio) {
-                avancar = false;
-            } else if !est.paginas.srv_carregada && !est.paginas.srv_pendente {
-                pedir_servicos(est, agora);
-            }
-        }
-        4 => {
             if est.paginas.sen_completa {
                 // Ja existe leitura completa.
             } else if est.paginas.sen_pendente {
@@ -263,9 +256,16 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
                 pedir_sensores(est, agora, false);
             }
         }
-        5 => {
+        4 => {
             if est.paginas.des_ultima.is_none() && !est.paginas.des_pendente {
                 pedir_desempenho(est, agora);
+            }
+        }
+        5 => {
+            if !passo_liberado(5, desde_inicio) {
+                avancar = false;
+            } else if !est.paginas.srv_carregada && !est.paginas.srv_pendente {
+                pedir_servicos(est, agora);
             }
         }
         6 => {
@@ -284,60 +284,5 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
 }
 
 #[cfg(test)]
-mod test {
-    use super::{passo_liberado, pedir_sensores};
-    use crate::estado_paginas::PedidoSensores;
-    use crate::trabalhadores::Trabalhador;
-    use gt_core::configuracao::Configuracao;
-    use gt_core::idioma::Idioma;
-    use gt_core::sensores::SensoresLeitura;
-    use std::sync::mpsc;
-    use std::time::{Duration, Instant};
-
-    /// Servicos e Historico so liberam depois de 2,5 s de abertura.
-    #[test]
-    fn passos_servicos_e_historico_esperam_2_5_segundos() {
-        assert!(!passo_liberado(3, Duration::from_millis(500)));
-        assert!(passo_liberado(3, Duration::from_millis(2500)));
-        assert!(!passo_liberado(6, Duration::from_millis(2499)));
-        assert!(passo_liberado(6, Duration::from_millis(3000)));
-    }
-
-    /// Os demais passos da fila liberam desde o instante zero.
-    #[test]
-    fn demais_passos_liberados_desde_o_inicio() {
-        for passo in [0, 1, 2, 4, 5] {
-            assert!(passo_liberado(passo, Duration::ZERO));
-        }
-    }
-
-    // Recarga pendente vence o pedido restrito da pagina e reabre os drivers.
-    #[test]
-    fn recarga_pendente_pede_recarregar() {
-        let (envio, recebimento) = mpsc::channel();
-        let fake: Trabalhador<PedidoSensores, SensoresLeitura> = Trabalhador::novo(
-            || (),
-            move |_, pedido| {
-                let _ = envio.send(pedido);
-                SensoresLeitura::default()
-            },
-        );
-        let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
-        let mut est = estado.borrow_mut();
-        est.paginas.sen_worker = fake;
-        est.paginas.sen_pendente = false;
-        est.paginas.sen_recarregar = true;
-        est.paginas.sen_restrita = true;
-        let agora = Instant::now();
-        est.paginas.sen_proxima = agora;
-
-        assert!(pedir_sensores(&mut est, agora, true));
-        let pedido = recebimento
-            .recv_timeout(Duration::from_secs(2))
-            .expect("trabalhador falso recebeu");
-        assert!(matches!(pedido, PedidoSensores::Recarregar));
-        assert!(est.paginas.sen_pendente);
-        assert!(!est.paginas.sen_recarregar);
-        assert!(!est.paginas.sen_restrita);
-    }
-}
+#[path = "precarga_testes.rs"]
+mod test;

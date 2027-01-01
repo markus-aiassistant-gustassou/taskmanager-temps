@@ -474,6 +474,16 @@
 | `test.desempenho_pede_sensores_restritos` | 276-281 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
 | `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 285-291 | none | As demais paginas nao pedem desempenho nem sensores. |
 
+### `precarga_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `passos_servicos_e_historico_esperam_2_5_segundos` | 17-22 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
+| `demais_passos_liberados_desde_o_inicio` | 26-30 | none | Os demais passos da fila liberam desde o instante zero. |
+| `recarga_pendente_pede_recarregar` | 34-60 | none | Recarga pendente vence o pedido restrito da pagina e reabre os drivers. |
+| `receber_mensagens` | 63-75 | `rx: &mpsc::Receiver<&'static str>, total: usize` | Espera ate `total` mensagens dos trabalhadores falsos dentro de 2 s. |
+| `sensores_e_desempenho_nao_esperam_servicos_e_historico` | 79-149 | none | Antes de 2,5 s, sensores e desempenho disparam; servicos e historico esperam. |
+
 ### `precarga.rs`
 
 | Function | Lines | Parameters | Description |
@@ -492,9 +502,6 @@
 | `pagina_pronta` | 198-209 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
 | `verificar_primeiro_conteudo` | 212-219 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
 | `avancar_precarga` | 222-284 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
-| `test.passos_servicos_e_historico_esperam_2_5_segundos` | 299-304 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
-| `test.demais_passos_liberados_desde_o_inicio` | 308-312 | none | Os demais passos da fila liberam desde o instante zero. |
-| `test.recarga_pendente_pede_recarregar` | 316-342 | none | Recarga pendente vence o pedido restrito da pagina e reabre os drivers. |
 
 ### `teclas.rs`
 
