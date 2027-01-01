@@ -410,3 +410,50 @@ O que continuou sem observação direta:
   preparado fora do repositório (scripts de abertura e de CPU contínua e
   a sonda `gt-probe` de release, com roteiro de uso) para rodar quando
   essa máquina estiver acessível.
+
+## Versão 0.15.0 (fechando as pendências da abertura)
+
+Medições feitas em 31/12/2026 e 01/01/2027 na mesma máquina de referência,
+com a build de desenvolvimento para a CPU da abertura e a build final
+instalada para a conferência das abas:
+
+- Meta de CPU da abertura batida. Os passos Serviços e Histórico da fila
+  de pré-carga agora só disparam depois de 2,5 segundos de abertura; o
+  clique numa dessas abas continua disparando a leitura na hora. Em 5
+  aberturas, a janela ficou visível entre 65 e 74 ms nas corridas quentes
+  e o primeiro conteúdo entre 121 e 134 ms. A CPU dos primeiros 2,5 s
+  ficou entre 734 e 766 ms nas corridas quentes, mediana de 750 ms,
+  contra 1.305 ms na 0.14.0 e 2.031 ms na 0.13.0. Com um clique no
+  Histórico aos 600 ms da abertura, o aviso de carregamento apareceu e o
+  conteúdo chegou aos 2.520 ms, sem tela vazia permanente. A troca é
+  essa: abas clicadas nos primeiros segundos mostram o carregamento
+  correto em vez de conteúdo pré-pronto.
+- Fechamento rápido também no começo: fechar com Usuários ou Detalhes
+  como página inicial aos 400 ms da abertura levava 2.039 e 2.023 ms,
+  estourando a espera de 2 segundos pela parada da sessão ETW de rede.
+  A espera caiu para 400 ms, porque a sessão esquecida é limpa na
+  próxima abertura. Depois da correção, o mesmo fechamento levou 451 e
+  460 ms, e os fechamentos posteriores continuaram em torno de 125 ms.
+  Consulta ao `logman` depois dos testes mostrou só a sessão do programa
+  em execução, nenhuma órfã dos fechamentos rápidos.
+- Caminho reserva do PDH reposto: quando a leitura em bloco de um
+  contador volta sem nenhum item, a coleta enumera as instâncias da
+  categoria e lê uma a uma, como antes da 0.14.0, uma única vez por
+  contador. A sonda de tempos não mudou (primeira coleta do PDH em
+  cerca de 483 ms de tempo e 484 ms de CPU, com os itens normais). A
+  falha real do caminho curinga não ocorre nesta máquina, então o ramo
+  reserva foi conferido pelo teste da decisão e pela suíte, não por
+  falha real observada.
+- Suíte completa no Windows: 254 testes sem falhas (22 do aplicativo, 91
+  do núcleo, 140 da plataforma e 1 de integração).
+
+O que continuou sem observação direta:
+
+- Mouse, teclado e digitação físicos: a sessão do Windows estava
+  bloqueada nas duas conferências e não aceitou cursor real
+  (`SetCursorPos` retornou falso), então rolagem, clique, navegação por
+  teclado e digitação no foco inicial seguem pendentes justificados,
+  para quando a sessão estiver desbloqueada.
+- Toque: esta máquina não tem dispositivo de toque.
+- Medição no i5-9400F: segue pendente, com o kit de medição preparado
+  fora do repositório.
