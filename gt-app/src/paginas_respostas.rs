@@ -183,13 +183,13 @@ pub(crate) fn receber_historico(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.hist_carregado = true;
         match resultado {
             Ok(leitura) => {
-                est.paginas.hist_erro = false;
+                est.paginas.hist_erro = None;
                 est.paginas.hist_ultima = Some(leitura);
             }
             Err(erro) => {
-                est.paginas.hist_erro = true;
-                est.paginas.hist_ultima = None;
                 diagnostico::registrar("Historico", &erro.to_string());
+                est.paginas.hist_erro = Some(erro);
+                est.paginas.hist_ultima = None;
             }
         }
         if est.pagina == 3 {

@@ -237,7 +237,7 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `ItemHistoricoAplicativo.bytes_rede` | 63-65 | `&self` | Total de rede enviada e recebida. |
-| `test.bytes_rede_soma` | 93-106 | none | Total de rede soma enviado e recebido com saturacao. |
+| `test.bytes_rede_soma` | 96-109 | none | Total de rede soma enviado e recebido com saturacao. |
 
 ### `historico.rs`
 

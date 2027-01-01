@@ -1,7 +1,8 @@
 //! Monta os modelos das paginas Historico, Inicializacao, Usuarios e Servicos.
 
 use gt_core::formatacao;
-use gt_core::idioma::{self, erros, telas};
+use gt_core::historico_aplicativos::{ErroHistorico, HistoricoAplicativosLeitura};
+use gt_core::idioma::{self, erros, telas, Idioma};
 use gt_core::tempo;
 use slint::ComponentHandle;
 
@@ -12,6 +13,34 @@ use crate::{Dados, LinhaHistorico, LinhaInicializacao, LinhaServico, LinhaUsuari
 
 pub use crate::modelos_processos::{definir_detalhes, definir_processos};
 
+/// Texto de estado da lista de historico conforme a leitura, o erro e a busca.
+pub(crate) fn texto_estado_historico(
+    leitura: Option<&HistoricoAplicativosLeitura>,
+    erro: Option<&ErroHistorico>,
+    exibidos: usize,
+    idioma: Idioma,
+) -> String {
+    let Some(leitura) = leitura else {
+        return match erro {
+            Some(ErroHistorico::Indisponivel(_)) => {
+                idioma::texto(idioma, erros::ERRO_HISTORICO_INDISPONIVEL).to_string()
+            }
+            Some(ErroHistorico::Falha(_)) => {
+                idioma::texto(idioma, erros::ERRO_HISTORICO_FALHA).to_string()
+            }
+            None => idioma::texto(idioma, telas::ESTADO_HISTORICO_LENDO).to_string(),
+        };
+    };
+    if exibidos > 0 {
+        return String::new();
+    }
+    if leitura.itens.is_empty() {
+        idioma::texto(idioma, telas::ESTADO_HISTORICO_VAZIO).to_string()
+    } else {
+        idioma::texto(idioma, telas::ESTADO_HISTORICO_SEM_BUSCA).to_string()
+    }
+}
+
 /// Atualiza o historico de aplicativos filtrado pela busca.
 pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -21,11 +50,8 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
         est.paginas.historico_selecionado = None;
         dados.set_historico_selecionado(-1);
         dados.set_historico_resumo(texto(""));
-        let estado = if est.paginas.hist_erro {
-            idioma::texto(idioma, erros::ERRO_HISTORICO_INDISPONIVEL)
-        } else {
-            idioma::texto(idioma, telas::ESTADO_HISTORICO_LENDO)
-        };
+        let estado =
+            texto_estado_historico(None, est.paginas.hist_erro.as_ref(), 0, idioma);
         dados.set_historico_estado(texto(estado));
         return;
     };
@@ -68,15 +94,7 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_historico_selecionado(indice_selecionado);
     dados.set_historico_resumo(texto(resumo));
-    let estado = if total_exibido == 0 {
-        if leitura.itens.is_empty() {
-            idioma::texto(idioma, telas::ESTADO_HISTORICO_VAZIO)
-        } else {
-            idioma::texto(idioma, telas::ESTADO_HISTORICO_SEM_BUSCA)
-        }
-    } else {
-        ""
-    };
+    let estado = texto_estado_historico(Some(leitura), None, total_exibido, idioma);
     dados.set_historico_estado(texto(estado));
 }
 

@@ -25,6 +25,14 @@ pub const ESCOPO_TODOS_USUARIOS: u32 = 2;
 pub const MENSAGEM_INDISPONIVEL: &str =
     "Este Windows não oferece a leitura do histórico de aplicativos.";
 
+/// Falha ao consultar o SRUM.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ErroSrum {
+    /// A `srumapi.dll` ou uma funcao esperada nao existe neste Windows.
+    Indisponivel,
+    /// A consulta ou a leitura dos registros falhou.
+    Falha(String),
+}
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default)]
@@ -291,9 +299,9 @@ pub fn consultar(
     inicio_unix: i64,
     fim_unix: i64,
     escopo: u32,
-) -> Result<Vec<RegistroUsoSrum>, String> {
+) -> Result<Vec<RegistroUsoSrum>, ErroSrum> {
     let Some(api) = carregar_api() else {
-        return Err(MENSAGEM_INDISPONIVEL.to_string());
+        return Err(ErroSrum::Indisponivel);
     };
     let inicio = SystemTimeSrum::de_unix(inicio_unix);
     let fim = SystemTimeSrum::de_unix(fim_unix);
@@ -301,7 +309,7 @@ pub fn consultar(
     // SAFETY: as datas sao locais e o ponteiro de saida recebe o conjunto.
     let erro = unsafe { (api.query)(provedor, &inicio, &fim, escopo, &mut conjunto) };
     if erro != 0 {
-        return Err(mensagem_erro(erro));
+        return Err(ErroSrum::Falha(mensagem_erro(erro)));
     }
     if conjunto.is_null() {
         return Ok(Vec::new());
@@ -312,7 +320,7 @@ pub fn consultar(
     };
     // SAFETY: o ponteiro foi devolvido pela API e fica vivo ate o guarda soltar.
     let bruto = unsafe { &*conjunto };
-    converter(provedor, bruto)
+    converter(provedor, bruto).map_err(ErroSrum::Falha)
 }
 
 #[cfg(test)]

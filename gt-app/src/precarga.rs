@@ -153,7 +153,7 @@ pub(crate) fn pedir_historico(est: &mut EstadoApp, agora: Instant) -> bool {
         return false;
     }
     est.paginas.hist_pendente = true;
-    est.paginas.hist_erro = false;
+    est.paginas.hist_erro = None;
     est.paginas.hist_proxima = agora + Duration::from_secs(60);
     true
 }

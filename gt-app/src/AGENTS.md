@@ -284,19 +284,22 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `item` | 9-21 | `nome: &str, exibicao: &str, tipo: TipoAplicativoHistorico` | Item sintetico com nome curto e nome de exibicao. |
-| `filtro_por_tipo_respeita_a_opcao` | 25-34 | none | Opcao desligada deixa so pacotes; ligada inclui programas e servicos. |
-| `indice_historico_acompanha_a_chave` | 38-59 | none | O indice exibido do historico acompanha a chave do aplicativo ao reordenar. |
-| `busca_olha_nome_e_exibicao` | 63-68 | none | A busca considera o nome curto e o nome de exibicao. |
+| `item` | 12-24 | `nome: &str, exibicao: &str, tipo: TipoAplicativoHistorico` | Item sintetico com nome curto e nome de exibicao. |
+| `filtro_por_tipo_respeita_a_opcao` | 28-37 | none | Opcao desligada deixa so pacotes; ligada inclui programas e servicos. |
+| `indice_historico_acompanha_a_chave` | 41-62 | none | O indice exibido do historico acompanha a chave do aplicativo ao reordenar. |
+| `busca_olha_nome_e_exibicao` | 66-71 | none | A busca considera o nome curto e o nome de exibicao. |
+| `historico_indisponivel_mostra_recurso_ausente` | 75-91 | none | Recurso ausente no Windows mostra a mensagem de indisponivel, nao a de falha. |
+| `historico_falha_ao_consultar_mostra_falha` | 95-111 | none | Falha ao consultar o SRUM mostra a mensagem de falha, nao a de recurso ausente. |
 
 ### `modelos_listas.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `definir_historico` | 16-81 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza o historico de aplicativos filtrado pela busca. |
-| `definir_inicializacao` | 84-116 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de aplicativos de inicializacao filtrada pela busca. |
-| `definir_usuarios` | 119-172 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de sessoes de usuario com uso agregado dos processos. |
-| `definir_servicos` | 175-218 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de servicos do Windows filtrada pela busca. |
+| `texto_estado_historico` | 17-42 | `leitura: Option<&HistoricoAplicativosLeitura>, erro: Option<&ErroHistorico>, exibidos: usize, idioma: Idioma` | Texto de estado da lista de historico conforme a leitura, o erro e a busca. |
+| `definir_historico` | 45-99 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza o historico de aplicativos filtrado pela busca. |
+| `definir_inicializacao` | 102-134 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de aplicativos de inicializacao filtrada pela busca. |
+| `definir_usuarios` | 137-190 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de sessoes de usuario com uso agregado dos processos. |
+| `definir_servicos` | 193-236 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de servicos do Windows filtrada pela busca. |
 
 ### `modelos_processos_testes.rs`
 

@@ -144,7 +144,7 @@ impl EstadoPaginas {
             hist_worker,
             hist_pendente: false,
             hist_ultima: None,
-            hist_erro: false,
+            hist_erro: None,
             hist_proxima: agora,
             hist_carregado: false,
             historico_selecionado: None,

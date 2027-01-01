@@ -408,10 +408,12 @@
 | `sid_usuario_atual` | 71-120 | none | SID do usuario atual como texto `S-1-...`, ou `None` quando indisponivel. |
 | `mapa_dispositivos` | 123-150 | none | Mapa de caminhos de dispositivo (`\Device\HarddiskVolume3`) para letras. |
 | `ciclos_por_segundo` | 153-161 | none | Ciclos por segundo do contador de CPU, como o C# calcula. |
-| `ler_escopo` | 164-179 | `inicio_unix: i64, fim_unix: i64, escopo: u32, destino: &mut Vec<RegistroUsoSrum>` | Le um escopo do SRUM acrescentando os tres provedores. |
-| `ler` | 182-237 | `agora_unix: Option<i64>` | Le os ultimos 30 dias do SRUM e agrega por aplicativo. |
-| `test.ciclos_e_sid` | 245-249 | none | Ciclos por segundo e SID atual respondem no Windows real. |
-| `test.le_historico_real` | 253-258 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
+| `converter_erro_srum` | 164-169 | `erro: ErroSrum` | Converte o erro do SRUM no tipo de erro do historico. |
+| `ler_escopo` | 172-189 | `inicio_unix: i64, fim_unix: i64, escopo: u32, destino: &mut Vec<RegistroUsoSrum>` | Le um escopo do SRUM acrescentando os tres provedores. |
+| `ler` | 192-240 | `agora_unix: Option<i64>` | Le os ultimos 30 dias do SRUM e agrega por aplicativo. |
+| `test.ciclos_e_sid` | 248-252 | none | Ciclos por segundo e SID atual respondem no Windows real. |
+| `test.le_historico_real` | 256-261 | none | Leitura real do SRUM devolve itens com nomes e caminhos. |
+| `test.erro_do_srum_vira_tipo_do_historico` | 265-274 | none | Recurso ausente e falha de consulta viram tipos diferentes do historico. |
 
 ### `http.rs`
 
@@ -970,23 +972,23 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `SystemTimeSrum.de_unix` | 44-56 | `segundos: i64` | SystemTime a partir de segundos Unix UTC. |
-| `SystemTimeSrum.para_unix` | 59-70 | `self` | Segundos Unix UTC correspondentes, ou None se a data for invalida. |
-| `normalizar_pasta` | 135-141 | `texto: &str` | Normaliza uma pasta para comparacao sem caixa, sem barra final e sem prefixo verbatim. |
-| `modulo_na_pasta` | 144-153 | `caminho_modulo: &str, pasta_sistema: &str` | Verdadeiro quando o caminho do modulo fica diretamente dentro da pasta informada. |
-| `caminho_do_modulo` | 156-173 | `modulo: *mut c_void` | Caminho completo do modulo carregado, quando o Windows informa. |
-| `pasta_sistema` | 176-190 | none | Pasta System32 informada pelo Windows, sem barra final. |
-| `modulo_na_system32` | 193-201 | `modulo: *mut c_void` | Confere que o modulo carregado fica dentro da pasta System32 do Windows. |
-| `carregar_api` | 204-245 | none | Carrega a srumapi.dll uma unica vez por processo. |
-| `SrumApi.drop` | 249-256 | `&mut self` | Descarrega a DLL ao fim da vida da API estatica. |
-| `tamanhos_corretos` | 260-265 | none | Confere os tamanhos das estruturas no x64, como o teste do C#. |
-| `mensagem_erro` | 268-270 | `codigo: u32` | Mensagem de erro do Windows para um codigo. |
-| `ConjuntoGuard.drop` | 280-285 | `&mut self` | Chama SruFreeRecordSet uma unica vez. |
-| `consultar` | 289-316 | `provedor: u32, inicio_unix: i64, fim_unix: i64, escopo: u32` | Consulta um provedor do SRUM e devolve os registros ja reduzidos. |
-| `test.tamanhos_das_estruturas` | 324-326 | none | Tamanhos das estruturas batem com o layout do x64. |
-| `test.valida_sid` | 330-340 | none | Validacao de SID igual aos casos do teste C#. |
-| `test.system_time_ida_e_volta` | 344-348 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
-| `test.dll_em_pasta_temporaria_e_recusada` | 352-364 | none | DLL em pasta temporaria e recusada pelo caminho, sem carregar a biblioteca. |
+| `SystemTimeSrum.de_unix` | 52-64 | `segundos: i64` | SystemTime a partir de segundos Unix UTC. |
+| `SystemTimeSrum.para_unix` | 67-78 | `self` | Segundos Unix UTC correspondentes, ou None se a data for invalida. |
+| `normalizar_pasta` | 143-149 | `texto: &str` | Normaliza uma pasta para comparacao sem caixa, sem barra final e sem prefixo verbatim. |
+| `modulo_na_pasta` | 152-161 | `caminho_modulo: &str, pasta_sistema: &str` | Verdadeiro quando o caminho do modulo fica diretamente dentro da pasta informada. |
+| `caminho_do_modulo` | 164-181 | `modulo: *mut c_void` | Caminho completo do modulo carregado, quando o Windows informa. |
+| `pasta_sistema` | 184-198 | none | Pasta System32 informada pelo Windows, sem barra final. |
+| `modulo_na_system32` | 201-209 | `modulo: *mut c_void` | Confere que o modulo carregado fica dentro da pasta System32 do Windows. |
+| `carregar_api` | 212-253 | none | Carrega a srumapi.dll uma unica vez por processo. |
+| `SrumApi.drop` | 257-264 | `&mut self` | Descarrega a DLL ao fim da vida da API estatica. |
+| `tamanhos_corretos` | 268-273 | none | Confere os tamanhos das estruturas no x64, como o teste do C#. |
+| `mensagem_erro` | 276-278 | `codigo: u32` | Mensagem de erro do Windows para um codigo. |
+| `ConjuntoGuard.drop` | 288-293 | `&mut self` | Chama SruFreeRecordSet uma unica vez. |
+| `consultar` | 297-324 | `provedor: u32, inicio_unix: i64, fim_unix: i64, escopo: u32` | Consulta um provedor do SRUM e devolve os registros ja reduzidos. |
+| `test.tamanhos_das_estruturas` | 332-334 | none | Tamanhos das estruturas batem com o layout do x64. |
+| `test.valida_sid` | 338-348 | none | Validacao de SID igual aos casos do teste C#. |
+| `test.system_time_ida_e_volta` | 352-356 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
+| `test.dll_em_pasta_temporaria_e_recusada` | 360-372 | none | DLL em pasta temporaria e recusada pelo caminho, sem carregar a biblioteca. |
 
 ### `temperatura_disco.rs`
 

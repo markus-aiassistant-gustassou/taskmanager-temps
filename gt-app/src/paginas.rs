@@ -73,7 +73,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             3 => {
-                if est.paginas.hist_erro {
+                if est.paginas.hist_erro.is_some() {
                     est.paginas.hist_carregado = false;
                 }
                 modelos_listas::definir_historico(ui, est);

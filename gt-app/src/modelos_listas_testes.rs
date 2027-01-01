@@ -2,8 +2,11 @@
 
 use crate::modelos_selecao::historico_visivel;
 use gt_core::historico_aplicativos::{
-    ItemHistoricoAplicativo, TipoAplicativoHistorico,
+    ErroHistorico, ItemHistoricoAplicativo, TipoAplicativoHistorico,
 };
+use gt_core::idioma::{self, erros, Idioma};
+
+use super::texto_estado_historico;
 
 /// Item sintetico com nome curto e nome de exibicao.
 fn item(nome: &str, exibicao: &str, tipo: TipoAplicativoHistorico) -> ItemHistoricoAplicativo {
@@ -65,4 +68,44 @@ fn busca_olha_nome_e_exibicao() {
     assert!(historico_visivel(&pacote, false, "whats"));
     assert!(historico_visivel(&pacote, false, "WHATSAPP"));
     assert!(!historico_visivel(&pacote, false, "firefox"));
+}
+
+// Recurso ausente no Windows mostra a mensagem de indisponivel, nao a de falha.
+#[test]
+fn historico_indisponivel_mostra_recurso_ausente() {
+    let estado =
+        crate::estado::novo(gt_core::configuracao::Configuracao::default(), None, Idioma::Portugues);
+    let mut est = estado.borrow_mut();
+    est.paginas.hist_erro = Some(ErroHistorico::Indisponivel("srumapi.dll ausente".to_string()));
+    let texto = texto_estado_historico(
+        est.paginas.hist_ultima.as_ref(),
+        est.paginas.hist_erro.as_ref(),
+        0,
+        est.idioma,
+    );
+    assert_eq!(
+        texto,
+        idioma::texto(Idioma::Portugues, erros::ERRO_HISTORICO_INDISPONIVEL)
+    );
+    assert_ne!(texto, idioma::texto(Idioma::Portugues, erros::ERRO_HISTORICO_FALHA));
+}
+
+// Falha ao consultar o SRUM mostra a mensagem de falha, nao a de recurso ausente.
+#[test]
+fn historico_falha_ao_consultar_mostra_falha() {
+    let estado =
+        crate::estado::novo(gt_core::configuracao::Configuracao::default(), None, Idioma::Ingles);
+    let mut est = estado.borrow_mut();
+    est.paginas.hist_erro = Some(ErroHistorico::Falha("Acesso negado".to_string()));
+    let texto = texto_estado_historico(
+        est.paginas.hist_ultima.as_ref(),
+        est.paginas.hist_erro.as_ref(),
+        0,
+        est.idioma,
+    );
+    assert_eq!(texto, idioma::texto(Idioma::Ingles, erros::ERRO_HISTORICO_FALHA));
+    assert_ne!(
+        texto,
+        idioma::texto(Idioma::Ingles, erros::ERRO_HISTORICO_INDISPONIVEL)
+    );
 }

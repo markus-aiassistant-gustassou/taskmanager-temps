@@ -15,7 +15,7 @@ use crate::arquivo_versao;
 use crate::energia_cpu;
 use crate::hawk::winapi::{para_wide, CloseHandle, Handle};
 use crate::srum::{
-    self, sid_para_texto, sid_valido, ESCOPO_TODOS_USUARIOS, ESCOPO_USUARIO_ATUAL,
+    self, sid_para_texto, sid_valido, ErroSrum, ESCOPO_TODOS_USUARIOS, ESCOPO_USUARIO_ATUAL,
     MENSAGEM_INDISPONIVEL, PROVEDOR_NOTIFICACOES, PROVEDOR_RECURSOS, PROVEDOR_REDE,
 };
 
@@ -160,15 +160,25 @@ pub fn ciclos_por_segundo() -> f64 {
     1e9
 }
 
+/// Converte o erro do SRUM no tipo de erro do historico.
+fn converter_erro_srum(erro: ErroSrum) -> ErroHistorico {
+    match erro {
+        ErroSrum::Indisponivel => ErroHistorico::Indisponivel(MENSAGEM_INDISPONIVEL.to_string()),
+        ErroSrum::Falha(mensagem) => ErroHistorico::Falha(mensagem),
+    }
+}
+
 /// Le um escopo do SRUM acrescentando os tres provedores.
 fn ler_escopo(
     inicio_unix: i64,
     fim_unix: i64,
     escopo: u32,
     destino: &mut Vec<RegistroUsoSrum>,
-) -> Result<(), String> {
-    let recursos = srum::consultar(PROVEDOR_RECURSOS, inicio_unix, fim_unix, escopo)?;
-    let rede = srum::consultar(PROVEDOR_REDE, inicio_unix, fim_unix, escopo)?;
+) -> Result<(), ErroHistorico> {
+    let recursos = srum::consultar(PROVEDOR_RECURSOS, inicio_unix, fim_unix, escopo)
+        .map_err(converter_erro_srum)?;
+    let rede = srum::consultar(PROVEDOR_REDE, inicio_unix, fim_unix, escopo)
+        .map_err(converter_erro_srum)?;
     let notificacoes = srum::consultar(PROVEDOR_NOTIFICACOES, inicio_unix, fim_unix, escopo);
     destino.extend(recursos);
     destino.extend(rede);
@@ -197,14 +207,7 @@ pub fn ler(agora_unix: Option<i64>) -> Result<HistoricoAplicativosLeitura, ErroH
             registros.clear();
             match ler_escopo(inicio, agora, ESCOPO_USUARIO_ATUAL, &mut registros) {
                 Ok(()) => todos_usuarios = false,
-                Err(erro) => {
-                    let mensagem = if erro.is_empty() {
-                        MENSAGEM_INDISPONIVEL.to_string()
-                    } else {
-                        erro
-                    };
-                    return Err(ErroHistorico::Indisponivel(mensagem));
-                }
+                Err(erro) => return Err(erro),
             }
         }
     }
@@ -255,5 +258,18 @@ mod test {
         assert!(leitura.desde_unix > 0);
         assert!(!leitura.itens.is_empty(), "historico vazio");
         assert!(leitura.itens.iter().any(|i| !i.nome.is_empty()));
+    }
+
+    // Recurso ausente e falha de consulta viram tipos diferentes do historico.
+    #[test]
+    fn erro_do_srum_vira_tipo_do_historico() {
+        assert!(matches!(
+            converter_erro_srum(ErroSrum::Indisponivel),
+            ErroHistorico::Indisponivel(_)
+        ));
+        assert!(matches!(
+            converter_erro_srum(ErroSrum::Falha("Acesso negado".to_string())),
+            ErroHistorico::Falha(_)
+        ));
     }
 }

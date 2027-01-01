@@ -76,12 +76,15 @@ pub struct HistoricoAplicativosLeitura {
     pub itens: Vec<ItemHistoricoAplicativo>,
 }
 
-/// Erro de leitura do historico, com mensagem pronta para a tela.
+/// Erro de leitura do historico, com a mensagem para diagnostico.
 #[derive(Debug, thiserror::Error)]
 pub enum ErroHistorico {
-    /// Leitura indisponivel neste Windows.
+    /// Leitura indisponivel neste Windows (srumapi.dll ou funcao ausente).
     #[error("{0}")]
     Indisponivel(String),
+    /// Falha ao consultar o SRUM neste Windows.
+    #[error("{0}")]
+    Falha(String),
 }
 
 #[cfg(test)]

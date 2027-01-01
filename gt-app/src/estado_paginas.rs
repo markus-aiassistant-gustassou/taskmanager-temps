@@ -243,7 +243,7 @@ pub struct EstadoPaginas {
     pub hist_worker: Trabalhador<(), Result<HistoricoAplicativosLeitura, ErroHistorico>>,
     pub hist_pendente: bool,
     pub hist_ultima: Option<HistoricoAplicativosLeitura>,
-    pub hist_erro: bool,
+    pub hist_erro: Option<ErroHistorico>,
     pub hist_proxima: Instant,
     pub hist_carregado: bool,
     pub historico_selecionado: Option<String>,
