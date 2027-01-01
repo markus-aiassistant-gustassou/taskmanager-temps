@@ -88,7 +88,7 @@
 | --- | --- | --- | --- |
 | `EstadoPaginas.novo` | 26-200 | none | Sobe os trabalhadores e prepara os campos de controle. |
 | `EstadoPaginas.reiniciar_prazos` | 203-210 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 213-221 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.encerrar` | 213-224 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 

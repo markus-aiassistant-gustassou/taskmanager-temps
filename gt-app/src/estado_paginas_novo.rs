@@ -214,7 +214,10 @@ impl EstadoPaginas {
         if self.proc_worker.iniciado() {
             let (aviso, espera) = mpsc::channel();
             if self.proc_worker.pedir(PedidoProcessos::Encerrar(aviso)) {
-                let _ = espera.recv_timeout(Duration::from_secs(2));
+                // Prazo curto: fechar nao pode esperar a parada da sessao ETW,
+                // que pode demorar se o trabalhador estiver no meio de uma
+                // amostra. A sessao esquecida e limpa na proxima abertura.
+                let _ = espera.recv_timeout(Duration::from_millis(400));
             }
         }
         self.rede_pausada = true;
