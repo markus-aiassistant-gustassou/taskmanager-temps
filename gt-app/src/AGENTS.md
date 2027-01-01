@@ -164,12 +164,15 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `campo` | 8-14 | `valor: &str` | Um campo do CSV, entre aspas quando tem virgula, aspas ou quebra. |
-| `csv_historico` | 17-42 | `itens: &[ItemHistoricoAplicativo], idioma: Idioma` | CSV completo do historico exibido, com BOM para abrir bem no Excel. |
-| `executar` | 45-73 | `ui: &crate::MainWindow, est: &mut crate::estado::EstadoApp` | Exporta o historico exibido para o arquivo escolhido no seletor do Windows. |
-| `test.item` | 82-94 | `nome: &str` | Item sintetico do historico para os testes de CSV. |
-| `test.comeca_com_bom_e_cabecalho` | 98-103 | none | CSV vazio comeca com BOM e o cabecalho traduzido. |
-| `test.linha_com_aspas_quando_precisa` | 107-111 | none | Nome com aspas e virgula vai entre aspas, dobrando as aspas. |
+| `campo` | 10-25 | `valor: &str` | Um campo do CSV. |
+| `csv_historico` | 28-53 | `itens: &[ItemHistoricoAplicativo], idioma: Idioma` | CSV completo do historico exibido, com BOM para abrir bem no Excel. |
+| `executar` | 56-84 | `ui: &crate::MainWindow, est: &mut crate::estado::EstadoApp` | Exporta o historico exibido para o arquivo escolhido no seletor do Windows. |
+| `test.item` | 93-105 | `nome: &str` | Item sintetico do historico para os testes de CSV. |
+| `test.comeca_com_bom_e_cabecalho` | 109-114 | none | CSV vazio comeca com BOM e o cabecalho traduzido. |
+| `test.linha_com_aspas_quando_precisa` | 118-122 | none | Nome com aspas e virgula vai entre aspas, dobrando as aspas. |
+| `test.primeiro_campo_csv` | 125-146 | `texto: &str` | Primeiro campo da primeira linha de dados, sem as aspas externas. |
+| `test.neutraliza_cada_inicio_de_formula` | 150-168 | none | Cada inicio de formula recebe apostrofo e deixa de ser formula no CSV. |
+| `test.campo_comum_mantem_o_formato` | 172-179 | none | Campos comuns e com virgula mantem o formato anterior. |
 
 ### `idioma_app.rs`
 

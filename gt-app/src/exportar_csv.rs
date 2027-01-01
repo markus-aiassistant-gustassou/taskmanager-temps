@@ -4,12 +4,23 @@ use gt_core::formatacao;
 use gt_core::historico_aplicativos::ItemHistoricoAplicativo;
 use gt_core::idioma::{base, Idioma};
 
-/// Um campo do CSV, entre aspas quando tem virgula, aspas ou quebra.
+/// Um campo do CSV. Inicios que o Excel interpreta como formula (`=`, `+`,
+/// `-`, `@`, tab e CR) recebem um apostrofo na frente para virar texto; depois
+/// o campo e envolvido em aspas quando tem virgula, aspa ou quebra.
 fn campo(valor: &str) -> String {
-    if valor.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", valor.replace('"', "\"\""))
+    let inicio_perigoso = valor
+        .chars()
+        .next()
+        .is_some_and(|primeiro| matches!(primeiro, '=' | '+' | '-' | '@' | '\t' | '\r'));
+    let texto = if inicio_perigoso {
+        format!("'{valor}")
     } else {
         valor.to_string()
+    };
+    if texto.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", texto.replace('"', "\"\""))
+    } else {
+        texto
     }
 }
 
@@ -108,5 +119,62 @@ mod test {
         let texto = csv_historico(&[item("App \"X\", Y")], Idioma::Portugues);
         assert!(texto.contains("\"App \"\"X\"\", Y\""), "{texto}");
         assert!(texto.lines().count() == 2, "{texto}");
+    }
+
+    // Primeiro campo da primeira linha de dados, sem as aspas externas.
+    fn primeiro_campo_csv(texto: &str) -> String {
+        let dados = texto.split("\r\n").nth(1).expect("linha de dados");
+        let mut caracteres = dados.chars().peekable();
+        if caracteres.peek() != Some(&'"') {
+            return dados.split(',').next().unwrap_or("").to_string();
+        }
+        caracteres.next();
+        let mut campo = String::new();
+        while let Some(caractere) = caracteres.next() {
+            if caractere == '"' {
+                if caracteres.peek() == Some(&'"') {
+                    caracteres.next();
+                    campo.push('"');
+                } else {
+                    break;
+                }
+            } else {
+                campo.push(caractere);
+            }
+        }
+        campo
+    }
+
+    // Cada inicio de formula recebe apostrofo e deixa de ser formula no CSV.
+    #[test]
+    fn neutraliza_cada_inicio_de_formula() {
+        for perigoso in ['=', '+', '-', '@', '\t', '\r'] {
+            let nome = format!("{perigoso}formula");
+            let texto = csv_historico(&[item(&nome)], Idioma::Portugues);
+            let campo = primeiro_campo_csv(&texto);
+            assert!(campo.starts_with('\''), "perigoso={perigoso:?} campo={campo:?}");
+            assert!(
+                !matches!(
+                    campo.chars().next(),
+                    Some('=' | '+' | '-' | '@' | '\t' | '\r')
+                ),
+                "perigoso={perigoso:?} campo={campo:?}"
+            );
+            assert!(
+                campo.ends_with("formula"),
+                "perigoso={perigoso:?} campo={campo:?}"
+            );
+        }
+    }
+
+    // Campos comuns e com virgula mantem o formato anterior.
+    #[test]
+    fn campo_comum_mantem_o_formato() {
+        let texto = csv_historico(&[item("Notepad")], Idioma::Portugues);
+        let linha = texto.split("\r\n").nth(1).expect("linha");
+        assert!(linha.starts_with("Notepad,"), "{linha}");
+        let texto = csv_historico(&[item("A,B")], Idioma::Portugues);
+        let linha = texto.split("\r\n").nth(1).expect("linha");
+        assert!(linha.starts_with("\"A,B\","), "{linha}");
     }
 }
