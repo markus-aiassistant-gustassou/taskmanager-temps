@@ -165,6 +165,11 @@ pub fn temperatura_c(valor: f64) -> String {
     format!("{} °C", arredondar_meio_par(valor))
 }
 
+/// Formata uma rotacao em RPM arredondada para inteiro com meio para par.
+pub fn rpm(valor: f64) -> String {
+    format!("{} RPM", arredondar_meio_par(valor))
+}
+
 /// Formata uma data numerica na ordem do idioma.
 pub fn data(dia: u8, mes: u8, ano: u16, idioma: Idioma) -> String {
     match idioma {
@@ -284,6 +289,14 @@ mod test {
         assert_eq!(temperatura_c(56.4), "56 °C");
         assert_eq!(temperatura_c(56.5), "56 °C");
         assert_eq!(temperatura_c(57.5), "58 °C");
+    }
+
+    // Rotacao em RPM sai arredondada para inteiro com meio para par.
+    #[test]
+    fn rpm_formata() {
+        assert_eq!(rpm(1500.4), "1500 RPM");
+        assert_eq!(rpm(1500.5), "1500 RPM");
+        assert_eq!(rpm(1501.5), "1502 RPM");
     }
 
     // A data segue a ordem do idioma.

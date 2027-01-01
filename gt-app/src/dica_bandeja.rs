@@ -116,4 +116,17 @@ mod test {
         let dica = texto_do_estado(&est);
         assert!(dica.contains("CPU 25%"), "dica: {dica}");
     }
+
+    // A dica arredonda a temperatura do mesmo jeito que a pagina Temperaturas.
+    #[test]
+    fn dica_arredonda_temperatura_como_temperaturas() {
+        assert_eq!(
+            texto("Gerenciador de Temperaturas", None, Some(("Pacote CPU", 60.5))),
+            "Gerenciador de Temperaturas\nPacote CPU 60 °C"
+        );
+        assert_eq!(
+            texto("Gerenciador de Temperaturas", None, Some(("Pacote CPU", 61.5))),
+            "Gerenciador de Temperaturas\nPacote CPU 62 °C"
+        );
+    }
 }

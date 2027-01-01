@@ -157,19 +157,21 @@
 | `uso_mb` | 146-152 | `bytes: u64, idioma: Idioma` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
 | `cache_kb` | 155-161 | `kb: f64, idioma: Idioma` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
 | `temperatura_c` | 164-166 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
-| `data` | 169-175 | `dia: u8, mes: u8, ano: u16, idioma: Idioma` | Formata uma data numerica na ordem do idioma. |
-| `test.percentual_um_decimal` | 188-194 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 198-203 | none | Percentual total arredonda para inteiro com meio para par. |
-| `test.memoria_em_mb_e_k` | 207-215 | none | Memoria em MB e em K segue os separadores do idioma. |
-| `test.velocidades` | 219-224 | none | Velocidades em Mbps e MB por segundo seguem o idioma. |
-| `test.inteiro_com_milhar_por_idioma` | 228-233 | none | Inteiro ganha o separador de milhar do idioma. |
-| `test.abaixo_de_um_mantem_zero` | 237-243 | none | Valores abaixo de um mantem o zero antes do separador. |
-| `test.decimal_por_idioma` | 247-252 | none | Decimal com casas fixas respeita o separador. |
-| `test.tempo_cpu_formata` | 256-261 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
-| `test.uso_mb_formata` | 265-270 | none | Uso em MB sem sinal segue o idioma. |
-| `test.cache_formata` | 274-279 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
-| `test.temperatura_formata` | 283-287 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
-| `test.data_por_idioma` | 291-296 | none | A data segue a ordem do idioma. |
+| `rpm` | 169-171 | `valor: f64` | Formata uma rotacao em RPM arredondada para inteiro com meio para par. |
+| `data` | 174-180 | `dia: u8, mes: u8, ano: u16, idioma: Idioma` | Formata uma data numerica na ordem do idioma. |
+| `test.percentual_um_decimal` | 193-199 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 203-208 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 212-220 | none | Memoria em MB e em K segue os separadores do idioma. |
+| `test.velocidades` | 224-229 | none | Velocidades em Mbps e MB por segundo seguem o idioma. |
+| `test.inteiro_com_milhar_por_idioma` | 233-238 | none | Inteiro ganha o separador de milhar do idioma. |
+| `test.abaixo_de_um_mantem_zero` | 242-248 | none | Valores abaixo de um mantem o zero antes do separador. |
+| `test.decimal_por_idioma` | 252-257 | none | Decimal com casas fixas respeita o separador. |
+| `test.tempo_cpu_formata` | 261-266 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 270-275 | none | Uso em MB sem sinal segue o idioma. |
+| `test.cache_formata` | 279-284 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
+| `test.temperatura_formata` | 288-292 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
+| `test.rpm_formata` | 296-300 | none | Rotacao em RPM sai arredondada para inteiro com meio para par. |
+| `test.data_por_idioma` | 304-309 | none | A data segue a ordem do idioma. |
 
 ### `grafico_testes.rs`
 

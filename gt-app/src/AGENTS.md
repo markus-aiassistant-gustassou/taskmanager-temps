@@ -141,6 +141,7 @@
 | `test.dica_sem_leitura_mostra_so_o_nome` | 77-87 | none | Sem leitura a dica fica so com o nome do programa. |
 | `test.dica_prefere_cpu_do_sistema_dos_sensores` | 91-105 | none | A dica prefere o CPU medido pelos sensores ao CPU da pagina Desempenho. |
 | `test.dica_usa_cpu_do_desempenho_como_reserva` | 109-118 | none | Sem a leitura do sistema, a dica cai no CPU da pagina Desempenho. |
+| `test.dica_arredonda_temperatura_como_temperaturas` | 122-131 | none | A dica arredonda a temperatura do mesmo jeito que a pagina Temperaturas. |
 
 ### `estado_paginas_novo.rs`
 
@@ -349,6 +350,17 @@
 | `processo_por_identidade` | 271-281 | `est: &EstadoApp, identidade: Option<IdentidadeProcesso>` | Processo da amostra atual que ainda pertence a identidade escolhida. |
 | `identidade_por_pid` | 284-290 | `est: &EstadoApp, pid: u32` | Identidade atual de um PID na ultima amostra, para acoes de interface. |
 
+### `modelos_temperaturas_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `sensor` | 7-13 | `nome: &str, valor: f64, unidade: &str` | Monta um sensor com os campos que cada teste varia. |
+| `nivel_sensor_por_faixa_unidade_e_leitura` | 17-26 | none | Nivel segue a faixa de temperatura; RPM e neutro; sem leitura e -1. |
+| `valor_sensor_sem_leitura_vira_travessao` | 30-42 | none | Sensor sem leitura vira travessao, nunca um zero falso. |
+| `minmax_sensor_parcial_mostra_so_o_lado_que_existe` | 46-61 | none | Minimo ou maximo sozinho aparece; os dois juntos seguem o texto atual. |
+| `mais_quente_escolhe_o_maior_e_ignora_sem_leitura` | 65-82 | none | Mais quente e o maior em °C com leitura, ignorando sensor sem leitura. |
+| `valor_sensor_arredonda_meio_par` | 86-100 | none | Celsius e RPM arredondam com meio para par, como a dica da bandeja. |
+
 ### `modelos_temperaturas.rs`
 
 | Function | Lines | Parameters | Description |
@@ -358,18 +370,12 @@
 | `nivel_grupo` | 39-52 | `sensores: &[&LeituraSensor]` | Faixa do cabecalho do grupo, pela maior temperatura legivel do grupo. |
 | `status_nivel` | 55-61 | `idioma: idioma::Idioma, nivel: i32` | Rotulo textual da faixa, vazio quando normal, neutro ou sem leitura. |
 | `mais_quente` | 64-85 | `leitura: &SensoresLeitura` | Sensor em °C mais quente da leitura, com grupo, nome e valor. |
-| `arredondar` | 88-90 | `valor: f64` | Formata um numero sem casas decimais, arredondando para inteiro. |
-| `grupo_chave` | 93-102 | `grupo: GrupoSensor` | Chave do nome exibido do grupo de sensores. |
-| `sensores_do_grupo` | 105-118 | `leitura: &'a SensoresLeitura, grupo: GrupoSensor` | Sensores da leitura que pertencem ao grupo pedido. |
-| `valor_sensor` | 121-138 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Formata o valor atual do sensor com a unidade. |
-| `fracao_barra` | 141-153 | `sensor: &LeituraSensor` | Fracao de preenchimento da barra de um sensor. |
-| `minmax_sensor` | 156-173 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
-| `definir_temperaturas` | 176-313 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
-| `test.sensor` | 321-327 | `nome: &str, valor: f64, unidade: &str` | Monta um sensor com os campos que cada teste varia. |
-| `test.nivel_sensor_por_faixa_unidade_e_leitura` | 331-340 | none | Nivel segue a faixa de temperatura; RPM e neutro; sem leitura e -1. |
-| `test.valor_sensor_sem_leitura_vira_travessao` | 344-356 | none | Sensor sem leitura vira travessao, nunca um zero falso. |
-| `test.minmax_sensor_parcial_mostra_so_o_lado_que_existe` | 360-375 | none | Minimo ou maximo sozinho aparece; os dois juntos seguem o texto atual. |
-| `test.mais_quente_escolhe_o_maior_e_ignora_sem_leitura` | 379-396 | none | Mais quente e o maior em °C com leitura, ignorando sensor sem leitura. |
+| `grupo_chave` | 88-97 | `grupo: GrupoSensor` | Chave do nome exibido do grupo de sensores. |
+| `sensores_do_grupo` | 100-113 | `leitura: &'a SensoresLeitura, grupo: GrupoSensor` | Sensores da leitura que pertencem ao grupo pedido. |
+| `valor_sensor` | 116-133 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Formata o valor atual do sensor com a unidade. |
+| `fracao_barra` | 136-148 | `sensor: &LeituraSensor` | Fracao de preenchimento da barra de um sensor. |
+| `minmax_sensor` | 151-168 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
+| `definir_temperaturas` | 171-308 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
 
 ### `notas.rs`
 
