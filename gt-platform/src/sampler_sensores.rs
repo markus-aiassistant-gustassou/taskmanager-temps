@@ -5,6 +5,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use gt_core::sensores::{GrupoSensor, LeituraSensor, SensoresLeitura};
 
+use crate::cpu_sistema::CpuSistema;
 use crate::pawnio::{detectar_pawnio, DeteccaoPawnIo};
 use crate::gpu_nvapi::GpuNvapi;
 use crate::nvidia_smi::CacheNvidia;
@@ -68,6 +69,7 @@ pub struct SensorSampler {
     pub(crate) nvapi_tentado: bool,
     pub(crate) nvidia: CacheNvidia,
     pub(crate) ultima_nvidia: Option<Instant>,
+    pub(crate) cpu_sistema: CpuSistema,
     pub(crate) deteccao: Option<(Instant, DeteccaoPawnIo)>,
     pub(crate) minmax: HashMap<String, (f64, f64)>,
     pub(crate) falhas: FalhasLeitura,
@@ -126,6 +128,7 @@ impl SensorSampler {
             nvapi_tentado: false,
             nvidia: CacheNvidia::default(),
             ultima_nvidia: None,
+            cpu_sistema: CpuSistema::new(),
             deteccao: None,
             minmax: HashMap::new(),
             falhas: FalhasLeitura::default(),
@@ -240,6 +243,7 @@ impl SensorSampler {
         leitura.pawnio_instalado = deteccao.instalado;
         leitura.versao_pawnio = deteccao.versao.clone();
         leitura.pid_valido = deteccao.servico_em_execucao;
+        leitura.cpu_percentual_sistema = self.cpu_sistema.medir();
 
         self.ler_cpu(&mut leitura);
         if !somente_cpu_e_gpu {

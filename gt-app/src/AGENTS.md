@@ -135,9 +135,12 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `texto` | 10-23 | `nome_app: &str, cpu_percentual: Option<f64>, sensor: Option<(&str, f64)>` | Texto da dica: nome do programa e, quando ha leitura, CPU e sensor mais quente. |
-| `texto_do_estado` | 26-36 | `est: &EstadoApp` | Texto da dica a partir das ultimas leituras guardadas no estado. |
-| `test.dica_traz_nome_cpu_e_sensor_mais_quente` | 44-54 | none | Dica completa traz nome, CPU e sensor mais quente. |
-| `test.dica_sem_leitura_mostra_so_o_nome` | 58-68 | none | Sem leitura a dica fica so com o nome do programa. |
+| `texto_do_estado` | 26-46 | `est: &EstadoApp` | Texto da dica a partir das ultimas leituras guardadas no estado. |
+| `test.estado_vazio` | 57-59 | none | Estado base sem bandeja e sem leituras. |
+| `test.dica_traz_nome_cpu_e_sensor_mais_quente` | 63-73 | none | Dica completa traz nome, CPU e sensor mais quente. |
+| `test.dica_sem_leitura_mostra_so_o_nome` | 77-87 | none | Sem leitura a dica fica so com o nome do programa. |
+| `test.dica_prefere_cpu_do_sistema_dos_sensores` | 91-105 | none | A dica prefere o CPU medido pelos sensores ao CPU da pagina Desempenho. |
+| `test.dica_usa_cpu_do_desempenho_como_reserva` | 109-118 | none | Sem a leitura do sistema, a dica cai no CPU da pagina Desempenho. |
 
 ### `estado_paginas_novo.rs`
 
@@ -424,7 +427,11 @@
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
 | `iniciar` | 44-49 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 52-221 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `ciclo` | 52-226 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 240-258 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 266-271 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 275-280 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 284-290 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga.rs`
 

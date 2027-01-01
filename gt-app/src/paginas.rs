@@ -138,18 +138,23 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                 }
             }
             1 | 2 => {
-                if !est.paginas.des_pendente
+                let pedidos = pedidos_da_pagina(pagina);
+                if pedidos.desempenho
+                    && !est.paginas.des_pendente
                     && est.paginas.des_worker.vivo()
                     && agora >= est.paginas.des_proxima
                 {
                     precarga::pedir_desempenho(est, agora);
                 }
-                if !est.paginas.sen_pendente
-                    && est.paginas.sen_worker.vivo()
-                    && ((pagina == 2 && !est.paginas.sen_completa)
-                        || agora >= est.paginas.sen_proxima)
-                {
-                    precarga::pedir_sensores(est, agora, pagina != 2);
+                if pedidos.sensores {
+                    let vencido = if pedidos.sensores_completos {
+                        !est.paginas.sen_completa || agora >= est.paginas.sen_proxima
+                    } else {
+                        agora >= est.paginas.sen_proxima
+                    };
+                    if !est.paginas.sen_pendente && est.paginas.sen_worker.vivo() && vencido {
+                        precarga::pedir_sensores(est, agora, !pedidos.sensores_completos);
+                    }
                 }
             }
             3 => {
@@ -218,4 +223,69 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     }
     est.forcar = false;
     crate::acoes_paginas::atualizar_botoes(ui, est);
+}
+
+/// Pedidos de coleta de uma pagina: pagina Desempenho ou pagina Temperaturas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct PedidosDaPagina {
+    /// Pede amostra do amostrador de desempenho.
+    pub desempenho: bool,
+    /// Pede leitura de sensores.
+    pub sensores: bool,
+    /// Pede a leitura completa, com placa mae e discos.
+    pub sensores_completos: bool,
+}
+
+/// Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU.
+pub(crate) fn pedidos_da_pagina(pagina: usize) -> PedidosDaPagina {
+    match pagina {
+        1 => PedidosDaPagina {
+            desempenho: true,
+            sensores: true,
+            sensores_completos: false,
+        },
+        2 => PedidosDaPagina {
+            desempenho: false,
+            sensores: true,
+            sensores_completos: true,
+        },
+        _ => PedidosDaPagina {
+            desempenho: false,
+            sensores: false,
+            sensores_completos: false,
+        },
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::pedidos_da_pagina;
+
+    // Temperaturas pede so sensores completos, nunca o desempenho.
+    #[test]
+    fn temperaturas_nao_pede_desempenho() {
+        let pedidos = pedidos_da_pagina(2);
+        assert!(!pedidos.desempenho);
+        assert!(pedidos.sensores);
+        assert!(pedidos.sensores_completos);
+    }
+
+    // Desempenho pede a amostra e os sensores restritos de CPU e GPU.
+    #[test]
+    fn desempenho_pede_sensores_restritos() {
+        let pedidos = pedidos_da_pagina(1);
+        assert!(pedidos.desempenho);
+        assert!(pedidos.sensores);
+        assert!(!pedidos.sensores_completos);
+    }
+
+    // As demais paginas nao pedem desempenho nem sensores.
+    #[test]
+    fn demais_paginas_nao_pedem_desempenho_nem_sensores() {
+        for pagina in [0, 3, 4, 5, 6, 7, 8] {
+            let pedidos = pedidos_da_pagina(pagina);
+            assert!(!pedidos.desempenho, "pagina {pagina}");
+            assert!(!pedidos.sensores, "pagina {pagina}");
+        }
+    }
 }

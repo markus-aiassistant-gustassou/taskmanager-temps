@@ -25,7 +25,17 @@ pub fn texto(nome_app: &str, cpu_percentual: Option<f64>, sensor: Option<(&str, 
 /// Texto da dica a partir das ultimas leituras guardadas no estado.
 pub fn texto_do_estado(est: &EstadoApp) -> String {
     let nome_app = idioma::texto(est.idioma, base::BASE_APP_NOME);
-    let cpu = est.paginas.des_ultima.as_ref().map(|leitura| leitura.cpu_percentual);
+    let cpu = est
+        .paginas
+        .sen_ultima
+        .as_ref()
+        .and_then(|leitura| leitura.cpu_percentual_sistema)
+        .or_else(|| {
+            est.paginas
+                .des_ultima
+                .as_ref()
+                .map(|leitura| leitura.cpu_percentual)
+        });
     let sensor = est
         .paginas
         .sen_ultima
@@ -37,7 +47,16 @@ pub fn texto_do_estado(est: &EstadoApp) -> String {
 
 #[cfg(test)]
 mod test {
-    use super::texto;
+    use super::{texto, texto_do_estado};
+    use gt_core::configuracao::Configuracao;
+    use gt_core::desempenho::DesempenhoLeitura;
+    use gt_core::idioma::Idioma;
+    use gt_core::sensores::SensoresLeitura;
+
+    // Estado base sem bandeja e sem leituras.
+    fn estado_vazio() -> crate::estado::Estado {
+        crate::estado::novo(Configuracao::default(), None, Idioma::Portugues)
+    }
 
     // Dica completa traz nome, CPU e sensor mais quente.
     #[test]
@@ -65,5 +84,36 @@ mod test {
             texto("Gerenciador de Temperaturas", None, Some(("GPU", 55.0))),
             "Gerenciador de Temperaturas\nGPU 55 °C"
         );
+    }
+
+    // A dica prefere o CPU medido pelos sensores ao CPU da pagina Desempenho.
+    #[test]
+    fn dica_prefere_cpu_do_sistema_dos_sensores() {
+        let estado = estado_vazio();
+        let mut est = estado.borrow_mut();
+        est.paginas.sen_ultima = Some(SensoresLeitura {
+            cpu_percentual_sistema: Some(7.0),
+            ..Default::default()
+        });
+        est.paginas.des_ultima = Some(DesempenhoLeitura {
+            cpu_percentual: 25.0,
+            ..Default::default()
+        });
+        let dica = texto_do_estado(&est);
+        assert!(dica.contains("CPU 7%"), "dica: {dica}");
+        assert!(!dica.contains("CPU 25%"), "dica: {dica}");
+    }
+
+    // Sem a leitura do sistema, a dica cai no CPU da pagina Desempenho.
+    #[test]
+    fn dica_usa_cpu_do_desempenho_como_reserva() {
+        let estado = estado_vazio();
+        let mut est = estado.borrow_mut();
+        est.paginas.des_ultima = Some(DesempenhoLeitura {
+            cpu_percentual: 25.0,
+            ..Default::default()
+        });
+        let dica = texto_do_estado(&est);
+        assert!(dica.contains("CPU 25%"), "dica: {dica}");
     }
 }

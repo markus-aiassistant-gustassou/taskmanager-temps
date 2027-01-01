@@ -269,6 +269,18 @@
 | `test.bloco_vazio_pede_reserva` | 318-320 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
 | `test.consulta_em_bloco_abre_e_coleta` | 324-333 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
 
+### `cpu_sistema.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `FileTime.ticks` | 12-14 | `self` | Ticks de 100 ns guardados nos dois campos. |
+| `ler_tempos` | 25-35 | none | Le os tempos de processador do sistema. |
+| `percentual` | 38-48 | `anterior: Tempos, atual: Tempos` | Percentual ocupado entre duas amostras; o kernel do Windows inclui o ocioso. |
+| `CpuSistema.new` | 58-60 | none | Medidor novo, sem amostra anterior. |
+| `CpuSistema.medir` | 63-67 | `&mut self` | Uso total desde a chamada anterior; a primeira medicao devolve `None`. |
+| `test.percentual_calcula_ocupado_descontando_ocioso` | 76-78 | none | Metade do intervalo ocupada resulta em 50%, descontando o tempo ocioso. |
+| `test.percentual_sem_delta_ou_tudo_ocioso_e_zero` | 82-85 | none | Sem intervalo ou com todo o tempo ocioso, o uso e zero. |
+
 ### `desempenho_discos.rs`
 
 | Function | Lines | Parameters | Description |
@@ -798,26 +810,26 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `FalhasLeitura.acrescentar_obrigatoria` | 26-31 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
-| `FalhasLeitura.registrar_placa` | 34-39 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
-| `FalhasLeitura.publica` | 42-53 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
-| `FalhasLeitura.placa` | 56-58 | `&self` | Texto das falhas da placa mae para o log. |
-| `agora_unix` | 80-85 | none | Segundos Unix atuais. |
-| `nome_cpu_curto` | 88-94 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
-| `nome_placa_curto` | 97-115 | none | Nome curto da placa mae: fabricante resumido e produto. |
-| `SensorSampler.new` | 119-136 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
-| `SensorSampler.recarregar` | 139-151 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
-| `SensorSampler.deteccao_pawnio` | 154-163 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
-| `SensorSampler.criar_sensor` | 166-201 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
-| `SensorSampler.cpu_curta` | 204-216 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
-| `SensorSampler.hardware_placa` | 219-231 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 234-257 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 262-264 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 273-278 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.falha_da_placa_nao_vira_mensagem_publica` | 282-296 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
-| `test.pawnio_ausente_continua_na_mensagem_publica` | 300-305 | none | PawnIO ausente continua sendo a mensagem publica principal. |
-| `test.reparo_pawnio_persiste_na_leitura` | 309-316 | none | O aviso de reparo continua presente nas leituras seguintes. |
-| `test.leitura_real_completa_e_restrita` | 320-353 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `FalhasLeitura.acrescentar_obrigatoria` | 27-32 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
+| `FalhasLeitura.registrar_placa` | 35-40 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
+| `FalhasLeitura.publica` | 43-54 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
+| `FalhasLeitura.placa` | 57-59 | `&self` | Texto das falhas da placa mae para o log. |
+| `agora_unix` | 82-87 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 90-96 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 99-117 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 121-139 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 142-154 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 157-166 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 169-204 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 207-219 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 222-234 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 237-261 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 266-268 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 277-282 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 286-300 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 304-309 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.reparo_pawnio_persiste_na_leitura` | 313-320 | none | O aviso de reparo continua presente nas leituras seguintes. |
+| `test.leitura_real_completa_e_restrita` | 324-357 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
 
 ### `sensores_cpu.rs`
 

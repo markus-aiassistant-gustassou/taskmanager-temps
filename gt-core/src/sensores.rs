@@ -114,6 +114,8 @@ pub struct SensoresLeitura {
     pub clock_gpu_mhz: Option<f64>,
     /// Clock de memoria da GPU em MHz.
     pub clock_memoria_gpu_mhz: Option<f64>,
+    /// Uso total da CPU do sistema em percentual, quando medido na leitura.
+    pub cpu_percentual_sistema: Option<f64>,
     /// Instante da leitura em segundos desde a epoca Unix.
     pub ultima_atualizacao_unix: i64,
 }
