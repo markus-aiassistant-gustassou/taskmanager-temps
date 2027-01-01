@@ -86,9 +86,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 26-171 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 174-181 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 184-190 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 26-174 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 177-184 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 187-193 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
@@ -276,10 +276,10 @@
 | `receber_pawnio` | 125-156 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
 | `receber_historico` | 159-178 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
 | `receber_inicializacao` | 181-199 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 202-220 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 223-241 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 244-261 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 264-274 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `receber_servicos` | 202-221 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 224-243 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 246-263 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 266-276 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
 
 ### `paginas.rs`
 
@@ -287,8 +287,9 @@
 | --- | --- | --- | --- |
 | `texto` | 20-22 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 25-37 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `iniciar` | 40-44 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 47-222 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `precarregar_abas` | 40-83 | `est: &mut EstadoApp, agora: Instant, intervalo: Duration` | Dispara uma primeira leitura de todas as fontes em segundo plano. |
+| `iniciar` | 86-90 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 93-271 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
 
 ### `tema.rs`
 

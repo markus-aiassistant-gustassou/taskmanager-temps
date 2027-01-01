@@ -113,7 +113,7 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_inicializacao_selecionado(indice);
     dados.set_inicializacao(ModelRc::new(VecModel::from(linhas)));
-    let estado = if est.paginas.ini_pendente && est.paginas.ini_ultima.is_empty() {
+    let estado = if !est.paginas.ini_carregada && est.paginas.ini_ultima.is_empty() {
         idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO)
     } else if total_exibido == 0 {
         idioma::texto(idioma, telas::ESTADO_INI_VAZIO)
@@ -171,7 +171,7 @@ pub fn definir_usuarios(ui: &MainWindow, est: &mut EstadoApp) {
     let vazio = linhas.is_empty();
     dados.set_usuarios(ModelRc::new(VecModel::from(linhas)));
     let estado = if est.paginas.ses_ultima.is_empty() {
-        if est.paginas.ses_pendente {
+        if !est.paginas.ses_carregada {
             idioma::texto(idioma, telas::ESTADO_USUARIOS_CARREGANDO)
         } else {
             idioma::texto(idioma, telas::ESTADO_USUARIOS_VAZIO)
@@ -217,7 +217,7 @@ pub fn definir_servicos(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_servicos_selecionado(indice);
     dados.set_servicos(ModelRc::new(VecModel::from(linhas)));
     let estado = if est.paginas.srv_ultima.is_empty() {
-        if est.paginas.srv_pendente {
+        if !est.paginas.srv_carregada {
             idioma::texto(idioma, telas::ESTADO_SERVICOS_CARREGANDO)
         } else {
             idioma::texto(idioma, telas::ESTADO_SERVICOS_VAZIO)

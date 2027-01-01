@@ -205,6 +205,7 @@ pub struct EstadoPaginas {
     pub srv_pendente: bool,
     pub srv_recarregar: bool,
     pub srv_ultima: Vec<ItemServico>,
+    pub srv_carregada: bool,
     pub srv_proxima: Instant,
     pub servico_selecionado: Option<String>,
     /// Sessoes WTS.
@@ -212,6 +213,7 @@ pub struct EstadoPaginas {
     pub ses_pendente: bool,
     pub ses_recarregar: bool,
     pub ses_ultima: Vec<SessaoUsuario>,
+    pub ses_carregada: bool,
     pub ses_proxima: Instant,
     pub usuario_selecionado: Option<u32>,
     /// Detalhes do processo escolhido.
@@ -245,4 +247,6 @@ pub struct EstadoPaginas {
     /// Controle de pagina e coleta.
     pub ultima_pagina: usize,
     pub pode_coletar: bool,
+    /// Indicador de que a leitura inicial de todas as abas ja foi disparada.
+    pub precarga_feita: bool,
 }

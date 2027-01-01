@@ -285,3 +285,16 @@ acomodação e amostras a cada 5 segundos por 60 segundos:
 - Os gráficos guardam o instante de cada amostra e desenham a janela real de
   60 segundos, quebrando o traço em lacunas. A data do Histórico usa o fuso
   local do Windows, com UTC como reserva.
+
+## Versão 0.13.0 (troca de abas sem carregamento)
+
+- Ao abrir o aplicativo, cada fonte de dados das abas é lida uma vez em
+  segundo plano, sem trocar a página visível. A primeira visita a Desempenho,
+  Temperaturas, Histórico, Inicialização, Usuários e Serviços passa a mostrar
+  o conteúdo já pronto, e as visitas seguintes continuam usando o último dado
+  em memória enquanto a atualização acontece por trás.
+- O Histórico deixa de forçar uma nova leitura do SRUM a cada entrada na aba;
+  ele respeita o intervalo de 60 segundos e o botão Atualizar uma vez.
+- Serviços, Usuários e Inicialização mostram o aviso de carregamento correto
+  até a primeira leitura terminar, em vez de exibir por instantes um estado de
+  lista vazia.

@@ -36,6 +36,52 @@ pub(crate) fn aplicar_config_dados(dados: &Dados, config: &gt_core::configuracao
     dados.set_config_seguir_selecionado(config.seguir_selecionado);
 }
 
+/// Dispara uma primeira leitura de todas as fontes em segundo plano.
+fn precarregar_abas(est: &mut EstadoApp, agora: Instant, intervalo: Duration) {
+    let nome_completo = est.config.mostrar_nome_completo_da_conta;
+    let paginas = &mut est.paginas;
+    if !paginas.proc_pendente && paginas.proc_worker.vivo() {
+        paginas.proc_pendente = true;
+        paginas.rede_pausada = false;
+        paginas.proc_proxima = agora + intervalo;
+        if !paginas
+            .proc_worker
+            .pedir(PedidoProcessos::Amostrar(nome_completo))
+        {
+            paginas.proc_pendente = false;
+        }
+    }
+    if !paginas.des_pendente && paginas.des_worker.vivo() {
+        paginas.des_pendente = true;
+        paginas.des_proxima = agora + intervalo;
+        paginas.des_worker.pedir(());
+    }
+    if !paginas.sen_pendente && paginas.sen_worker.vivo() {
+        paginas.sen_pendente = true;
+        paginas.sen_proxima = agora + intervalo;
+        paginas.sen_worker.pedir(PedidoSensores::Ler(false));
+    }
+    if !paginas.hist_pendente && paginas.hist_worker.vivo() {
+        paginas.hist_pendente = true;
+        paginas.hist_proxima = agora + Duration::from_secs(60);
+        paginas.hist_worker.pedir(());
+    }
+    if !paginas.ini_pendente && paginas.ini_worker.vivo() {
+        paginas.ini_pendente = true;
+        paginas.ini_worker.pedir(());
+    }
+    if !paginas.srv_pendente && paginas.srv_worker.vivo() {
+        paginas.srv_pendente = true;
+        paginas.srv_proxima = agora + intervalo;
+        paginas.srv_worker.pedir(());
+    }
+    if !paginas.ses_pendente && paginas.ses_worker.vivo() {
+        paginas.ses_pendente = true;
+        paginas.ses_proxima = agora + intervalo;
+        paginas.ses_worker.pedir(nome_completo);
+    }
+}
+
 /// Preenche os textos iniciais da pagina de configuracoes.
 pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -68,13 +114,12 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             3 => {
-                est.paginas.hist_carregado = false;
+                if est.paginas.hist_erro {
+                    est.paginas.hist_carregado = false;
+                }
                 modelos_listas::definir_historico(ui, est);
             }
-            4 => {
-                est.paginas.ini_carregada = false;
-                modelos_listas::definir_inicializacao(ui, est);
-            }
+            4 => modelos_listas::definir_inicializacao(ui, est),
             5 => modelos_listas::definir_usuarios(ui, est),
             6 => modelos_listas::definir_detalhes(ui, est),
             7 => {
@@ -103,8 +148,12 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             est.paginas.reiniciar_prazos(agora);
         }
     }
+    let intervalo = Duration::from_millis(est.config.intervalo_ms());
+    if pode && !est.paginas.precarga_feita {
+        est.paginas.precarga_feita = true;
+        precarregar_abas(est, agora, intervalo);
+    }
     if pode {
-        let intervalo = Duration::from_millis(est.config.intervalo_ms());
         match pagina {
             0 | 5 | 6 => {
                 if !est.paginas.proc_pendente

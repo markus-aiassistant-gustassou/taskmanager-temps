@@ -212,6 +212,7 @@ pub(crate) fn receber_servicos(ui: &MainWindow, est: &mut EstadoApp) {
             continue;
         }
         est.paginas.srv_ultima = itens;
+        est.paginas.srv_carregada = true;
         recebeu = true;
     }
     if recebeu && est.pagina == 7 {
@@ -233,6 +234,7 @@ pub(crate) fn receber_sessoes(ui: &MainWindow, est: &mut EstadoApp) {
             continue;
         }
         est.paginas.ses_ultima = itens;
+        est.paginas.ses_carregada = true;
         recebeu = true;
     }
     if recebeu && est.pagina == 5 {

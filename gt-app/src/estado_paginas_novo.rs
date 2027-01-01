@@ -134,12 +134,14 @@ impl EstadoPaginas {
             srv_pendente: false,
             srv_recarregar: false,
             srv_ultima: Vec::new(),
+            srv_carregada: false,
             srv_proxima: agora,
             servico_selecionado: None,
             ses_worker,
             ses_pendente: false,
             ses_recarregar: false,
             ses_ultima: Vec::new(),
+            ses_carregada: false,
             ses_proxima: agora,
             usuario_selecionado: None,
             det_worker,
@@ -167,6 +169,7 @@ impl EstadoPaginas {
             mostrar_gpu_motor: false,
             ultima_pagina: usize::MAX,
             pode_coletar: false,
+            precarga_feita: false,
         }
     }
 

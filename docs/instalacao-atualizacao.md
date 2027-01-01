@@ -38,7 +38,7 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.12.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.13.0 installer\taskmanager-temps.iss
 ```
 
 O instalador declara os quatro idiomas em `[Languages]` no próprio `.iss` e as mensagens próprias em `[CustomMessages]`. Inglês usa `Default.isl` do Inno Setup, português do Brasil e espanhol vêm de `Languages\BrazilianPortuguese.isl` e `Languages\Spanish.isl`, e o chinês simplificado usa `installer/idiomas/ChineseSimplified.isl`, cópia do arquivo oficial do repositório `jrsoftware/issrc` (commit `6ef32198ef1f7b7b375cd4b6b90896c2a58eb4c2`) salva em UTF-8 com BOM, apenas sem os e-mails de contato que constavam nos comentários e na nota do tradutor. O arquivo `.iss` também precisa ficar em UTF-8 com BOM para o chinês ser lido corretamente. O AppId e a pasta padrão não mudam entre idiomas.
