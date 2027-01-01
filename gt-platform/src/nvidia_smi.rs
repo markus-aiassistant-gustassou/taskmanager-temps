@@ -1,22 +1,19 @@
-//! Cache da chamada ao nvidia-smi para temperatura, clocks, potencia e uso da GPU.
+//! Consulta unica ao nvidia-smi com cache compartilhado entre os amostradores.
 
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use crate::processo_externo;
 
-/// Tempo maximo que uma leitura do nvidia-smi continua valida.
-pub(crate) const VALIDADE_NVIDIA: Duration = Duration::from_secs(15);
+/// Tempo em que a ultima consulta ao nvidia-smi continua valida.
+pub(crate) const VALIDADE_NVIDIA: Duration = Duration::from_secs(5);
 
-/// Consulta completa usada na pagina Desempenho.
-pub(crate) const CONSULTA_GPU: &str =
-    "--query-gpu=name,temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw --format=csv,noheader,nounits";
+/// Consulta unica com os campos da pagina Desempenho e dos sensores.
+pub(crate) const CONSULTA: &str =
+    "--query-gpu=name,temperature.gpu,memory.used,memory.total,utilization.gpu,power.draw,clocks.gr,clocks.mem --format=csv,noheader,nounits";
 
-/// Consulta de temperatura, clocks e potencia usada nos sensores.
-pub(crate) const CONSULTA_SENSORES: &str =
-    "--query-gpu=temperature.gpu,clocks.gr,clocks.mem,power.draw --format=csv,noheader,nounits";
-
-/// Campos da consulta completa da GPU; ausente ou [N/A] vira None.
+/// Leitura completa do nvidia-smi; campo ausente ou [N/A] vira None.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct LeituraGpu {
     /// Nome da GPU.
@@ -31,51 +28,42 @@ pub(crate) struct LeituraGpu {
     pub(crate) utilizacao_percentual: Option<f64>,
     /// Potencia da GPU em watts.
     pub(crate) potencia_w: Option<f64>,
-}
-
-/// Campos da consulta de sensores da GPU; ausente ou [N/A] vira None.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub(crate) struct LeituraSensoresGpu {
-    /// Temperatura em graus Celsius.
-    pub(crate) temperatura_c: Option<f64>,
     /// Clock grafico em MHz.
     pub(crate) clock_gr_mhz: Option<f64>,
     /// Clock de memoria em MHz.
     pub(crate) clock_mem_mhz: Option<f64>,
-    /// Potencia da GPU em watts.
-    pub(crate) potencia_w: Option<f64>,
 }
 
-/// Ultima leitura bem-sucedida e o instante em que foi obtida.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct CacheSmi<T> {
-    leitura: T,
-    ultimo_sucesso: Option<Instant>,
+/// Ultima consulta e o instante em que foi feita, inclusive quando falhou.
+#[derive(Debug, Default)]
+struct Cache {
+    leitura: Option<LeituraGpu>,
+    ultimo: Option<Instant>,
 }
 
-/// Cache da consulta de sensores usada pelo amostrador de sensores.
-pub(crate) type CacheNvidia = CacheSmi<LeituraSensoresGpu>;
-/// Cache da consulta completa usada pela pagina Desempenho.
-pub(crate) type CacheGpu = CacheSmi<LeituraGpu>;
-
-impl<T: Default> CacheSmi<T> {
-    /// Guarda a leitura recem-obtida e o instante do sucesso.
-    pub(crate) fn registrar(&mut self, leitura: T, agora: Instant) {
-        self.leitura = leitura;
-        self.ultimo_sucesso = Some(agora);
+impl Cache {
+    /// Reaproveita a consulta dentro do prazo; fora dele, consulta de novo.
+    fn obter(
+        &mut self,
+        agora: Instant,
+        consultar: impl FnOnce() -> Option<LeituraGpu>,
+    ) -> Option<LeituraGpu> {
+        if let Some(quando) = self.ultimo {
+            if agora.saturating_duration_since(quando) < VALIDADE_NVIDIA {
+                return self.leitura.clone();
+            }
+        }
+        let lida = consultar();
+        self.ultimo = Some(agora);
+        self.leitura = lida.clone();
+        lida
     }
+}
 
-    /// Descarta os valores antigos quando a chamada falha ou expira.
-    pub(crate) fn falhar(&mut self) {
-        self.leitura = T::default();
-        self.ultimo_sucesso = None;
-    }
-
-    /// Leitura ainda valida no instante informado; expirada vira None.
-    pub(crate) fn vigente(&self, agora: Instant) -> Option<&T> {
-        let quando = self.ultimo_sucesso?;
-        (agora.saturating_duration_since(quando) <= VALIDADE_NVIDIA).then_some(&self.leitura)
-    }
+/// Cache compartilhado pelos amostradores de desempenho e de sensores.
+fn cache() -> &'static Mutex<Cache> {
+    static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(Cache::default()))
 }
 
 /// Texto do nvidia-smi que representa campo ausente.
@@ -115,9 +103,9 @@ fn campos(texto: &str, minimo: usize) -> Option<Vec<&str>> {
     (partes.len() >= minimo).then_some(partes)
 }
 
-/// Interpreta a primeira linha da consulta completa da pagina Desempenho.
+/// Interpreta a primeira linha da consulta unica.
 pub(crate) fn interpretar_gpu(texto: &str) -> Option<LeituraGpu> {
-    let partes = campos(texto, 6)?;
+    let partes = campos(texto, 8)?;
     Some(LeituraGpu {
         nome: campo_nome(partes[0]),
         temperatura_c: campo_numerico(partes[1]).ok()?,
@@ -125,17 +113,8 @@ pub(crate) fn interpretar_gpu(texto: &str) -> Option<LeituraGpu> {
         memoria_total_mb: campo_numerico(partes[3]).ok()?,
         utilizacao_percentual: campo_numerico(partes[4]).ok()?,
         potencia_w: campo_numerico(partes[5]).ok()?,
-    })
-}
-
-/// Interpreta a primeira linha da consulta de temperatura, clocks e potencia.
-pub(crate) fn interpretar_sensores(texto: &str) -> Option<LeituraSensoresGpu> {
-    let partes = campos(texto, 4)?;
-    Some(LeituraSensoresGpu {
-        temperatura_c: campo_numerico(partes[0]).ok()?,
-        clock_gr_mhz: campo_numerico(partes[1]).ok()?,
-        clock_mem_mhz: campo_numerico(partes[2]).ok()?,
-        potencia_w: campo_numerico(partes[3]).ok()?,
+        clock_gr_mhz: campo_numerico(partes[6]).ok()?,
+        clock_mem_mhz: campo_numerico(partes[7]).ok()?,
     })
 }
 
@@ -160,26 +139,30 @@ fn consultar(argumentos: &str) -> Option<String> {
     processo_externo::executar(&caminho.to_string_lossy(), argumentos, 1500)
 }
 
-/// Consulta completa da pagina Desempenho, ja interpretada.
-pub(crate) fn executar_gpu() -> Option<LeituraGpu> {
-    interpretar_gpu(&consultar(CONSULTA_GPU)?)
+/// Executa a consulta unica no nvidia-smi e interpreta a linha.
+fn consultar_leitura() -> Option<LeituraGpu> {
+    interpretar_gpu(&consultar(CONSULTA)?)
 }
 
-/// Consulta de sensores, ja interpretada.
-pub(crate) fn executar_sensores() -> Option<LeituraSensoresGpu> {
-    interpretar_sensores(&consultar(CONSULTA_SENSORES)?)
+/// Leitura do nvidia-smi, reaproveitando a consulta feita ha menos de 5 s.
+pub(crate) fn ler() -> Option<LeituraGpu> {
+    let mut guarda = match cache().lock() {
+        Ok(guarda) => guarda,
+        Err(envenenado) => envenenado.into_inner(),
+    };
+    guarda.obter(Instant::now(), consultar_leitura)
 }
 
 #[cfg(test)]
 mod test {
     use super::*;
-    use std::time::{Duration, Instant};
+    use std::cell::Cell;
 
-    // Linha valida da consulta completa le os campos na ordem da consulta.
+    // Linha valida da consulta unica le todos os campos na ordem.
     #[test]
-    fn linha_valida_da_gpu_tem_campos_na_ordem() {
+    fn linha_valida_le_todos_os_campos() {
         let leitura = interpretar_gpu(
-            "NVIDIA GeForce RTX 3060, 47, 1234, 12288, 35, 110.45\n",
+            "NVIDIA GeForce RTX 3060, 47, 1234, 12288, 35, 110.45, 1800.5, 7000\n",
         )
         .expect("linha valida");
         assert_eq!(leitura.nome.as_deref(), Some("NVIDIA GeForce RTX 3060"));
@@ -188,13 +171,15 @@ mod test {
         assert_eq!(leitura.memoria_total_mb, Some(12288.0));
         assert_eq!(leitura.utilizacao_percentual, Some(35.0));
         assert_eq!(leitura.potencia_w, Some(110.45));
+        assert_eq!(leitura.clock_gr_mhz, Some(1800.5));
+        assert_eq!(leitura.clock_mem_mhz, Some(7000.0));
     }
 
     // Campos [N/A] viram None e mensagem de erro nao vira leitura.
     #[test]
     fn campos_na_ou_mensagem_de_erro_nao_viram_numero() {
         let parcial = interpretar_gpu(
-            "NVIDIA GeForce RTX 3060, [N/A], 1234, 12288, N/A, [Not Supported]",
+            "NVIDIA GeForce RTX 3060, [N/A], 1234, 12288, N/A, [Not Supported], 1800, [N/A]",
         )
         .expect("linha com N/A ainda e valida");
         assert_eq!(parcial.temperatura_c, None);
@@ -202,6 +187,8 @@ mod test {
         assert_eq!(parcial.memoria_total_mb, Some(12288.0));
         assert_eq!(parcial.utilizacao_percentual, None);
         assert_eq!(parcial.potencia_w, None);
+        assert_eq!(parcial.clock_gr_mhz, Some(1800.0));
+        assert_eq!(parcial.clock_mem_mhz, None);
         assert_eq!(
             interpretar_gpu("NVIDIA-SMI has failed, driver not running"),
             None
@@ -209,69 +196,64 @@ mod test {
         assert_eq!(interpretar_gpu(""), None);
     }
 
-    // Consulta de sensores le temperatura, clocks e potencia e aceita N/A.
+    // Consulta feita ha menos de 5 s e reaproveitada sem chamar de novo.
     #[test]
-    fn sensores_leem_temperatura_clocks_e_potencia() {
-        let leitura = interpretar_sensores("45, 1800.5, 7000, 120.5").expect("linha valida");
-        assert_eq!(leitura.temperatura_c, Some(45.0));
-        assert_eq!(leitura.clock_gr_mhz, Some(1800.5));
-        assert_eq!(leitura.clock_mem_mhz, Some(7000.0));
-        assert_eq!(leitura.potencia_w, Some(120.5));
-        let ausente = interpretar_sensores("[N/A], 1800, [N/A], N/A").expect("campos ausentes");
-        assert_eq!(ausente.temperatura_c, None);
-        assert_eq!(ausente.clock_gr_mhz, Some(1800.0));
-        assert_eq!(ausente.clock_mem_mhz, None);
-        assert_eq!(ausente.potencia_w, None);
-        assert_eq!(interpretar_sensores("erro"), None);
+    fn cache_reaproveita_consulta_por_cinco_segundos() {
+        let t0 = Instant::now();
+        let mut cache = Cache::default();
+        let chamadas = Cell::new(0);
+        let primeira = cache.obter(t0, || {
+            chamadas.set(chamadas.get() + 1);
+            Some(LeituraGpu {
+                temperatura_c: Some(47.0),
+                ..Default::default()
+            })
+        });
+        assert_eq!(primeira.as_ref().and_then(|l| l.temperatura_c), Some(47.0));
+        let dentro = cache.obter(t0 + Duration::from_secs(4), || {
+            chamadas.set(chamadas.get() + 1);
+            None
+        });
+        assert_eq!(dentro.as_ref().and_then(|l| l.temperatura_c), Some(47.0));
+        assert_eq!(chamadas.get(), 1);
+        let depois = cache.obter(t0 + VALIDADE_NVIDIA, || {
+            chamadas.set(chamadas.get() + 1);
+            Some(LeituraGpu {
+                temperatura_c: Some(50.0),
+                ..Default::default()
+            })
+        });
+        assert_eq!(depois.as_ref().and_then(|l| l.temperatura_c), Some(50.0));
+        assert_eq!(chamadas.get(), 2);
     }
 
-    // Cache descarta temperatura, memoria, clocks e potencia antigos em falha ou N/A.
+    // Falha tambem fica em cache e nao repete a consulta dentro de 5 s.
     #[test]
-    fn cache_descarta_valores_antigos_em_falha_ou_campo_ausente() {
+    fn falha_fica_em_cache_por_cinco_segundos() {
         let t0 = Instant::now();
-        let mut cache = CacheGpu::default();
-        let inicial =
-            interpretar_gpu("NVIDIA GeForce RTX 3060, 47, 1234, 12288, 35, 110.45").unwrap();
-        cache.registrar(inicial.clone(), t0);
-        assert_eq!(cache.vigente(t0).and_then(|l| l.temperatura_c), Some(47.0));
-        let parcial =
-            interpretar_gpu("NVIDIA GeForce RTX 3060, [N/A], 1234, 12288, N/A, N/A").unwrap();
-        cache.registrar(parcial, t0 + Duration::from_secs(5));
-        let atual = cache.vigente(t0 + Duration::from_secs(5)).unwrap();
-        assert_eq!(atual.temperatura_c, None);
-        assert_eq!(atual.potencia_w, None);
-        assert_eq!(atual.utilizacao_percentual, None);
-        assert_eq!(atual.memoria_usada_mb, Some(1234.0));
-        cache.falhar();
-        assert!(cache.vigente(t0 + Duration::from_secs(5)).is_none());
-        cache.registrar(inicial, t0);
-        assert!(cache.vigente(t0).is_some());
-        assert!(
-            cache
-                .vigente(t0 + VALIDADE_NVIDIA + Duration::from_secs(1))
-                .is_none()
-        );
-    }
-
-    // Cache dos sensores tambem zera clocks e potencia quando o campo vem N/A.
-    #[test]
-    fn cache_de_sensores_tambem_zera_clocks_na_falha() {
-        let t0 = Instant::now();
-        let mut cache = CacheNvidia::default();
-        cache.registrar(interpretar_sensores("45, 1800, 7000, 120.5").unwrap(), t0);
-        assert_eq!(
-            cache.vigente(t0).and_then(|l| l.clock_mem_mhz),
-            Some(7000.0)
-        );
-        cache.registrar(
-            interpretar_sensores("[N/A], 1800, [N/A], [N/A]").unwrap(),
-            t0 + Duration::from_secs(5),
-        );
-        let atual = cache.vigente(t0 + Duration::from_secs(5)).unwrap();
-        assert_eq!(atual.temperatura_c, None);
-        assert_eq!(atual.clock_mem_mhz, None);
-        assert_eq!(atual.potencia_w, None);
-        cache.falhar();
-        assert!(cache.vigente(t0 + Duration::from_secs(5)).is_none());
+        let mut cache = Cache::default();
+        let chamadas = Cell::new(0);
+        assert!(cache
+            .obter(t0, || {
+                chamadas.set(chamadas.get() + 1);
+                None
+            })
+            .is_none());
+        assert!(cache
+            .obter(t0 + Duration::from_secs(4), || {
+                chamadas.set(chamadas.get() + 1);
+                Some(LeituraGpu::default())
+            })
+            .is_none());
+        assert_eq!(chamadas.get(), 1);
+        let depois = cache.obter(t0 + VALIDADE_NVIDIA, || {
+            chamadas.set(chamadas.get() + 1);
+            Some(LeituraGpu {
+                temperatura_c: Some(45.0),
+                ..Default::default()
+            })
+        });
+        assert_eq!(depois.as_ref().and_then(|l| l.temperatura_c), Some(45.0));
+        assert_eq!(chamadas.get(), 2);
     }
 }

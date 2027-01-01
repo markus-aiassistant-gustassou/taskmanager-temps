@@ -1,23 +1,19 @@
 //! Amostrador da pagina Desempenho: CPU, memoria, discos, rede e GPU.
 
-use std::time::{Duration, Instant};
-
 use gt_core::desempenho::{AdaptadorRedeLeitura, DesempenhoLeitura};
 use gt_core::sensores::reserva_paginavel_bytes;
 
 use crate::contadores_pdh::ContadoresPdh;
 use crate::desempenho_discos::CacheDiscos;
 use crate::energia_cpu;
-use crate::nvidia_smi::{executar_gpu, CacheGpu};
+use crate::nvidia_smi;
 use crate::processo_recursos;
 
 /// Amostrador da pagina Desempenho.
 pub struct DesempenhoSampler {
     pub(crate) pdh: ContadoresPdh,
     pub(crate) cache_discos: Option<CacheDiscos>,
-    pub(crate) ultima_nvidia: Option<Instant>,
     pub(crate) gpu_nome: String,
-    pub(crate) gpu_nvidia: CacheGpu,
     pub(crate) vel_max_ghz: Option<f64>,
 }
 
@@ -27,9 +23,7 @@ impl DesempenhoSampler {
         Self {
             pdh: ContadoresPdh::new(),
             cache_discos: None,
-            ultima_nvidia: None,
             gpu_nome: String::new(),
-            gpu_nvidia: CacheGpu::default(),
             vel_max_ghz: None,
         }
     }
@@ -155,26 +149,10 @@ impl DesempenhoSampler {
         leitura.gpu_dedicada_bytes = dedicada;
         leitura.gpu_compartilhada_bytes = compartilhada;
 
-        let agora = Instant::now();
-        let precisa = self
-            .ultima_nvidia
-            .is_none_or(|quando| agora.saturating_duration_since(quando) >= Duration::from_secs(5));
-        if precisa {
-            self.ultima_nvidia = Some(agora);
-            match executar_gpu() {
-                Some(lida) => {
-                    if let Some(nome) = lida.nome.clone() {
-                        self.gpu_nome = nome;
-                    }
-                    self.gpu_nvidia.registrar(lida, agora);
-                }
-                None => self.gpu_nvidia.falhar(),
+        if let Some(nvidia) = nvidia_smi::ler() {
+            if let Some(nome) = nvidia.nome.clone() {
+                self.gpu_nome = nome;
             }
-        }
-        if !self.gpu_nome.is_empty() {
-            leitura.gpu_nome = self.gpu_nome.clone();
-        }
-        if let Some(nvidia) = self.gpu_nvidia.vigente(agora) {
             if let Some(usado) = nvidia.memoria_usada_mb.filter(|v| *v >= 0.0) {
                 leitura.gpu_dedicada_bytes = (usado * 1024.0 * 1024.0) as i64;
             }
@@ -191,6 +169,9 @@ impl DesempenhoSampler {
                 }
             }
             leitura.gpu_potencia_w = nvidia.potencia_w.filter(|v| *v >= 0.0);
+        }
+        if !self.gpu_nome.is_empty() {
+            leitura.gpu_nome = self.gpu_nome.clone();
         }
     }
 

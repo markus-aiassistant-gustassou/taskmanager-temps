@@ -292,18 +292,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `DesempenhoSampler.new` | 26-35 | none | Amostrador novo, sem contadores registrados. |
-| `DesempenhoSampler.amostrar` | 38-72 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
-| `DesempenhoSampler.ler_cpu_total` | 75-83 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
-| `DesempenhoSampler.ler_memoria` | 86-97 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
-| `DesempenhoSampler.ler_velocidade_cpu` | 100-108 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
-| `DesempenhoSampler.ler_gpu` | 111-195 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
-| `DesempenhoSampler.ler_redes` | 198-217 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
-| `DesempenhoSampler.default` | 222-224 | none | Amostrador novo, como `new`. |
-| `aplicar_performance_sistema` | 228-243 | `leitura: &mut DesempenhoLeitura, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
-| `test.performance` | 252-262 | none | Contadores de performance sinteticos com paginavel maior que o nao paginavel. |
-| `test.performance_ausente_nao_inventa_memoria` | 266-274 | none | Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM. |
-| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 278-289 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
+| `DesempenhoSampler.new` | 22-29 | none | Amostrador novo, sem contadores registrados. |
+| `DesempenhoSampler.amostrar` | 32-66 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
+| `DesempenhoSampler.ler_cpu_total` | 69-77 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
+| `DesempenhoSampler.ler_memoria` | 80-91 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
+| `DesempenhoSampler.ler_velocidade_cpu` | 94-102 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
+| `DesempenhoSampler.ler_gpu` | 105-176 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
+| `DesempenhoSampler.ler_redes` | 179-198 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
+| `DesempenhoSampler.default` | 203-205 | none | Amostrador novo, como `new`. |
+| `aplicar_performance_sistema` | 209-224 | `leitura: &mut DesempenhoLeitura, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
+| `test.performance` | 233-243 | none | Contadores de performance sinteticos com paginavel maior que o nao paginavel. |
+| `test.performance_ausente_nao_inventa_memoria` | 247-255 | none | Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM. |
+| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 259-270 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
 
 ### `diagnostico.rs`
 
@@ -539,24 +539,21 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `CacheSmi.registrar` | 63-66 | `&mut self, leitura: T, agora: Instant` | Guarda a leitura recem-obtida e o instante do sucesso. |
-| `CacheSmi.falhar` | 69-72 | `&mut self` | Descarta os valores antigos quando a chamada falha ou expira. |
-| `CacheSmi.vigente` | 75-78 | `&self, agora: Instant` | Leitura ainda valida no instante informado; expirada vira None. |
-| `ausente` | 82-85 | `texto: &str` | Texto do nvidia-smi que representa campo ausente. |
-| `campo_numerico` | 88-100 | `texto: &str` | Numero de um campo CSV; ausente vira None e texto invalido vira erro. |
-| `campo_nome` | 103-109 | `texto: &str` | Nome de GPU; ausente vira None. |
-| `campos` | 112-116 | `texto: &str, minimo: usize` | Campos da primeira linha nao vazia da saida do nvidia-smi. |
-| `interpretar_gpu` | 119-129 | `texto: &str` | Interpreta a primeira linha da consulta completa da pagina Desempenho. |
-| `interpretar_sensores` | 132-140 | `texto: &str` | Interpreta a primeira linha da consulta de temperatura, clocks e potencia. |
-| `caminho_nvidia_smi` | 143-155 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
-| `consultar` | 158-161 | `argumentos: &str` | Executa o nvidia-smi com a consulta e devolve a saida, ou None em falha. |
-| `executar_gpu` | 164-166 | none | Consulta completa da pagina Desempenho, ja interpretada. |
-| `executar_sensores` | 169-171 | none | Consulta de sensores, ja interpretada. |
-| `test.linha_valida_da_gpu_tem_campos_na_ordem` | 180-191 | none | Linha valida da consulta completa le os campos na ordem da consulta. |
-| `test.campos_na_ou_mensagem_de_erro_nao_viram_numero` | 195-210 | none | Campos [N/A] viram None e mensagem de erro nao vira leitura. |
-| `test.sensores_leem_temperatura_clocks_e_potencia` | 214-226 | none | Consulta de sensores le temperatura, clocks e potencia e aceita N/A. |
-| `test.cache_descarta_valores_antigos_em_falha_ou_campo_ausente` | 230-254 | none | Cache descarta temperatura, memoria, clocks e potencia antigos em falha ou N/A. |
-| `test.cache_de_sensores_tambem_zera_clocks_na_falha` | 258-276 | none | Cache dos sensores tambem zera clocks e potencia quando o campo vem N/A. |
+| `Cache.obter` | 46-60 | `&mut self, agora: Instant, consultar: impl FnOnce() -> Option<LeituraGpu>` | Reaproveita a consulta dentro do prazo; fora dele, consulta de novo. |
+| `cache` | 64-67 | none | Cache compartilhado pelos amostradores de desempenho e de sensores. |
+| `ausente` | 70-73 | `texto: &str` | Texto do nvidia-smi que representa campo ausente. |
+| `campo_numerico` | 76-88 | `texto: &str` | Numero de um campo CSV; ausente vira None e texto invalido vira erro. |
+| `campo_nome` | 91-97 | `texto: &str` | Nome de GPU; ausente vira None. |
+| `campos` | 100-104 | `texto: &str, minimo: usize` | Campos da primeira linha nao vazia da saida do nvidia-smi. |
+| `interpretar_gpu` | 107-119 | `texto: &str` | Interpreta a primeira linha da consulta unica. |
+| `caminho_nvidia_smi` | 122-134 | none | Caminho do `nvidia-smi.exe` no sistema, quando instalado. |
+| `consultar` | 137-140 | `argumentos: &str` | Executa o nvidia-smi com a consulta e devolve a saida, ou None em falha. |
+| `consultar_leitura` | 143-145 | none | Executa a consulta unica no nvidia-smi e interpreta a linha. |
+| `ler` | 148-154 | none | Leitura do nvidia-smi, reaproveitando a consulta feita ha menos de 5 s. |
+| `test.linha_valida_le_todos_os_campos` | 163-176 | none | Linha valida da consulta unica le todos os campos na ordem. |
+| `test.campos_na_ou_mensagem_de_erro_nao_viram_numero` | 180-197 | none | Campos [N/A] viram None e mensagem de erro nao vira leitura. |
+| `test.cache_reaproveita_consulta_por_cinco_segundos` | 201-228 | none | Consulta feita ha menos de 5 s e reaproveitada sem chamar de novo. |
+| `test.falha_fica_em_cache_por_cinco_segundos` | 232-258 | none | Falha tambem fica em cache e nao repete a consulta dentro de 5 s. |
 
 ### `pawnio_instalador.rs`
 
@@ -801,35 +798,35 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `SensorSampler.ler_cpu` | 18-105 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
-| `SensorSampler.ler_placa` | 108-145 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 148-244 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 247-266 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_cpu` | 13-100 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
+| `SensorSampler.ler_placa` | 103-140 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 143-232 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 235-254 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `FalhasLeitura.acrescentar_obrigatoria` | 27-32 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
-| `FalhasLeitura.registrar_placa` | 35-40 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
-| `FalhasLeitura.publica` | 43-54 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
-| `FalhasLeitura.placa` | 57-59 | `&self` | Texto das falhas da placa mae para o log. |
-| `agora_unix` | 82-87 | none | Segundos Unix atuais. |
-| `nome_cpu_curto` | 90-96 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
-| `nome_placa_curto` | 99-117 | none | Nome curto da placa mae: fabricante resumido e produto. |
-| `SensorSampler.new` | 121-139 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
-| `SensorSampler.recarregar` | 142-154 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
-| `SensorSampler.deteccao_pawnio` | 157-166 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
-| `SensorSampler.criar_sensor` | 169-204 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
-| `SensorSampler.cpu_curta` | 207-219 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
-| `SensorSampler.hardware_placa` | 222-234 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 237-261 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 266-268 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 277-282 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.falha_da_placa_nao_vira_mensagem_publica` | 286-300 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
-| `test.pawnio_ausente_continua_na_mensagem_publica` | 304-309 | none | PawnIO ausente continua sendo a mensagem publica principal. |
-| `test.reparo_pawnio_persiste_na_leitura` | 313-320 | none | O aviso de reparo continua presente nas leituras seguintes. |
-| `test.leitura_real_completa_e_restrita` | 324-357 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `FalhasLeitura.acrescentar_obrigatoria` | 26-31 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
+| `FalhasLeitura.registrar_placa` | 34-39 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
+| `FalhasLeitura.publica` | 42-53 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
+| `FalhasLeitura.placa` | 56-58 | `&self` | Texto das falhas da placa mae para o log. |
+| `agora_unix` | 79-84 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 87-93 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 96-114 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 118-134 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 137-147 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 150-159 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 162-197 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 200-212 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 215-227 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 230-254 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 259-261 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 270-275 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 279-293 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 297-302 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.reparo_pawnio_persiste_na_leitura` | 306-313 | none | O aviso de reparo continua presente nas leituras seguintes. |
+| `test.leitura_real_completa_e_restrita` | 317-350 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
 
 ### `sensores_cpu.rs`
 

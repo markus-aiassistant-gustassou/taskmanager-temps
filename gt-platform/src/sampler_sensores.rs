@@ -8,7 +8,6 @@ use gt_core::sensores::{GrupoSensor, LeituraSensor, SensoresLeitura};
 use crate::cpu_sistema::CpuSistema;
 use crate::pawnio::{detectar_pawnio, DeteccaoPawnIo};
 use crate::gpu_nvapi::GpuNvapi;
-use crate::nvidia_smi::CacheNvidia;
 use crate::placa_hawk::SensorPlacaHawk;
 use crate::sensores_cpu::SensorCpu;
 use crate::smbios;
@@ -67,8 +66,6 @@ pub struct SensorSampler {
     pub(crate) placa_tentada: bool,
     pub(crate) nvapi: Option<GpuNvapi>,
     pub(crate) nvapi_tentado: bool,
-    pub(crate) nvidia: CacheNvidia,
-    pub(crate) ultima_nvidia: Option<Instant>,
     pub(crate) cpu_sistema: CpuSistema,
     pub(crate) deteccao: Option<(Instant, DeteccaoPawnIo)>,
     pub(crate) minmax: HashMap<String, (f64, f64)>,
@@ -126,8 +123,6 @@ impl SensorSampler {
             placa_tentada: false,
             nvapi: None,
             nvapi_tentado: false,
-            nvidia: CacheNvidia::default(),
-            ultima_nvidia: None,
             cpu_sistema: CpuSistema::new(),
             deteccao: None,
             minmax: HashMap::new(),
@@ -146,8 +141,6 @@ impl SensorSampler {
         self.placa_tentada = false;
         self.nvapi = None;
         self.nvapi_tentado = false;
-        self.nvidia = CacheNvidia::default();
-        self.ultima_nvidia = None;
         self.deteccao = None;
         self.falhas = FalhasLeitura::default();
         self.pawnio_precisa_reparo = false;

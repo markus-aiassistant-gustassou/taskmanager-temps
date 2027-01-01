@@ -1,17 +1,12 @@
 //! Leitores por grupo do amostrador unificado de sensores.
 
-use std::time::Instant;
-
 use gt_core::sensores::{GrupoSensor, SensoresLeitura};
 
 use crate::gpu_nvapi::{GpuNvapi, TemperaturaGpu};
-use crate::nvidia_smi::executar_sensores;
 use crate::placa_hawk::SensorPlacaHawk;
 use crate::sampler_sensores::SensorSampler;
 use crate::sensores_cpu::SensorCpu;
 use crate::temperatura_disco;
-
-const TTL_NVIDIA: std::time::Duration = std::time::Duration::from_secs(5);
 
 impl SensorSampler {
     /// Sensores de temperatura, potencia e frequencia da CPU.
@@ -186,28 +181,21 @@ impl SensorSampler {
                 leitura.gpu_tem_temperatura = true;
             }
         }
-        let agora = Instant::now();
-        let precisa_nvidia = self
-            .ultima_nvidia
-            .is_none_or(|quando| agora.saturating_duration_since(quando) >= TTL_NVIDIA);
-        if precisa_nvidia {
-            self.ultima_nvidia = Some(agora);
-            match executar_sensores() {
-                Some(lida) => self.nvidia.registrar(lida, agora),
-                None => self.nvidia.falhar(),
-            }
-        }
-        let recente = self.nvidia.vigente(agora);
+        let recente = crate::nvidia_smi::ler();
         let temp_nvidia = recente
+            .as_ref()
             .and_then(|lida| lida.temperatura_c)
             .filter(|valor| *valor > 0.0);
         let clock_gr = recente
+            .as_ref()
             .and_then(|lida| lida.clock_gr_mhz)
             .filter(|valor| *valor > 0.0);
         let clock_mem = recente
+            .as_ref()
             .and_then(|lida| lida.clock_mem_mhz)
             .filter(|valor| *valor > 0.0);
         let potencia = recente
+            .as_ref()
             .and_then(|lida| lida.potencia_w)
             .filter(|valor| *valor > 0.0);
         if !tem_core_nvapi {
