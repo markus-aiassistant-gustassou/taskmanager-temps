@@ -1625,6 +1625,7 @@ dependencies = [
  "gt-core",
  "gt-platform",
  "raw-window-handle",
+ "sha2",
  "slint",
  "slint-build",
 ]

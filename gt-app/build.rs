@@ -7,6 +7,14 @@ use std::env;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use sha2::{Digest, Sha256};
+
+/// SHA-256 do instalador oficial do PawnIO 2.2.0.
+const PAWNIO_SHA256: &str =
+    "1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032";
+/// SHA-256 do driver oficial HAWK 1.0.1.
+const HAWK_SHA256: &str = "52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0";
+
 /// Manifesto de execucao: exige administrador e DPI por monitor.
 const MANIFESTO: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
@@ -60,9 +68,21 @@ fn encontrar_rc() -> Option<PathBuf> {
     None
 }
 
+/// SHA-256 de um arquivo em hexadecimal maiusculo.
+fn hash_hex(caminho: &Path) -> std::io::Result<String> {
+    use std::fmt::Write as _;
+    let bytes = std::fs::read(caminho)?;
+    let resumo = Sha256::digest(&bytes);
+    let mut texto = String::with_capacity(64);
+    for byte in resumo {
+        let _ = write!(texto, "{byte:02X}");
+    }
+    Ok(texto)
+}
+
 /// Gera o .rc de versao e icone e compila os recursos do Windows para o executavel.
-fn embutir_recursos(saida: &Path) {
-    let versao = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.9.3".to_string());
+fn embutir_recursos(saida: &Path, obrigatorio: bool) {
+    let versao = env!("CARGO_PKG_VERSION");
     let mut partes: Vec<&str> = versao.split('.').collect();
     while partes.len() < 4 {
         partes.push("0");
@@ -87,6 +107,9 @@ fn embutir_recursos(saida: &Path) {
     let caminho_res = saida.join("app.res");
     std::fs::write(&caminho_rc, rc).expect("gravar app.rc");
     let Some(rc_exe) = encontrar_rc() else {
+        if obrigatorio {
+            panic!("rc.exe nao encontrado; recursos do Windows sao obrigatorios");
+        }
         println!("cargo:warning=rc.exe nao encontrado; recursos do Windows nao embutidos");
         return;
     };
@@ -101,27 +124,58 @@ fn embutir_recursos(saida: &Path) {
             println!("cargo:rustc-link-arg={}", caminho_res.to_string_lossy());
         }
         outro => {
+            if obrigatorio {
+                panic!("rc.exe falhou ({outro:?}); recursos do Windows nao embutidos");
+            }
             println!("cargo:warning=rc.exe falhou ({outro:?}); recursos nao embutidos");
         }
     }
 }
 
 /// Monta a expressao Rust que embute o arquivo indicado pela variavel.
-fn embutir_arquivo(variavel: &str) -> String {
+///
+/// Com `obrigatorio`, exige o arquivo e confere seu SHA-256; sem ele, apenas
+/// avisa e deixa o recurso vazio, como nas builds de desenvolvimento.
+fn embutir_arquivo(variavel: &str, obrigatorio: bool, hash_esperado: &str) -> String {
     println!("cargo:rerun-if-env-changed={variavel}");
     match env::var_os(variavel) {
         Some(caminho) if Path::new(&caminho).is_file() => {
+            let caminho = PathBuf::from(caminho);
+            if obrigatorio {
+                let obtido = hash_hex(&caminho).unwrap_or_else(|erro| {
+                    panic!(
+                        "{variavel}: nao foi possivel ler {}: {erro}",
+                        caminho.display()
+                    )
+                });
+                if !obtido.eq_ignore_ascii_case(hash_esperado) {
+                    panic!(
+                        "{variavel}: SHA-256 inesperado para {} (obtido {obtido}, esperado {hash_esperado})",
+                        caminho.display()
+                    );
+                }
+            }
             println!("cargo:rerun-if-changed={}", caminho.to_string_lossy());
             format!("include_bytes!(r#\"{}\"#)", caminho.to_string_lossy())
         }
         Some(caminho) => {
-            println!(
-                "cargo:warning={variavel} aponta para um arquivo inexistente: {}",
-                caminho.to_string_lossy()
-            );
+            let caminho = PathBuf::from(caminho);
+            if obrigatorio {
+                panic!(
+                    "{variavel} aponta para um arquivo inexistente: {}",
+                    caminho.display()
+                );
+            }
+            println!("cargo:warning={variavel} aponta para um arquivo inexistente: {}", caminho.display());
             "&[]".to_string()
         }
-        None => "&[]".to_string(),
+        None => {
+            if obrigatorio {
+                panic!("{variavel} nao definido; a build de release exige o arquivo");
+            }
+            println!("cargo:warning={variavel} nao definido; recurso opcional nao sera embutido");
+            "&[]".to_string()
+        }
     }
 }
 
@@ -131,14 +185,8 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/icone.ico");
     println!("cargo:rerun-if-env-changed=GT_EMBUTIR_RECURSOS");
     let recursos = env::var_os("GT_EMBUTIR_RECURSOS").is_some_and(|v| v != "0");
-    let pawnio = embutir_arquivo("GT_PAWNIO_SETUP_EXE");
-    let hawk = embutir_arquivo("GT_HAWK_SYS_FILE");
-    if recursos && pawnio == "&[]" {
-        println!("cargo:warning=GT_PAWNIO_SETUP_EXE nao definido; instalador do PawnIO nao embutido");
-    }
-    if recursos && hawk == "&[]" {
-        println!("cargo:warning=GT_HAWK_SYS_FILE nao definido; driver HAWK nao embutido");
-    }
+    let pawnio = embutir_arquivo("GT_PAWNIO_SETUP_EXE", recursos, PAWNIO_SHA256);
+    let hawk = embutir_arquivo("GT_HAWK_SYS_FILE", recursos, HAWK_SHA256);
     let saida = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR do build"));
     std::fs::write(
         saida.join("pawnio_setup.rs"),
@@ -151,6 +199,6 @@ fn main() {
     )
     .expect("gravar hawk_sys.rs");
     if recursos {
-        embutir_recursos(&saida);
+        embutir_recursos(&saida, true);
     }
 }
