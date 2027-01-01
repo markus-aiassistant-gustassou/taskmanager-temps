@@ -238,7 +238,10 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             "MostrarHistoricoDeTodosOsProcessos" => est.config.mostrar_historico_todos = valor,
             "PerguntarAntesDoModoDeEficiencia" => est.config.perguntar_antes_eficiencia = valor,
             "SeguirSelecionado" => est.config.seguir_selecionado = valor,
-            "AlertarTemperatura" => est.config.alerta_temperatura_ligado = valor,
+            "AlertarTemperatura" => {
+                est.config.alerta_temperatura_ligado = valor;
+                est.paginas.alerta.rearmar();
+            }
             "IniciarComWindows" => {
                 if gt_platform::inicio_windows::definir(valor) {
                     est.config.iniciar_com_windows = valor;
@@ -267,6 +270,7 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         };
         let mut est = estado_cb.borrow_mut();
         est.config.limite_alerta_temperatura_c = valor;
+        est.paginas.alerta.rearmar();
         salvar_config(&mut est);
         aplicar_config_dados(&ui.global::<Dados>(), &est.config);
     });

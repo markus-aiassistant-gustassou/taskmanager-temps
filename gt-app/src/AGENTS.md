@@ -41,12 +41,15 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `AlertaTemperatura.avaliar` | 14-30 | `&mut self, limite: Option<i32>, valor: Option<f64>` | Avalia a leitura e diz se deve avisar agora. |
-| `mensagem` | 34-42 | `idioma: Idioma, sensor: &str, valor: f64, limite: i32` | Corpo do aviso da bandeja com sensor, valor e limite. |
-| `test.cruza_o_limite_e_avisa_uma_vez` | 51-57 | none | Cruzar o limite avisa uma vez e seguir quente nao repete. |
-| `test.rearma_so_abaixo_da_histerese` | 61-67 | none | Rearma somente quando esfria 5 graus abaixo do limite. |
-| `test.desligado_e_sem_leitura_nao_avisa` | 71-80 | none | Desligado ou sem leitura nunca avisa. |
-| `test.mensagem_traz_sensor_valor_e_limite` | 84-89 | none | Mensagem traz sensor, valor arredondado e limite. |
+| `AlertaTemperatura.avaliar` | 15-35 | `&mut self, limite: Option<i32>, valor: Option<f64>` | Avalia a leitura e diz se deve avisar agora. |
+| `AlertaTemperatura.rearmar` | 38-40 | `&mut self` | Permite um novo aviso no próximo cruzamento do limite. |
+| `mensagem` | 44-52 | `idioma: Idioma, sensor: &str, valor: f64, limite: i32` | Corpo do aviso da bandeja com sensor, valor e limite. |
+| `test.cruza_o_limite_e_avisa_uma_vez` | 61-67 | none | Cruzar o limite avisa uma vez e seguir quente nao repete. |
+| `test.rearma_so_abaixo_da_histerese` | 71-77 | none | Rearma somente quando esfria 5 graus abaixo do limite. |
+| `test.desligado_e_sem_leitura_nao_avisa` | 81-90 | none | Desligado ou sem leitura nunca avisa. |
+| `test.rearma_ao_mudar_limite` | 94-101 | none | Mudar o limite rearma o alerta para o novo valor. |
+| `test.rearmar_manual_permite_novo_aviso` | 105-111 | none | Rearmar manualmente permite avisar de novo sem esperar esfriar. |
+| `test.mensagem_traz_sensor_valor_e_limite` | 115-120 | none | Mensagem traz sensor, valor arredondado e limite. |
 
 ### `callbacks_atualizacao.rs`
 
@@ -82,7 +85,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `registrar_callbacks` | 18-336 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+| `registrar_callbacks` | 18-340 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
 
 ### `copiar.rs`
 

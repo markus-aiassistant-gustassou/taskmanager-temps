@@ -7,11 +7,16 @@ use gt_core::idioma::{self, telas, Idioma};
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct AlertaTemperatura {
     avisado: bool,
+    limite_anterior: Option<i32>,
 }
 
 impl AlertaTemperatura {
     /// Avalia a leitura e diz se deve avisar agora. Rearma 5 °C abaixo do limite.
     pub fn avaliar(&mut self, limite: Option<i32>, valor: Option<f64>) -> bool {
+        if self.limite_anterior != limite {
+            self.limite_anterior = limite;
+            self.avisado = false;
+        }
         let Some(limite) = limite else {
             self.avisado = false;
             return false;
@@ -27,6 +32,11 @@ impl AlertaTemperatura {
             self.avisado = false;
         }
         false
+    }
+
+    /// Permite um novo aviso no próximo cruzamento do limite.
+    pub fn rearmar(&mut self) {
+        self.avisado = false;
     }
 }
 
@@ -76,6 +86,27 @@ mod test {
         assert!(!alerta.avaliar(Some(85), None));
         assert!(!alerta.avaliar(Some(85), Some(90.0)));
         assert!(!alerta.avaliar(None, Some(90.0)));
+        assert!(alerta.avaliar(Some(85), Some(90.0)));
+    }
+
+    // Mudar o limite rearma o alerta para o novo valor.
+    #[test]
+    fn rearma_ao_mudar_limite() {
+        let mut alerta = AlertaTemperatura::default();
+        assert!(alerta.avaliar(Some(85), Some(90.0)));
+        assert!(!alerta.avaliar(Some(95), Some(90.0)));
+        assert!(alerta.avaliar(Some(95), Some(96.0)));
+        assert!(alerta.avaliar(Some(85), Some(86.0)));
+        assert!(!alerta.avaliar(Some(85), Some(86.0)));
+    }
+
+    // Rearmar manualmente permite avisar de novo sem esperar esfriar.
+    #[test]
+    fn rearmar_manual_permite_novo_aviso() {
+        let mut alerta = AlertaTemperatura::default();
+        assert!(alerta.avaliar(Some(85), Some(90.0)));
+        assert!(!alerta.avaliar(Some(85), Some(90.0)));
+        alerta.rearmar();
         assert!(alerta.avaliar(Some(85), Some(90.0)));
     }
 
