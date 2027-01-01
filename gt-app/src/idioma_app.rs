@@ -83,6 +83,41 @@ pub fn textos_bandeja(est: &EstadoApp) {
     }
 }
 
+/// Atualiza a dica da bandeja quando o texto com CPU e sensor muda.
+pub fn atualizar_dica_bandeja(est: &mut EstadoApp) {
+    let texto = crate::dica_bandeja::texto_do_estado(est);
+    if texto == est.paginas.dica_bandeja_atual {
+        return;
+    }
+    est.paginas.dica_bandeja_atual = texto.clone();
+    if let Some(bandeja) = est.bandeja.as_ref() {
+        bandeja.definir_dica(&texto);
+    }
+}
+
+/// Avalia o sensor mais quente e avisa uma vez por cruzamento do limite.
+pub fn verificar_alerta_bandeja(est: &mut EstadoApp) {
+    let limite = est.config.limite_alerta_efetivo();
+    let achado = est
+        .paginas
+        .sen_ultima
+        .as_ref()
+        .and_then(|leitura| crate::modelos_temperaturas::mais_quente(leitura));
+    let valor = achado.as_ref().map(|(_, _, valor)| *valor);
+    if !est.paginas.alerta.avaliar(limite, valor) {
+        return;
+    }
+    if let (Some(limite), Some((_, nome, valor))) = (limite, achado) {
+        if let Some(bandeja) = est.bandeja.as_ref() {
+            let titulo =
+                idioma::texto(est.idioma, gt_core::idioma::telas::ALERTA_TEMP_TITULO);
+            let corpo =
+                crate::alerta_temperatura::mensagem(est.idioma, &nome, valor, limite);
+            bandeja.avisar(&titulo, &corpo);
+        }
+    }
+}
+
 /// Aplica o idioma efetivo e os textos fixos que o app controla.
 pub fn aplicar_textos_gerais(ui: &MainWindow, est: &EstadoApp) {
     let dados = ui.global::<Dados>();

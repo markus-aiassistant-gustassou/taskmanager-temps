@@ -238,6 +238,18 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             "MostrarHistoricoDeTodosOsProcessos" => est.config.mostrar_historico_todos = valor,
             "PerguntarAntesDoModoDeEficiencia" => est.config.perguntar_antes_eficiencia = valor,
             "SeguirSelecionado" => est.config.seguir_selecionado = valor,
+            "AlertarTemperatura" => est.config.alerta_temperatura_ligado = valor,
+            "IniciarComWindows" => {
+                if gt_platform::inicio_windows::definir(valor) {
+                    est.config.iniciar_com_windows = valor;
+                } else {
+                    est.config.iniciar_com_windows = false;
+                    gt_platform::diagnostico::registrar(
+                        "IniciarComWindows",
+                        "Falha ao gravar a par do Windows no registro do usuario.",
+                    );
+                }
+            }
             _ => {}
         }
         salvar_config(&mut est);
@@ -245,6 +257,18 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         if nome.as_str() == "MostrarHistoricoDeTodosOsProcessos" && est.pagina == 3 {
             modelos_listas::definir_historico(&ui, &mut est);
         }
+    });
+
+    let ui_fraca = ui.as_weak();
+    let estado_cb = Rc::clone(estado);
+    dados.on_config_limite_alerta_mudou(move |valor| {
+        let Some(ui) = ui_fraca.upgrade() else {
+            return;
+        };
+        let mut est = estado_cb.borrow_mut();
+        est.config.limite_alerta_temperatura_c = valor;
+        salvar_config(&mut est);
+        aplicar_config_dados(&ui.global::<Dados>(), &est.config);
     });
 
     let ui_fraca = ui.as_weak();

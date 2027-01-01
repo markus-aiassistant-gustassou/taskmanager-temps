@@ -103,6 +103,9 @@ pub(crate) fn receber_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
         modelos_desempenho::registrar_amostra(est);
         recebeu = true;
     }
+    if recebeu {
+        crate::idioma_app::atualizar_dica_bandeja(est);
+    }
     if recebeu && est.pagina == 1 {
         modelos_desempenho_cartoes::definir_desempenho(ui, est);
     }
@@ -118,6 +121,8 @@ pub(crate) fn receber_sensores(ui: &MainWindow, est: &mut EstadoApp) {
         recebeu = true;
     }
     if recebeu {
+        crate::idioma_app::atualizar_dica_bandeja(est);
+        crate::idioma_app::verificar_alerta_bandeja(est);
         match est.pagina {
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),

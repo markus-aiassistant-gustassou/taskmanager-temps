@@ -35,6 +35,9 @@ pub(crate) fn aplicar_config_dados(dados: &Dados, config: &gt_core::configuracao
     dados.set_config_historico_todos(config.mostrar_historico_todos);
     dados.set_config_perguntar_eficiencia(config.perguntar_antes_eficiencia);
     dados.set_config_seguir_selecionado(config.seguir_selecionado);
+    dados.set_config_iniciar_windows(config.iniciar_com_windows);
+    dados.set_config_alertar_temperatura(config.alerta_temperatura_ligado);
+    dados.set_config_limite_alerta(config.limite_alerta_temperatura_c);
 }
 
 /// Preenche os textos iniciais da pagina de configuracoes.

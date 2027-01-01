@@ -107,6 +107,15 @@ pub struct Configuracao {
     /// Barra lateral recolhida pelo usuário.
     #[serde(rename = "BarraRecolhida")]
     pub barra_recolhida: bool,
+    /// Alertar na bandeja quando a temperatura passar do limite.
+    #[serde(rename = "AlertarTemperatura")]
+    pub alerta_temperatura_ligado: bool,
+    /// Limite do alerta de temperatura em graus Celsius.
+    #[serde(rename = "LimiteAlertaTemperaturaC")]
+    pub limite_alerta_temperatura_c: i32,
+    /// Iniciar junto com o Windows.
+    #[serde(rename = "IniciarComWindows")]
+    pub iniciar_com_windows: bool,
 }
 
 /// Menor largura restaurável da janela salva.
@@ -138,6 +147,9 @@ impl Default for Configuracao {
             janela_x: 0,
             janela_y: 0,
             barra_recolhida: false,
+            alerta_temperatura_ligado: false,
+            limite_alerta_temperatura_c: 85,
+            iniciar_com_windows: false,
         }
     }
 }
@@ -159,6 +171,17 @@ impl Configuracao {
         let altura_ok = (JANELA_ALTURA_MINIMA..=JANELA_TAMANHO_MAXIMO).contains(&self.janela_altura);
         if largura_ok && altura_ok {
             Some((self.janela_x, self.janela_y, self.janela_largura, self.janela_altura))
+        } else {
+            None
+        }
+    }
+
+    /// Limite efetivo do alerta de temperatura, quando ligado e valido.
+    pub fn limite_alerta_efetivo(&self) -> Option<i32> {
+        if self.alerta_temperatura_ligado
+            && (50..=100).contains(&self.limite_alerta_temperatura_c)
+        {
+            Some(self.limite_alerta_temperatura_c)
         } else {
             None
         }

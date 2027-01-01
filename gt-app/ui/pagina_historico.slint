@@ -1,5 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
 import { CabecalhoColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
@@ -19,6 +20,15 @@ export component PaginaHistorico inherits Rectangle {
         property <length> largura-nome: self.width - 404px;
 
         Text { x: 0; y: 0; text: Dados.historico-resumo; font-size: 12px; color: Tema.texto-secundario; }
+
+        BotaoCabecalho {
+            x: conteudo.width - 140px;
+            y: -2px;
+            width: 132px;
+            texto: Dados.traduzir(Dados.idioma, "ACAO_EXPORTAR_CSV");
+            habilitado: Dados.historico.length > 0;
+            clicou => { Dados.exportar-historico(); }
+        }
 
         if Dados.historico.length > 0: Rectangle {
             y: 26px;

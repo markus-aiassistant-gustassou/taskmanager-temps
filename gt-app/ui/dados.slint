@@ -228,6 +228,9 @@ export global Dados {
     in-out property <bool> config-historico-todos: true;
     in-out property <bool> config-perguntar-eficiencia: true;
     in-out property <bool> config-seguir-selecionado: false;
+    in-out property <bool> config-iniciar-windows: false;
+    in-out property <bool> config-alertar-temperatura: false;
+    in-out property <int> config-limite-alerta: 85;
     in-out property <string> versao-instalada: "";
     in-out property <string> atualizacao-status: "";
     in-out property <bool> atualizacao-disponivel: false;
@@ -254,6 +257,8 @@ export global Dados {
     callback config-pagina-mudou(string);
     callback config-velocidade-mudou(string);
     callback config-opcao-mudou(string, bool);
+    callback config-limite-alerta-mudou(int);
+    callback exportar-historico();
     callback verificar-atualizacao();
     callback instalar-atualizacao();
     callback abrir-notas-atualizacao();

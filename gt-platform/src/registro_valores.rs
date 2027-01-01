@@ -1,9 +1,13 @@
 //! Leitura e gravacao de valores das chaves do registro do Windows.
 
 use crate::registro::{
-    para_wide, ChaveRegistro, RegEnumValueW, RegQueryValueExW, RegSetValueExW, ERROR_MORE_DATA,
-    ERROR_SUCCESS, REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD, REG_SZ,
+    para_wide, ChaveRegistro, RegDeleteValueW, RegEnumValueW, RegQueryValueExW, RegSetValueExW,
+    ERROR_MORE_DATA, ERROR_SUCCESS, REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_QWORD,
+    REG_SZ,
 };
+
+/// Erro do Windows quando o valor nao existe.
+const ERROR_FILE_NOT_FOUND: i32 = 2;
 
 impl ChaveRegistro {
     /// Le um valor de texto da chave, sem expandir variaveis de ambiente.
@@ -207,6 +211,32 @@ impl ChaveRegistro {
             )
         };
         retorno == ERROR_SUCCESS
+    }
+
+    /// Grava um valor de texto na chave.
+    pub fn definir_texto(&self, nome: &str, texto: &str) -> bool {
+        let nome_wide = para_wide(nome);
+        let valor_wide = para_wide(texto);
+        // SAFETY: nome e valor terminam em zero e vivem durante a chamada.
+        let retorno = unsafe {
+            RegSetValueExW(
+                self.handle,
+                nome_wide.as_ptr(),
+                0,
+                REG_SZ,
+                valor_wide.as_ptr() as *const u8,
+                (valor_wide.len() * 2) as u32,
+            )
+        };
+        retorno == ERROR_SUCCESS
+    }
+
+    /// Apaga um valor da chave; valor ausente tambem conta como sucesso.
+    pub fn apagar_valor(&self, nome: &str) -> bool {
+        let wide = para_wide(nome);
+        // SAFETY: o nome termina em zero e a chave esta aberta.
+        let retorno = unsafe { RegDeleteValueW(self.handle, wide.as_ptr()) };
+        retorno == ERROR_SUCCESS || retorno == ERROR_FILE_NOT_FOUND
     }
 
     /// Lista os nomes dos valores da chave, em ordem de enumeracao.

@@ -182,3 +182,22 @@ fn retangulo_da_janela_ida_e_volta() {
     assert!(texto.contains("\"JanelaLargura\""));
     assert!(texto.contains("\"BarraRecolhida\""));
 }
+
+// O limite efetivo do alerta exige interruptor ligado e faixa valida.
+#[test]
+fn limite_alerta_efetivo() {
+    let mut cfg = Configuracao {
+        alerta_temperatura_ligado: true,
+        limite_alerta_temperatura_c: 85,
+        ..Default::default()
+    };
+    assert_eq!(cfg.limite_alerta_efetivo(), Some(85));
+    cfg.alerta_temperatura_ligado = false;
+    assert_eq!(cfg.limite_alerta_efetivo(), None);
+    cfg.alerta_temperatura_ligado = true;
+    cfg.limite_alerta_temperatura_c = 40;
+    assert_eq!(cfg.limite_alerta_efetivo(), None);
+    cfg.limite_alerta_temperatura_c = 120;
+    assert_eq!(cfg.limite_alerta_efetivo(), None);
+    assert!(!Configuracao::default().iniciar_com_windows);
+}

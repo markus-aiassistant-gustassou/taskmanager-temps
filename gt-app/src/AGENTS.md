@@ -37,6 +37,17 @@
 | `usuario_confirmado` | 124-166 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool` | Desconecta ou faz logoff depois da confirmacao, com aviso de falha. |
 | `inicializacao_alternar` | 169-192 | `ui: &MainWindow, est: &mut EstadoApp, chave: &str` | Alterna o item de inicializacao e pede a lista de novo. |
 
+### `alerta_temperatura.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `AlertaTemperatura.avaliar` | 14-30 | `&mut self, limite: Option<i32>, valor: Option<f64>` | Avalia a leitura e diz se deve avisar agora. |
+| `mensagem` | 34-42 | `idioma: Idioma, sensor: &str, valor: f64, limite: i32` | Corpo do aviso da bandeja com sensor, valor e limite. |
+| `test.cruza_o_limite_e_avisa_uma_vez` | 51-57 | none | Cruzar o limite avisa uma vez e seguir quente nao repete. |
+| `test.rearma_so_abaixo_da_histerese` | 61-67 | none | Rearma somente quando esfria 5 graus abaixo do limite. |
+| `test.desligado_e_sem_leitura_nao_avisa` | 71-80 | none | Desligado ou sem leitura nunca avisa. |
+| `test.mensagem_traz_sensor_valor_e_limite` | 84-89 | none | Mensagem traz sensor, valor arredondado e limite. |
+
 ### `callbacks_atualizacao.rs`
 
 | Function | Lines | Parameters | Description |
@@ -65,13 +76,13 @@
 | `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
 | `copiar_selecionado` | 256-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
 | `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
-| `registrar` | 326-371 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas e clique no histórico. |
+| `registrar` | 326-381 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas e clique no histórico. |
 
 ### `callbacks.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `registrar_callbacks` | 18-312 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+| `registrar_callbacks` | 18-336 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
 
 ### `copiar.rs`
 
@@ -112,13 +123,22 @@
 | `fechar_menu` | 342-345 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
 | `menu_item_clicado` | 348-357 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
 
+### `dica_bandeja.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `texto` | 10-23 | `nome_app: &str, cpu_percentual: Option<f64>, sensor: Option<(&str, f64)>` | Texto da dica: nome do programa e, quando ha leitura, CPU e sensor mais quente. |
+| `texto_do_estado` | 26-36 | `est: &EstadoApp` | Texto da dica a partir das ultimas leituras guardadas no estado. |
+| `test.dica_traz_nome_cpu_e_sensor_mais_quente` | 44-54 | none | Dica completa traz nome, CPU e sensor mais quente. |
+| `test.dica_sem_leitura_mostra_so_o_nome` | 58-68 | none | Sem leitura a dica fica so com o nome do programa. |
+
 ### `estado_paginas_novo.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-208 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 211-218 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 221-232 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 27-210 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 213-220 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 223-234 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
@@ -127,6 +147,17 @@
 | `indice_pagina` | 44-57 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
 | `novo` | 60-76 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
 | `test.nomes_das_paginas` | 84-95 | none | Os nomes gravados na configuracao viram os indices das paginas. |
+
+### `exportar_csv.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `campo` | 8-14 | `valor: &str` | Um campo do CSV, entre aspas quando tem virgula, aspas ou quebra. |
+| `csv_historico` | 17-42 | `itens: &[ItemHistoricoAplicativo], idioma: Idioma` | CSV completo do historico exibido, com BOM para abrir bem no Excel. |
+| `executar` | 45-73 | `ui: &crate::MainWindow, est: &mut crate::estado::EstadoApp` | Exporta o historico exibido para o arquivo escolhido no seletor do Windows. |
+| `test.item` | 82-94 | `nome: &str` | Item sintetico do historico para os testes de CSV. |
+| `test.comeca_com_bom_e_cabecalho` | 98-103 | none | CSV vazio comeca com BOM e o cabecalho traduzido. |
+| `test.linha_com_aspas_quando_precisa` | 107-111 | none | Nome com aspas e virgula vai entre aspas, dobrando as aspas. |
 
 ### `idioma_app.rs`
 
@@ -137,11 +168,13 @@
 | `status_texto` | 25-68 | `idioma: Idioma, status: &StatusAtualizacao` | Texto do estado atual da atualizacao no idioma pedido. |
 | `aplicar_status` | 71-73 | `dados: &Dados, idioma: Idioma, status: &StatusAtualizacao` | Atualiza a linha de status de atualizacao na tela. |
 | `textos_bandeja` | 76-84 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
-| `aplicar_textos_gerais` | 87-107 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
-| `reaplicar_pagina` | 110-122 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
-| `definir_idioma` | 125-142 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
-| `test.status_em_cada_idioma` | 151-177 | none | Status usa texto traduzido e valores formatados. |
-| `test.chaves_da_interface_existem` | 181-206 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
+| `atualizar_dica_bandeja` | 87-96 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
+| `verificar_alerta_bandeja` | 99-119 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
+| `aplicar_textos_gerais` | 122-142 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
+| `reaplicar_pagina` | 145-157 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
+| `definir_idioma` | 160-177 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
+| `test.status_em_cada_idioma` | 186-212 | none | Status usa texto traduzido e valores formatados. |
+| `test.chaves_da_interface_existem` | 216-241 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
 
 ### `janela_app.rs`
 
@@ -158,8 +191,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 63-103 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 111-376 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 66-106 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 114-387 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -364,24 +397,24 @@
 | --- | --- | --- | --- |
 | `limpar_pendencias_mortas` | 18-60 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
 | `receber_processos` | 63-94 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 97-109 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 112-135 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 138-170 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `receber_historico` | 173-192 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 195-213 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 216-235 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_sessoes` | 238-257 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 260-277 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 280-290 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `receber_desempenho` | 97-112 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 115-140 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 143-175 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `receber_historico` | 178-197 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 200-218 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 221-240 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_sessoes` | 243-262 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 265-282 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 285-295 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
 
 ### `paginas.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
-| `aplicar_config_dados` | 26-38 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `iniciar` | 41-46 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 49-218 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
+| `iniciar` | 44-49 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 52-221 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
 
 ### `precarga.rs`
 

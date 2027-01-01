@@ -37,6 +37,12 @@ impl EstadoBandeja {
         rotulos.2 = dica.to_string();
     }
 
+    /// Guarda so a dica, preservando os textos Abrir e Sair.
+    pub(crate) fn definir_dica(&self, dica: &str) {
+        let mut rotulos = self.rotulos.lock().unwrap_or_else(|erro| erro.into_inner());
+        rotulos.2 = dica.to_string();
+    }
+
     /// Diz se o icone esta registrado na barra de tarefas.
     pub(crate) fn esta_visivel(&self) -> bool {
         self.visivel.load(Ordering::SeqCst)
@@ -215,6 +221,13 @@ pub(crate) fn carregar_icone() -> (*mut c_void, bool) {
 }
 
 /// Monta a estrutura de icone da bandeja com os textos atuais.
+/// Copia um texto para um campo UTF-16 de tamanho fixo, truncando no limite.
+pub(crate) fn preencher(destino: &mut [u16], texto: &str) {
+    for (slot, origem) in destino.iter_mut().zip(texto.encode_utf16()) {
+        *slot = origem;
+    }
+}
+
 pub(crate) fn dados_icone(
     janela: *mut c_void,
     icone: *mut c_void,
@@ -225,9 +238,7 @@ pub(crate) fn dados_icone(
         let rotulos = estado.rotulos.lock().unwrap_or_else(|erro| erro.into_inner());
         rotulos.2.clone()
     };
-    for (destino, origem) in dica.iter_mut().zip(texto_dica.encode_utf16()) {
-        *destino = origem;
-    }
+    preencher(&mut dica, &texto_dica);
     NotifyIconDataW {
         tamanho: std::mem::size_of::<NotifyIconDataW>() as u32,
         janela,

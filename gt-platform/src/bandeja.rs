@@ -5,7 +5,7 @@ use std::sync::mpsc::{channel, Receiver};
 
 use crate::bandeja_ffi::*;
 use crate::bandeja_janela::{
-    EstadoBandeja, carregar_icone, dados_icone, nome_classe, registrar_classe,
+    EstadoBandeja, carregar_icone, dados_icone, nome_classe, preencher, registrar_classe,
 };
 
 /// Acao pedida pelo menu da bandeja.
@@ -140,6 +140,33 @@ impl Bandeja {
                 Shell_NotifyIconW(NIM_MODIFY, &mut dados);
             }
         }
+    }
+
+    /// Define so a dica, preservando os textos do menu.
+    pub fn definir_dica(&self, dica: &str) {
+        self.estado().definir_dica(dica);
+        if self.estado().esta_visivel() {
+            let mut dados = self.dados();
+            // SAFETY: o icone esta registrado nesta janela viva.
+            unsafe {
+                Shell_NotifyIconW(NIM_MODIFY, &mut dados);
+            }
+        }
+    }
+
+    /// Mostra um balao de aviso com titulo e texto; falso sem icone visivel.
+    pub fn avisar(&self, titulo: &str, texto: &str) -> bool {
+        if !self.estado().esta_visivel() {
+            return false;
+        }
+        let mut dados = self.dados();
+        preencher(&mut dados.info, texto);
+        preencher(&mut dados.titulo_info, titulo);
+        dados.flags |= NIF_INFO;
+        dados.flags_info = NIIF_WARNING;
+        dados.timeout_ou_versao = 5000;
+        // SAFETY: o icone esta registrado nesta janela viva.
+        unsafe { Shell_NotifyIconW(NIM_MODIFY, &mut dados) != 0 }
     }
 
     /// Estrutura com o texto e o icone usados nas mensagens da bandeja.

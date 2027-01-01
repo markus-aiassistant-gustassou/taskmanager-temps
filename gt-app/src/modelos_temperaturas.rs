@@ -61,7 +61,7 @@ fn status_nivel(idioma: idioma::Idioma, nivel: i32) -> String {
 }
 
 /// Sensor em °C mais quente da leitura, com grupo, nome e valor.
-fn mais_quente(leitura: &SensoresLeitura) -> Option<(GrupoSensor, String, f64)> {
+pub(crate) fn mais_quente(leitura: &SensoresLeitura) -> Option<(GrupoSensor, String, f64)> {
     let grupos = [
         GrupoSensor::Processador,
         GrupoSensor::PlacaMae,

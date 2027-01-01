@@ -7,6 +7,7 @@ pub(crate) type HandleRegistro = *mut c_void;
 const HKEY_LOCAL_MACHINE: HandleRegistro = 0x8000_0002u32 as usize as HandleRegistro;
 const HKEY_CURRENT_USER: HandleRegistro = 0x8000_0001u32 as usize as HandleRegistro;
 const KEY_READ: u32 = 0x20019;
+const KEY_WRITE: u32 = 0x20006;
 const KEY_ALL_ACCESS: u32 = 0x000F_003F;
 pub(crate) const ERROR_SUCCESS: i32 = 0;
 pub(crate) const ERROR_MORE_DATA: i32 = 234;
@@ -91,6 +92,7 @@ unsafe extern "system" {
         dados: *const u8,
         tamanho: u32,
     ) -> i32;
+    pub(crate) fn RegDeleteValueW(chave: HandleRegistro, nome: *const u16) -> i32;
     fn RegCloseKey(chave: HandleRegistro) -> i32;
 }
 
@@ -121,6 +123,27 @@ impl ChaveRegistro {
                 wide.as_ptr(),
                 0,
                 KEY_READ,
+                &mut handle,
+            )
+        };
+        if retorno != ERROR_SUCCESS || handle.is_null() {
+            None
+        } else {
+            Some(Self { handle })
+        }
+    }
+
+    /// Abre uma subchave existente com acesso de escrita.
+    pub fn abrir_escrita_em(raiz: RaizRegistro, subchave: &str) -> Option<Self> {
+        let wide = para_wide(subchave);
+        let mut handle: HandleRegistro = std::ptr::null_mut();
+        // SAFETY: a subchave termina em zero e o handle sai pela variavel local.
+        let retorno = unsafe {
+            RegOpenKeyExW(
+                raiz.handle(),
+                wide.as_ptr(),
+                0,
+                KEY_WRITE,
                 &mut handle,
             )
         };

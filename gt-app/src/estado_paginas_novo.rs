@@ -147,6 +147,8 @@ impl EstadoPaginas {
             hist_proxima: agora,
             hist_carregado: false,
             historico_selecionado: None,
+            dica_bandeja_atual: String::new(),
+            alerta: crate::alerta_temperatura::AlertaTemperatura::default(),
             ordenacao_historico: OrdenacaoPagina::padrao("cpu", true),
             ini_worker,
             ini_pendente: false,

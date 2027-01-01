@@ -5,15 +5,18 @@
 mod acoes_paginas;
 mod acoes_processos;
 mod acoes_sistema;
+mod alerta_temperatura;
 mod callbacks;
 mod callbacks_atualizacao;
 mod callbacks_lista;
 mod callbacks_dialogos;
 mod copiar;
 mod dialogos;
+mod dica_bandeja;
 mod estado;
 mod estado_paginas;
 mod estado_paginas_novo;
+mod exportar_csv;
 mod idioma_app;
 mod janela_app;
 mod marcas;
@@ -119,6 +122,14 @@ fn executar(
     let ui = MainWindow::new()?;
     marcas::marcar("janela_criada");
     let estado = estado::novo(config, bandeja, idioma);
+    if estado.borrow().config.iniciar_com_windows
+        && !gt_platform::inicio_windows::definir(true)
+    {
+        diagnostico::registrar(
+            "IniciarComWindows",
+            "Nao foi possivel repor a entrada de inicializacao.",
+        );
+    }
     idioma_app::registrar(&ui);
     paginas::iniciar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);

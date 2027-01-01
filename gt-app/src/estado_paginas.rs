@@ -18,6 +18,7 @@ use gt_platform::atualizador::{ErroAtualizacao, InstalacaoRegistrada, Instalador
 use gt_platform::processo_detalhes::ProcessoDetalhes;
 use gt_platform::pawnio_instalador::ErroInstalacaoPawnio;
 
+use crate::alerta_temperatura::AlertaTemperatura;
 use crate::ordenacao::OrdenacaoPagina;
 use crate::trabalhadores::Trabalhador;
 /// Pedido feito ao trabalhador de atualizacoes.
@@ -239,6 +240,10 @@ pub struct EstadoPaginas {
     pub hist_proxima: Instant,
     pub hist_carregado: bool,
     pub historico_selecionado: Option<String>,
+    /// Ultimo texto aplicado na dica da bandeja.
+    pub dica_bandeja_atual: String,
+    /// Maquina de estado do alerta de temperatura.
+    pub alerta: AlertaTemperatura,
     pub ordenacao_historico: OrdenacaoPagina,
     /// Inicializacao.
     pub ini_worker: Trabalhador<(), Vec<ItemInicializacao>>,

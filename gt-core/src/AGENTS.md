@@ -78,20 +78,22 @@
 | `padroes_da_janela_sem_retangulo` | 132-138 | none | Janela comeca sem retangulo salvo e com a barra lateral normal. |
 | `retangulo_janela_exige_tamanho_minimo` | 142-161 | none | Retangulo so e restauravel com tamanho maior ou igual ao minimo novo. |
 | `retangulo_da_janela_ida_e_volta` | 165-184 | none | Retangulo salvo volta na releitura com os nomes gravados. |
+| `limite_alerta_efetivo` | 188-203 | none | O limite efetivo do alerta exige interruptor ligado e faixa valida. |
 
 ### `configuracao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `criar_temporario` | 13-39 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 121-142 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 147-153 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.retangulo_janela` | 156-165 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
-| `Configuracao.caminho_padrao` | 168-174 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 181-183 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 190-197 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 204-206 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 217-238 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `Configuracao.default` | 130-154 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 159-165 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 168-177 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.limite_alerta_efetivo` | 180-188 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
+| `Configuracao.caminho_padrao` | 191-197 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 204-206 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 213-220 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 227-229 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 240-261 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 

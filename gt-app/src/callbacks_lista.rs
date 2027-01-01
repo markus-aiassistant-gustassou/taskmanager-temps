@@ -368,4 +368,14 @@ pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
                 .set_historico_selecionado(if valido { indice } else { -1 });
         }
     });
+
+    let ui_fraca = ui.as_weak();
+    let estado_cb = Rc::clone(estado);
+    dados.on_exportar_historico(move || {
+        let Some(ui) = ui_fraca.upgrade() else {
+            return;
+        };
+        let mut est = estado_cb.borrow_mut();
+        crate::exportar_csv::executar(&ui, &mut est);
+    });
 }

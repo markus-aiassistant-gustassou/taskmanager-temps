@@ -182,16 +182,18 @@
 | --- | --- | --- | --- |
 | `EstadoBandeja.novo` | 23-30 | `remetente: Sender<ComandoBandeja>` | Cria o estado inicial da bandeja. |
 | `EstadoBandeja.definir_rotulos` | 33-38 | `&self, abrir: &str, sair: &str, dica: &str` | Guarda os textos do menu e da dica. |
-| `EstadoBandeja.esta_visivel` | 41-43 | `&self` | Diz se o icone esta registrado na barra de tarefas. |
-| `EstadoBandeja.marcar_visivel` | 46-48 | `&self, visivel: bool` | Atualiza a visibilidade usada no procedimento da janela. |
-| `EstadoBandeja.definir_icone` | 51-53 | `&self, icone: *mut c_void` | Registra o manipulador de icone que sera reaplicado no TaskbarCreated. |
-| `mensagem_taskbar_criada` | 57-64 | none | Mensagem registrada pelo Windows quando o Explorer recria a barra de tarefas. |
-| `nome_classe` | 67-70 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
-| `mostrar_menu` | 73-107 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
-| `procedimento_janela` | 110-163 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
-| `registrar_classe` | 166-187 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
-| `carregar_icone` | 190-215 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
-| `dados_icone` | 218-248 | `janela: *mut c_void, icone: *mut c_void, estado: &EstadoBandeja` | Monta a estrutura de icone da bandeja com os textos atuais. |
+| `EstadoBandeja.definir_dica` | 41-44 | `&self, dica: &str` | Guarda so a dica, preservando os textos Abrir e Sair. |
+| `EstadoBandeja.esta_visivel` | 47-49 | `&self` | Diz se o icone esta registrado na barra de tarefas. |
+| `EstadoBandeja.marcar_visivel` | 52-54 | `&self, visivel: bool` | Atualiza a visibilidade usada no procedimento da janela. |
+| `EstadoBandeja.definir_icone` | 57-59 | `&self, icone: *mut c_void` | Registra o manipulador de icone que sera reaplicado no TaskbarCreated. |
+| `mensagem_taskbar_criada` | 63-70 | none | Mensagem registrada pelo Windows quando o Explorer recria a barra de tarefas. |
+| `nome_classe` | 73-76 | none | Nome da classe da janela de mensagens, mantido vivo em UTF-16. |
+| `mostrar_menu` | 79-113 | `janela: *mut c_void, estado: &EstadoBandeja` | Mostra o menu suspenso e envia a acao escolhida. |
+| `procedimento_janela` | 116-169 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
+| `registrar_classe` | 172-193 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
+| `carregar_icone` | 196-221 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
+| `preencher` | 225-229 | `destino: &mut [u16], texto: &str` | Monta a estrutura de icone da bandeja com os textos atuais. |
+| `dados_icone` | 231-259 | `janela: *mut c_void, icone: *mut c_void, estado: &EstadoBandeja` | Monta a estrutura de icone da bandeja com os textos atuais. |
 
 ### `bandeja.rs`
 
@@ -201,13 +203,15 @@
 | `Bandeja.nova` | 81-125 | none | Cria a janela de mensagens e carrega o icone, ainda sem mostrar. |
 | `Bandeja.estado` | 128-131 | `&self` | Estado vivo da bandeja. |
 | `Bandeja.definir_textos` | 134-143 | `&self, abrir: &str, sair: &str, dica: &str` | Define os textos do menu e da dica no idioma atual. |
-| `Bandeja.dados` | 146-148 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
-| `Bandeja.mostrar` | 151-159 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
-| `Bandeja.ocultar` | 162-168 | `&self` | Esconde o icone da bandeja. |
-| `Bandeja.tentar_comando` | 171-173 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
-| `Bandeja.drop` | 178-202 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
-| `test.comando_do_menu` | 210-214 | none | Os ids do menu viram as duas acoes da bandeja. |
-| `test.cria_mostra_e_destroi` | 217-226 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
+| `Bandeja.definir_dica` | 146-155 | `&self, dica: &str` | Define so a dica, preservando os textos do menu. |
+| `Bandeja.avisar` | 158-170 | `&self, titulo: &str, texto: &str` | Mostra um balao de aviso com titulo e texto; falso sem icone visivel. |
+| `Bandeja.dados` | 173-175 | `&self` | Estrutura com o texto e o icone usados nas mensagens da bandeja. |
+| `Bandeja.mostrar` | 178-186 | `&self` | Mostra o icone na bandeja; falso quando a barra de tarefas nao responde. |
+| `Bandeja.ocultar` | 189-195 | `&self` | Esconde o icone da bandeja. |
+| `Bandeja.tentar_comando` | 198-200 | `&self` | Comando escolhido no menu desde a ultima consulta, se houver. |
+| `Bandeja.drop` | 205-229 | `&mut self` | Remove o icone, destroi a janela e libera o estado. |
+| `test.comando_do_menu` | 237-241 | none | Os ids do menu viram as duas acoes da bandeja. |
+| `test.cria_mostra_e_destroi` | 244-253 | none | Criar, mostrar (quando houver barra de tarefas) e destruir nao falha. |
 
 ### `certificado_nome.rs`
 
@@ -464,6 +468,17 @@
 | `test.aprovados_separam_raiz_categoria_e_nome` | 341-368 | none | Nomes homonimos em origens e categorias diferentes nao trocam de estado. |
 | `test.origem_do_item_escolhe_raiz_e_categoria` | 372-391 | none | Origem e tipo do item definem a raiz e a categoria consultadas. |
 
+### `inicio_windows.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `comando` | 13-15 | `exe: &Path` | Linha de comando do executavel, entre aspas para caminhos com espaco. |
+| `definir_em` | 18-36 | `raiz: RaizRegistro, subchave: &str, nome: &str, comando: &str, ligar: bool` | Liga ou desliga o valor na subchave informada. |
+| `definir` | 39-50 | `ligar: bool` | Liga ou desliga a entrada do executavel atual na inicializacao do Windows. |
+| `test.ChaveTemporaria.drop` | 69-75 | `&mut self` | Apaga a subchave temporaria de HKCU ao sair do teste. |
+| `test.comando_vem_entre_aspas` | 80-85 | none | Comando do exe vem entre aspas para caminhos com espaco. |
+| `test.liga_e_desliga_em_chave_temporaria` | 89-116 | none | Ligar grava o valor e desligar apaga na chave temporaria. |
+
 ### `janela_geometria.rs`
 
 | Function | Lines | Parameters | Description |
@@ -718,29 +733,32 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `ChaveRegistro.texto` | 10-50 | `&self, nome: &str` | Le um valor de texto da chave, sem expandir variaveis de ambiente. |
-| `ChaveRegistro.dword` | 53-74 | `&self, nome: &str` | Le um valor DWORD da chave. |
-| `ChaveRegistro.qword` | 77-98 | `&self, nome: &str` | Le um valor QWORD da chave. |
-| `ChaveRegistro.multi_string` | 101-151 | `&self, nome: &str` | Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib. |
-| `ChaveRegistro.binario` | 154-193 | `&self, nome: &str` | Le um valor binario da chave. |
-| `ChaveRegistro.definir_binario` | 196-210 | `&self, nome: &str, dados: &[u8]` | Grava um valor binario na chave. |
-| `ChaveRegistro.valores_nomes` | 213-261 | `&self` | Lista os nomes dos valores da chave, em ordem de enumeracao. |
+| `ChaveRegistro.texto` | 14-54 | `&self, nome: &str` | Le um valor de texto da chave, sem expandir variaveis de ambiente. |
+| `ChaveRegistro.dword` | 57-78 | `&self, nome: &str` | Le um valor DWORD da chave. |
+| `ChaveRegistro.qword` | 81-102 | `&self, nome: &str` | Le um valor QWORD da chave. |
+| `ChaveRegistro.multi_string` | 105-155 | `&self, nome: &str` | Le um valor REG_MULTI_SZ da chave, como as tabelas do Perflib. |
+| `ChaveRegistro.binario` | 158-197 | `&self, nome: &str` | Le um valor binario da chave. |
+| `ChaveRegistro.definir_binario` | 200-214 | `&self, nome: &str, dados: &[u8]` | Grava um valor binario na chave. |
+| `ChaveRegistro.definir_texto` | 217-232 | `&self, nome: &str, texto: &str` | Grava um valor de texto na chave. |
+| `ChaveRegistro.apagar_valor` | 235-240 | `&self, nome: &str` | Apaga um valor da chave; valor ausente tambem conta como sucesso. |
+| `ChaveRegistro.valores_nomes` | 243-291 | `&self` | Lista os nomes dos valores da chave, em ordem de enumeracao. |
 
 ### `registro.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `RaizRegistro.handle` | 31-36 | `self` | Handle nativo da raiz. |
-| `para_wide` | 98-100 | `texto: &str` | Converte um texto para UTF-16 terminado em zero. |
-| `ChaveRegistro.abrir` | 109-111 | `subchave: &str` | Abre uma subchave de HKLM com acesso de leitura. |
-| `ChaveRegistro.abrir_em` | 114-132 | `raiz: RaizRegistro, subchave: &str` | Abre uma subchave de uma raiz com acesso de leitura. |
-| `ChaveRegistro.criar_em` | 135-159 | `raiz: RaizRegistro, subchave: &str` | Cria ou abre uma subchave com acesso de leitura e escrita. |
-| `ChaveRegistro.subchaves` | 162-209 | `&self` | Lista os nomes das subchaves diretas, em ordem de enumeracao. |
-| `ChaveRegistro.drop` | 214-222 | `&mut self` | Fecha a chave aberta uma unica vez. |
-| `ler_texto` | 226-228 | `subchave: &str, nome: &str` | Le um texto direto de uma subchave de HKLM. |
-| `ler_dword` | 231-233 | `subchave: &str, nome: &str` | Le um DWORD direto de uma subchave de HKLM. |
-| `test.le_nome_do_processador` | 241-245 | none | O registro real traz o nome do processador da maquina de referencia. |
-| `test.subchave_inexistente` | 249-251 | none | Subchave inexistente devolve None sem erro. |
+| `RaizRegistro.handle` | 32-37 | `self` | Handle nativo da raiz. |
+| `para_wide` | 100-102 | `texto: &str` | Converte um texto para UTF-16 terminado em zero. |
+| `ChaveRegistro.abrir` | 111-113 | `subchave: &str` | Abre uma subchave de HKLM com acesso de leitura. |
+| `ChaveRegistro.abrir_em` | 116-134 | `raiz: RaizRegistro, subchave: &str` | Abre uma subchave de uma raiz com acesso de leitura. |
+| `ChaveRegistro.abrir_escrita_em` | 137-155 | `raiz: RaizRegistro, subchave: &str` | Abre uma subchave existente com acesso de escrita. |
+| `ChaveRegistro.criar_em` | 158-182 | `raiz: RaizRegistro, subchave: &str` | Cria ou abre uma subchave com acesso de leitura e escrita. |
+| `ChaveRegistro.subchaves` | 185-232 | `&self` | Lista os nomes das subchaves diretas, em ordem de enumeracao. |
+| `ChaveRegistro.drop` | 237-245 | `&mut self` | Fecha a chave aberta uma unica vez. |
+| `ler_texto` | 249-251 | `subchave: &str, nome: &str` | Le um texto direto de uma subchave de HKLM. |
+| `ler_dword` | 254-256 | `subchave: &str, nome: &str` | Le um DWORD direto de uma subchave de HKLM. |
+| `test.le_nome_do_processador` | 264-268 | none | O registro real traz o nome do processador da maquina de referencia. |
+| `test.subchave_inexistente` | 272-274 | none | Subchave inexistente devolve None sem erro. |
 
 ### `retrato.rs`
 
@@ -756,6 +774,12 @@
 | `test.escrever_u32` | 196-198 | `buffer: &mut [u8], deslocamento: usize, valor: u32` | Escreve um inteiro sem sinal de 32 bits no buffer de teste. |
 | `test.escrever_u64` | 201-203 | `buffer: &mut [u8], deslocamento: usize, valor: u64` | Escreve um inteiro sem sinal de 64 bits no buffer de teste. |
 | `test.dois_processos_do_buffer` | 207-253 | none | O buffer sintético com dois processos produz os mesmos campos do C#. |
+
+### `salvar_arquivo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `salvar_arquivo` | 40-89 | `titulo: &str, filtro_texto: &str, nome_sugerido: &str` | Abre o seletor de salvar com nome sugerido e devolve o caminho escolhido. |
 
 ### `sampler_sensores_grupos.rs`
 
