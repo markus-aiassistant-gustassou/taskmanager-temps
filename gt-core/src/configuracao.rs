@@ -117,6 +117,9 @@ pub struct Configuracao {
     /// Iniciar junto com o Windows.
     #[serde(rename = "IniciarComWindows")]
     pub iniciar_com_windows: bool,
+    /// Abrir sem pedir permissão de administrador, usando tarefa agendada.
+    #[serde(rename = "AbrirSemPedirAdministrador")]
+    pub abrir_sem_pedir_admin: bool,
     /// Larguras personalizadas das colunas, em pixels lógicos, por chave "pagina.coluna".
     #[serde(rename = "LargurasDasColunas")]
     pub larguras_colunas: BTreeMap<String, i32>,
@@ -154,6 +157,7 @@ impl Default for Configuracao {
             alerta_temperatura_ligado: false,
             limite_alerta_temperatura_c: 85,
             iniciar_com_windows: false,
+            abrir_sem_pedir_admin: true,
             larguras_colunas: BTreeMap::new(),
         }
     }

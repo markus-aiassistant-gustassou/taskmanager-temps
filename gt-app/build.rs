@@ -15,14 +15,14 @@ const PAWNIO_SHA256: &str =
 /// SHA-256 do driver oficial HAWK 1.0.1.
 const HAWK_SHA256: &str = "52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0";
 
-/// Manifesto de execucao: exige administrador e DPI por monitor.
+/// Manifesto de execucao: DPI por monitor e abertura sem elevacao obrigatoria.
 const MANIFESTO: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <assemblyIdentity version="1.0.0.0" name="GerenciadorTemperaturas.app" />
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

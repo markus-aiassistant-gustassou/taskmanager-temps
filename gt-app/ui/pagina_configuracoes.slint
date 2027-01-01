@@ -1,6 +1,7 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
 import { BotaoCabecalho } from "componentes.slint";
+import { SecaoAvancada } from "secao_avancada.slint";
 
 component Chip inherits Rectangle {
     in property <string> texto;
@@ -77,7 +78,7 @@ export component PaginaConfiguracoes inherits Rectangle {
         width: parent.width - 40px;
         height: parent.height;
         content-width: self.width;
-        content-height: 1244px + (Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px ? 42px : 0px);
+        content-height: 1938px + (Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px ? 42px : 0px);
 
         conteudo := Rectangle {
             width: rolagem.width;
@@ -310,6 +311,8 @@ export component PaginaConfiguracoes inherits Rectangle {
                     toque := TouchArea { clicked => { Dados.instalar-atualizacao(); } }
                 }
             }
+
+            SecaoAvancada { x: 0; y: 1248px; width: parent.width; }
         }
     }
 }

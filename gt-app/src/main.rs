@@ -5,6 +5,7 @@
 mod acoes_paginas;
 mod acoes_processos;
 mod acoes_sistema;
+mod abertura;
 mod alerta_temperatura;
 mod callbacks;
 mod callbacks_atualizacao;
@@ -12,6 +13,7 @@ mod callbacks_lista;
 mod callbacks_dialogos;
 mod colunas;
 mod copiar;
+mod config_avancada;
 mod dialogos;
 mod dica_bandeja;
 mod estado;
@@ -66,6 +68,9 @@ slint::include_modules!();
 
 // Abre a janela, liga os callbacks e executa o loop da interface.
 fn main() {
+    if let Some(codigo) = abertura::limpar_se_pedido() {
+        std::process::exit(codigo);
+    }
     marcas::iniciar();
     let mut config = match Configuracao::carregar() {
         Ok(config) => config,
@@ -91,14 +96,8 @@ fn main() {
         &config.idioma,
         &gt_platform::idioma_sistema::tag_do_idioma_do_windows(),
     );
-    if !gt_platform::elevacao::processo_elevado() {
-        match gt_platform::elevacao::reabrir_elevado() {
-            Ok(()) => return,
-            Err(erro) => {
-                gt_platform::elevacao::avisar_erro(&erro, idioma);
-                return;
-            }
-        }
+    if abertura::preparar(&config, idioma) != abertura::AcaoAbertura::AbrirJanela {
+        return;
     }
     if let Err(erro) = executar(config, idioma) {
         eprintln!("Nao foi possivel abrir o Gerenciador de Tarefas: {erro}");
@@ -135,6 +134,7 @@ fn executar(
     idioma_app::registrar(&ui);
     paginas::iniciar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
+    config_avancada::registrar(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
     notas::registrar(&ui, &estado);
     // Captura diagnostica: GT_ABRIR_NOTAS abre a janela de notas ao iniciar.
@@ -158,8 +158,16 @@ fn executar(
     ui.set_colapsada(barra_recolhida);
 
     let estado_pagina = Rc::clone(&estado);
+    let ui_pagina = ui.as_weak();
     ui.on_pagina_mudou(move |indice| {
-        estado_pagina.borrow_mut().pagina = if indice < 0 { 0 } else { indice as usize };
+        let mut est = estado_pagina.borrow_mut();
+        let pagina = if indice < 0 { 0 } else { indice as usize };
+        est.pagina = pagina;
+        if pagina == 8 {
+            if let Some(ui) = ui_pagina.upgrade() {
+                config_avancada::atualizar(&ui, &est);
+            }
+        }
     });
 
     let estado_barra = Rc::clone(&estado);

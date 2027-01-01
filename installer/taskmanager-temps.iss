@@ -3,7 +3,7 @@
 ; O executavel publicado deve estar em installer\app\taskmanager-temps.exe
 
 #ifndef MyAppVersion
-#define MyAppVersion "0.19.0"
+#define MyAppVersion "0.20.0"
 #endif
 #ifndef MyOutputBaseFilename
 #define MyOutputBaseFilename "taskmanager-temps-setup"
@@ -83,3 +83,6 @@ Name: "{autodesktop}\{cm:AppShortcut}"; Filename: "{app}\taskmanager-temps.exe";
 
 [Run]
 Filename: "{app}\taskmanager-temps.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall
+
+[UninstallRun]
+Filename: "{app}\taskmanager-temps.exe"; Parameters: "--limpar-integracao"; Flags: runhidden waituntilterminated; RunOnceId: "RemoverIntegracao"

@@ -3,6 +3,20 @@
 <!-- agents-index:begin -->
 ## Index
 
+### `abertura.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `decidir` | 19-33 | `elevado: bool, preferencia: bool, disponivel: bool, tarefa_confere: bool` | Decide a abertura a partir da elevacao, da preferencia, da pasta e da tarefa. |
+| `veio_da_tarefa` | 36-40 | none | Verdadeiro quando a janela foi aberta pela tarefa agendada. |
+| `limpar_se_pedido` | 43-52 | none | Atende o modo oculto chamado pelo desinstalador, sem abrir janela. |
+| `executar_limpeza` | 55-87 | none | Remove a tarefa agendada e a substituicao do Gerenciador de Tarefas quando sao nossas. |
+| `preparar` | 90-144 | `config: &Configuracao, idioma: Idioma` | Prepara a abertura: tarefa agendada, criacao da tarefa ou pedido de permissao. |
+| `pedir_permissao` | 147-155 | `idioma: Idioma` | Pede ao Windows para reabrir o aplicativo como administrador. |
+| `test.elevado_abre_janela` | 163-168 | none | Processo ja elevado abre a janela direto, mesmo com tarefa configurada. |
+| `test.nao_elevado_usa_tarefa_quando_tudo_confere` | 172-177 | none | Sem elevacao, com preferencia ligada e tarefa conferindo, a tarefa e iniciada. |
+| `test.sem_tarefa_ou_desligado_pede_permissao` | 181-194 | none | Preferencia desligada, pasta portatil ou tarefa ausente pedem permissao. |
+
 ### `acoes_paginas.rs`
 
 | Function | Lines | Parameters | Description |
@@ -115,6 +129,16 @@
 | `registrar_largura` | 24-41 | `config: &mut Configuracao, pagina: &str, coluna: &str, largura: f32` | Atualiza a largura personalizada de uma coluna e diz se a configuracao mudou. |
 | `aplicar_larguras` | 44-62 | `dados: &Dados, config: &Configuracao` | Copia as larguras guardadas para o modelo da interface. |
 | `registrar` | 65-75 | `dados: &Dados, estado: &Rc<RefCell<EstadoApp>>` | Liga o callback de redimensionamento das colunas. |
+
+### `config_avancada.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `texto` | 17-19 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
+| `estado_substituicao` | 22-66 | `idioma: Idioma, exe: Option<&Path>` | Estado, rotulo do botao e disponibilidade da substituicao do Gerenciador de Tarefas. |
+| `estado_abertura` | 69-112 | `idioma: Idioma, exe: Option<&Path>, preferencia: bool` | Estado, rotulo do botao e disponibilidade da abertura sem pedido de administrador. |
+| `atualizar` | 115-128 | `ui: &MainWindow, est: &EstadoApp` | Atualiza os dois cartoes da secao Configuracoes avancadas. |
+| `registrar` | 131-204 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Registra os callbacks dos botoes da secao Configuracoes avancadas. |
 
 ### `copiar.rs`
 
@@ -259,8 +283,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 68-108 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 116-389 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 70-107 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 115-397 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -516,12 +540,12 @@
 | --- | --- | --- | --- |
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
-| `iniciar` | 44-50 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 53-232 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `pedidos_da_pagina` | 246-264 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
-| `test.temperaturas_nao_pede_desempenho` | 272-277 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
-| `test.desempenho_pede_sensores_restritos` | 281-286 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
-| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 290-296 | none | As demais paginas nao pedem desempenho nem sensores. |
+| `iniciar` | 44-53 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
+| `ciclo` | 56-235 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 249-267 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 275-280 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 284-289 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 293-299 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga_testes.rs`
 

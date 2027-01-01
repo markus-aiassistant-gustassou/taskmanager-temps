@@ -2,6 +2,7 @@
 
 pub mod acoes;
 pub mod acoes_shell;
+pub mod abertura_sem_admin;
 pub mod area_transferencia;
 pub mod arquivo_versao;
 pub mod assinatura;
@@ -71,3 +72,4 @@ pub mod tempo_local;
 pub mod salvar_arquivo;
 pub mod srum;
 mod srum_registros;
+pub mod substituto_taskmgr;

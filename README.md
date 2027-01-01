@@ -12,7 +12,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Aplicativos de inicialização**: itens das chaves Run e pastas de inicialização, com o fornecedor resolvido pelo destino dos atalhos, habilitar e desabilitar, propriedades.
 - **Usuários**: todas as sessões interativas do Windows com uso por usuário, desconectar e fazer logoff com confirmação.
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
-- **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções.
+- **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções. A seção Configurações avançadas permite substituir o Gerenciador de Tarefas do Windows pelo aplicativo e ativar a abertura sem pedir permissão de administrador a cada vez, com passo a passo e estado atual.
 - **Idiomas**: interface em português (Brasil), inglês, espanhol e chinês simplificado, com troca imediata em Configurações, seção Idioma. Por padrão o app segue o idioma de exibição do Windows e usa inglês quando o idioma do sistema não é um dos quatro. O instalador também oferece os quatro idiomas.
 - **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
 - **Notas de atualização**: botão ao lado de Verificar atualizações que mostra o histórico de versões com as notas de cada release, das mais novas para as mais antigas.
@@ -30,7 +30,7 @@ Nomes, descrições e outras informações fornecidas pelo Windows (processos, s
 ## Requisitos
 
 - Windows 11 x64.
-- Administrador para abrir (manifesto exige elevação; os drivers de sensores exigem para ler processador e placa mãe). Se uma build for aberta sem essa elevação, o próprio programa pede ao Windows para reabrir como administrador.
+- Permissão de administrador para as funções que dependem dela (temperaturas, serviços, histórico de todos os usuários e finalização de processos elevados). O aplicativo abre sem pedir permissão a cada vez: na primeira abertura (ou na instalação) ele registra uma tarefa agendada própria, compreendida pelo Windows sem aviso, que abre o aplicativo com essa permissão. A opção fica em Configurações, seção Configurações avançadas, onde também é possível voltar a pedir permissão a cada abertura. Na cópia portátil fora de Arquivos de Programas a opção não fica disponível, por segurança, e o Windows volta a pedir permissão. A desinstalação remove a tarefa agendada e a substituição do Gerenciador de Tarefas quando são do aplicativo.
 - Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Se o serviço estiver parado, o programa tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página oferece o botão Reinstalar PawnIO. A leitura cobre processadores Intel e AMD Ryzen das famílias 17h, 19h e 1Ah; em AMD mais antigo ou outro processador incompatível, a página explica que a temperatura do processador não está disponível e o restante continua funcionando. As ferramentas de apoio são executadas sem janela de console.
 - Para temperatura e ventoinhas da placa mãe: driver HAWK 1.0.1 (BlackSharp.Driver, licença MPL-2.0). Nas builds de release, o `HAWK.sys` oficial assinado vai embutido no executável e é gravado em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys` na abertura quando ainda não existe. Sem o driver, ou em placa sem o chip ITE suportado, CPU, GPU e discos continuam funcionando e a página Temperaturas não mostra aviso de erro; o detalhe fica no `diagnostico.log`.
 
@@ -51,7 +51,7 @@ cargo test --release --workspace
 
 O executável sai em `target\release\gt-app.exe`, sem dependência de runtime para levar para outra máquina.
 
-Para a build de release, embuta o instalador oficial do PawnIO, o driver HAWK e os recursos do Windows (manifesto de administrador, ícone e versão do executável) com as três variáveis de ambiente. Baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`) e o `HAWK.sys` do release oficial do BlackSharp.Driver 1.0.1 (arquivo `HAWK/HAWK.sys` do pacote `BlackSharp.Driver-x64-microsoft.7z`, versão 1.0.1.0, sha256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0`), confira a versão e a assinatura Microsoft e compile assim:
+Para a build de release, embuta o instalador oficial do PawnIO, o driver HAWK e os recursos do Windows (manifesto de execução, ícone e versão do executável) com as três variáveis de ambiente. Baixe `PawnIO_setup.exe` do release oficial (2.2.0, sha256 `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032`) e o `HAWK.sys` do release oficial do BlackSharp.Driver 1.0.1 (arquivo `HAWK/HAWK.sys` do pacote `BlackSharp.Driver-x64-microsoft.7z`, versão 1.0.1.0, sha256 `52bbb0da719ca46d84d51b0c387b5fe71f3547f1c2482c408bd8f083142a77d0`), confira a versão e a assinatura Microsoft e compile assim:
 
 ```
 $env:GT_PAWNIO_SETUP_EXE = 'C:\caminho\PawnIO_setup.exe'
@@ -68,7 +68,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.19.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.20.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

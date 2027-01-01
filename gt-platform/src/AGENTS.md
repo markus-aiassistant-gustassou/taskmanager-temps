@@ -3,6 +3,44 @@
 <!-- agents-index:begin -->
 ## Index
 
+### `abertura_sem_admin_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `GuardaTarefa.drop` | 12-19 | `&mut self` | Apaga a tarefa temporaria criada pelo teste. |
+| `xml_com_escape_usuario_e_privilegio` | 24-38 | none | XML escapa caminhos com caracteres especiais e usa o usuario e o privilegio certos. |
+| `comparacao_de_comando_normaliza` | 42-47 | none | Comparacao de comando ignora aspas, maiusculas e barra final. |
+| `caminho_protegido_respeita_limite_da_pasta` | 51-69 | none | Pastas protegidas exigem o separador depois do nome, para nao confundir nomes parecidos. |
+| `tarefa_temporaria_e_criada_consultada_iniciada_e_apagada` | 73-89 | none | Cria, consulta, inicia e apaga uma tarefa temporaria real no Windows. |
+
+### `abertura_sem_admin.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ErroTarefa.fmt` | 34-45 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a explicacao em portugues para diagnosticos e interface. |
+| `normalizar` | 51-57 | `caminho: &str` | Normaliza um caminho para comparacao. |
+| `caminho_protegido` | 60-71 | `exe: &Path, pastas: &[&str]` | Verdadeiro quando o executavel esta dentro de uma das pastas protegidas informadas. |
+| `disponivel` | 74-85 | `exe: &Path` | Verdadeiro quando o executavel esta em Program Files ou Program Files (x86). |
+| `escapar_xml` | 88-101 | `texto: &str` | Escapa caracteres especiais para o XML da tarefa. |
+| `desescapar_xml` | 104-111 | `texto: &str` | Desfaz o escape XML de um valor. |
+| `gerar_xml_comando` | 114-167 | `comando: &Path, argumentos: &str, pasta: &Path, sid: &str` | Monta o XML de uma tarefa sem gatilhos, de execucao sob demanda e privilegio elevado. |
+| `extrair_comando` | 170-174 | `xml: &str` | Extrai o caminho do executavel de uma tarefa exportada em XML. |
+| `tarefa_confere_xml` | 177-181 | `xml: &str, exe: &Path` | Verdadeiro quando a tarefa exportada aponta para o executavel informado. |
+| `decodificar` | 184-200 | `bytes: &[u8]` | Decodifica a saida do schtasks, que pode vir em UTF-8 ou UTF-16. |
+| `schtasks` | 203-228 | `argumentos: &[String]` | Executa o schtasks sem janela e devolve o codigo e a saida. |
+| `limitar` | 231-233 | `texto: &str` | Limita o texto de erro guardado e exibido. |
+| `consultar_xml_com` | 236-247 | `nome: &str` | Devolve o XML exportado de uma tarefa, ou None quando ela nao existe. |
+| `tarefa_existe` | 250-252 | none | Verdadeiro quando a tarefa agendada do aplicativo existe. |
+| `tarefa_ativa` | 255-259 | `exe: &Path` | Verdadeiro quando a tarefa existe e aponta para o executavel informado. |
+| `caminho_temporario_xml` | 262-291 | none | Cria um caminho temporario unico para o XML da tarefa. |
+| `gravar_xml` | 294-307 | `caminho: &Path, xml: &str` | Grava o XML em UTF-16LE com BOM, formato lido pelo schtasks. |
+| `registrar_tarefa_com_xml` | 310-331 | `nome: &str, xml: &str` | Registra uma tarefa com o XML informado, substituindo outra de mesmo nome. |
+| `criar_tarefa` | 334-345 | `exe: &Path` | Cria ou atualiza a tarefa agendada que abre o executavel informado. |
+| `iniciar_tarefa_com` | 348-357 | `nome: &str` | Pede ao Windows para executar a tarefa agendada do aplicativo. |
+| `iniciar_tarefa` | 360-362 | none | Pede ao Windows para executar a tarefa agendada do aplicativo. |
+| `remover_tarefa_com` | 365-382 | `nome: &str` | Apaga a tarefa agendada, quando existe. |
+| `remover_tarefa` | 385-387 | none | Apaga a tarefa agendada do aplicativo, quando existe. |
+
 ### `acoes_shell.rs`
 
 | Function | Lines | Parameters | Description |
@@ -1090,6 +1128,30 @@
 | `test.valida_sid` | 338-348 | none | Validacao de SID igual aos casos do teste C#. |
 | `test.system_time_ida_e_volta` | 352-356 | none | Conversao de data UTC ida e volta pelo SystemTime do SRUM. |
 | `test.dll_em_pasta_temporaria_e_recusada` | 360-372 | none | DLL em pasta temporaria e recusada pelo caminho, sem carregar a biblioteca. |
+
+### `substituto_taskmgr_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ChaveTemporaria.drop` | 21-27 | `&mut self` | Apaga a subchave temporaria criada pelo teste. |
+| `valor_do_debugger_vem_entre_aspas` | 32-38 | none | O valor Debugger guarda o caminho entre aspas. |
+| `comparacao_normaliza_aspas_maiusculas_e_barra_final` | 42-50 | none | A comparacao ignora aspas, maiusculas e barra final. |
+| `ativa_desativa_e_preserva_outros_valores` | 54-102 | none | Chave temporaria: ativa, confere conflito de outro programa e preserva valores vizinhos. |
+
+### `substituto_taskmgr.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ErroSubstituicao.fmt` | 34-38 | `&self, saida: &mut fmt::Formatter<'_>` | Escreve a explicacao em portugues para diagnosticos. |
+| `formatar_debugger` | 44-46 | `exe: &Path` | Texto gravado no valor Debugger: caminho completo entre aspas. |
+| `normalizar` | 49-55 | `caminho: &str` | Normaliza um caminho para comparacao: sem aspas, sem barra final e em minusculas. |
+| `mesmo_caminho` | 58-60 | `valor: &str, exe: &Path` | Verdadeiro quando o valor aponta para o executavel informado. |
+| `estado_em` | 63-72 | `subchave: &str, exe: &Path` | Le o estado da substituicao em uma subchave informada. |
+| `estado` | 75-77 | `exe: &Path` | Le o estado da substituicao do Gerenciador de Tarefas do Windows. |
+| `ativar_em` | 80-89 | `subchave: &str, exe: &Path` | Ativa a substituicao em uma subchave informada, preservando os demais valores. |
+| `ativar` | 92-94 | `exe: &Path` | Ativa a substituicao do Gerenciador de Tarefas do Windows. |
+| `desativar_em` | 99-117 | `subchave: &str, exe: &Path` | Remove a substituicao somente quando ela aponta para o executavel informado. |
+| `desativar` | 120-122 | `exe: &Path` | Remove a substituicao do Gerenciador de Tarefas quando ela e deste executavel. |
 
 ### `temperatura_disco.rs`
 

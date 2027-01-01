@@ -47,6 +47,9 @@ pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
     aplicar_config_dados(&dados, &est.config);
     crate::colunas::aplicar_larguras(&dados, &est.config);
     crate::modelos_estado::publicar_inicial(ui, est);
+    if est.pagina == 8 {
+        crate::config_avancada::atualizar(ui, est);
+    }
 }
 
 /// Processa respostas, prazos e pedidos de coleta.

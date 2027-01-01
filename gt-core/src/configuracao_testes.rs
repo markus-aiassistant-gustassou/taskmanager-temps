@@ -25,6 +25,7 @@ fn padroes_da_versao_anterior() {
     assert_eq!(cfg.intervalo_ms(), 1_000);
     assert_eq!(cfg.modo_lista, "Agrupado");
     assert!(!cfg.seguir_selecionado);
+    assert!(cfg.abrir_sem_pedir_admin);
 }
 
 // Velocidade rapida da 500 ms e lenta da 2000 ms.
@@ -211,6 +212,26 @@ fn configuracao_sem_larguras_usa_mapa_vazio() {
     assert_eq!(lida.tema, "Claro");
     assert!(lida.larguras_colunas.is_empty());
     assert!(Configuracao::default().larguras_colunas.is_empty());
+}
+
+// Configuracao antiga sem a opcao de abertura abre sem pedir administrador por padrao.
+#[test]
+fn configuracao_sem_abertura_sem_admin_usa_verdadeiro() {
+    let lida: Configuracao =
+        serde_json::from_str("{\"Tema\":\"Claro\"}").expect("carregar sem a chave");
+    assert!(lida.abrir_sem_pedir_admin);
+    let mut caminho = std::env::temp_dir();
+    caminho.push(format!("gt-config-abertura-{}.json", std::process::id()));
+    let cfg = Configuracao {
+        abrir_sem_pedir_admin: false,
+        ..Default::default()
+    };
+    cfg.salvar_em(&caminho).expect("salvar");
+    let lida = Configuracao::carregar_de(&caminho).expect("carregar");
+    let _ = std::fs::remove_file(&caminho);
+    assert!(!lida.abrir_sem_pedir_admin);
+    let texto = serde_json::to_string(&cfg).expect("serializar");
+    assert!(texto.contains("\"AbrirSemPedirAdministrador\""));
 }
 
 // As larguras personalizadas das colunas sobrevivem a gravacao e leitura.
