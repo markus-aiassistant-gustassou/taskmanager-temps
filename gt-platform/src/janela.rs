@@ -1,7 +1,7 @@
 //! Tema do sistema, moldura escura e foco da janela principal.
 
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicI32, AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicI32, AtomicIsize, AtomicU64, Ordering};
 use std::sync::OnceLock;
 
 use crate::registro::{ChaveRegistro, RaizRegistro};
@@ -18,6 +18,12 @@ const COLOR_HIGHLIGHTTEXT: i32 = 14;
 const COLOR_GRAYTEXT: i32 = 17;
 const GWLP_WNDPROC: i32 = -4;
 const WM_GETMINMAXINFO: u32 = 0x0024;
+const WM_LBUTTONDOWN: u32 = 0x0201;
+const SW_MAXIMIZE: i32 = 3;
+/// Altura da barra de titulo desenhada pelo app, espelho de main.slint.
+const ALTURA_BARRA_TITULO: i32 = 46;
+/// Intervalo entre dois cliques para valer como duplo clique, em milissegundos.
+const INTERVALO_DUPLO_CLIQUE_MS: u64 = 500;
 const WM_SETICON: u32 = 0x0080;
 const ICON_SMALL: usize = 0;
 const ICON_BIG: usize = 1;
@@ -32,12 +38,24 @@ const SM_CYSMICON: i32 = 50;
 static LARGURA_MINIMA: AtomicI32 = AtomicI32::new(720);
 static ALTURA_MINIMA: AtomicI32 = AtomicI32::new(480);
 static PROCEDIMENTO_ORIGINAL: AtomicIsize = AtomicIsize::new(0);
+/// Ultimo clique na barra de titulo guardado para reconhecer o duplo clique.
+static ULTIMO_CLIQUE_X: AtomicI32 = AtomicI32::new(-1000);
+static ULTIMO_CLIQUE_Y: AtomicI32 = AtomicI32::new(-1000);
+static ULTIMO_CLIQUE_TEMPO: AtomicU64 = AtomicU64::new(0);
 static ICONES_JANELA: OnceLock<(isize, isize)> = OnceLock::new();
 
 #[repr(C)]
 struct Ponto {
     x: i32,
     y: i32,
+}
+
+#[repr(C)]
+struct Retangulo {
+    esquerda: i32,
+    topo: i32,
+    direita: i32,
+    baixo: i32,
 }
 
 #[repr(C)]
@@ -64,6 +82,8 @@ unsafe extern "system" {
     fn GetForegroundWindow() -> *mut c_void;
     fn GetWindowThreadProcessId(janela: *mut c_void, pid: *mut u32) -> u32;
     fn ShowWindow(janela: *mut c_void, comando: i32) -> i32;
+    fn IsZoomed(janela: *mut c_void) -> i32;
+    fn GetClientRect(janela: *mut c_void, retangulo: *mut Retangulo) -> i32;
     fn SetForegroundWindow(janela: *mut c_void) -> i32;
     fn GetSysColor(indice: i32) -> u32;
     fn SystemParametersInfoW(acao: u32, parametro: u32, dados: *mut c_void, atualizar: u32) -> i32;
@@ -98,6 +118,7 @@ unsafe extern "system" {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetCurrentProcessId() -> u32;
+    fn GetTickCount64() -> u64;
     fn GetModuleHandleW(nome: *const u16) -> *mut c_void;
 }
 
@@ -297,6 +318,38 @@ pub fn trazer_para_frente(janela: isize) -> bool {
     }
 }
 
+/// Verdadeiro quando o ponto cai na barra de titulo fora da busca e dos botoes.
+/// As medidas espelham a barra de 46 px e a busca de gt-app/ui/main.slint.
+fn zona_titulo(x: i32, y: i32, largura: i32) -> bool {
+    if y < 0 || y >= ALTURA_BARRA_TITULO || largura <= 0 {
+        return false;
+    }
+    if x >= largura - 138 {
+        return false;
+    }
+    let largura_busca = if largura > 874 {
+        480
+    } else if largura > 594 {
+        largura - 394
+    } else {
+        200
+    };
+    let busca_x = 240 + (largura - 378 - largura_busca) / 2;
+    if (7..39).contains(&y) && x >= busca_x - 2 && x < busca_x + largura_busca + 2 {
+        return false;
+    }
+    true
+}
+
+/// Verdadeiro quando dois cliques seguidos contam como duplo clique.
+fn eh_duplo_clique(x: i32, y: i32, agora: u64, anterior: (i32, i32, u64)) -> bool {
+    let (ax, ay, at) = anterior;
+    at != 0
+        && agora.saturating_sub(at) <= INTERVALO_DUPLO_CLIQUE_MS
+        && (x - ax).abs() <= 4
+        && (y - ay).abs() <= 4
+}
+
 /// Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior.
 unsafe extern "system" fn procedimento_minimo(
     janela: *mut c_void,
@@ -304,6 +357,42 @@ unsafe extern "system" fn procedimento_minimo(
     wparam: usize,
     lparam: isize,
 ) -> isize {
+    if mensagem == WM_LBUTTONDOWN {
+        let x = (lparam & 0xFFFF) as i16 as i32;
+        let y = ((lparam >> 16) & 0xFFFF) as i16 as i32;
+        let mut retangulo = Retangulo {
+            esquerda: 0,
+            topo: 0,
+            direita: 0,
+            baixo: 0,
+        };
+        // SAFETY: o retangulo local tem o tamanho que a chamada preenche.
+        let ok = unsafe { GetClientRect(janela, &mut retangulo) };
+        if ok != 0 && zona_titulo(x, y, retangulo.direita - retangulo.esquerda) {
+            // SAFETY: GetTickCount64 apenas le o relogio do sistema.
+            let agora = unsafe { GetTickCount64() };
+            let anterior = (
+                ULTIMO_CLIQUE_X.load(Ordering::Relaxed),
+                ULTIMO_CLIQUE_Y.load(Ordering::Relaxed),
+                ULTIMO_CLIQUE_TEMPO.load(Ordering::Relaxed),
+            );
+            ULTIMO_CLIQUE_X.store(x, Ordering::Relaxed);
+            ULTIMO_CLIQUE_Y.store(y, Ordering::Relaxed);
+            ULTIMO_CLIQUE_TEMPO.store(agora, Ordering::Relaxed);
+            if eh_duplo_clique(x, y, agora, anterior) {
+                ULTIMO_CLIQUE_TEMPO.store(0, Ordering::Relaxed);
+                // SAFETY: o handle e o da janela do app nesta mensagem.
+                unsafe {
+                    if IsZoomed(janela) != 0 {
+                        ShowWindow(janela, SW_RESTORE);
+                    } else {
+                        ShowWindow(janela, SW_MAXIMIZE);
+                    }
+                }
+                return 0;
+            }
+        }
+    }
     let anterior = PROCEDIMENTO_ORIGINAL.load(Ordering::Relaxed);
     let resultado = if anterior != 0 {
         // SAFETY: o procedimento anterior foi guardado ao instalar o gancho.
@@ -388,5 +477,25 @@ mod test {
     fn converte_cor_de_sistema() {
         assert_eq!(rgb_de_colorref(0x0000_00FF), 0x00FF_0000);
         assert_eq!(rgb_de_colorref(0x0012_3456), 0x0056_3412);
+    }
+
+    // A zona do duplo clique cobre a barra fora da busca e dos botoes.
+    #[test]
+    fn zona_titulo_exclui_busca_e_botoes() {
+        assert!(zona_titulo(100, 23, 940));
+        assert!(zona_titulo(780, 23, 940));
+        assert!(!zona_titulo(100, 46, 940));
+        assert!(!zona_titulo(400, 23, 940));
+        assert!(!zona_titulo(900, 23, 940));
+    }
+
+    // Dois cliques contam como duplo clique so perto no tempo e no lugar.
+    #[test]
+    fn duplo_clique_exige_proximidade() {
+        assert!(eh_duplo_clique(100, 23, 1_400, (100, 23, 1_000)));
+        assert!(eh_duplo_clique(103, 25, 1_500, (100, 23, 1_000)));
+        assert!(!eh_duplo_clique(100, 23, 1_501, (100, 23, 1_000)));
+        assert!(!eh_duplo_clique(120, 23, 1_400, (100, 23, 1_000)));
+        assert!(!eh_duplo_clique(100, 23, 1_400, (100, 23, 0)));
     }
 }

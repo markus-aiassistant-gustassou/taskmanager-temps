@@ -103,18 +103,13 @@ export component MainWindow inherits Window {
 
                 property <length> largura-busca: root.width > 874px ? 480px
                     : (root.width > 594px ? root.width - 394px : 200px);
+                property <length> busca-x: 240px + (self.width - 378px - largura-busca) / 2;
 
                 WindowMoveArea {
                     x: 0;
                     y: 0;
                     width: parent.width;
                     height: parent.height;
-                }
-
-                TouchArea {
-                    width: parent.width;
-                    height: parent.height;
-                    double-clicked => { root.maximizar(); }
                 }
 
                 Rectangle {
@@ -148,7 +143,7 @@ export component MainWindow inherits Window {
                 }
 
                 Rectangle {
-                    x: 240px + (titulo.width - 378px - titulo.largura-busca) / 2;
+                    x: titulo.busca-x;
                     y: (parent.height - 32px) / 2;
                     width: titulo.largura-busca;
                     height: 32px;

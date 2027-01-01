@@ -491,23 +491,27 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `escuro_pelo_valor` | 105-107 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
-| `tema_do_sistema_escuro` | 110-117 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
-| `aplicar_modo_escuro_na_moldura` | 120-135 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
-| `carregar_icone_do_recurso` | 138-157 | `largura: i32, altura: i32` | Carrega um dos tamanhos do icone embutido no executavel (recurso 1). |
-| `icones_da_janela` | 160-176 | none | Carrega os icones grande e pequeno uma unica vez por processo. |
-| `aplicar_icone_na_janela` | 179-201 | `janela: isize` | Aplica o icone do proprio executavel na barra de tarefas e no Alt+Tab. |
-| `primeiro_plano_e_do_processo_atual` | 206-220 | none | Diz se a janela em primeiro plano pertence a este processo. |
-| `rgb_de_colorref` | 240-245 | `valor: u32` | Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB). |
-| `cores_do_sistema` | 248-260 | none | Le as cores de sistema usadas quando o alto contraste esta ativo. |
-| `alto_contraste_ativo` | 270-286 | none | Verdadeiro quando o Windows esta no modo de alto contraste. |
-| `trazer_para_frente` | 289-298 | `janela: isize` | Restaura e traz para frente uma janela pelo handle nativo. |
-| `procedimento_minimo` | 301-330 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior. |
-| `limitar_tamanho_minimo` | 333-353 | `janela: isize, largura: i32, altura: i32` | Garante que a janela nao fique menor que o tamanho informado em pixels logicos. |
-| `test.interpreta_tema_pelo_registro` | 361-365 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
-| `test.moldura_sem_janela_nao_falha` | 369-374 | none | Sem janela, aplicar a moldura apenas devolve falso. |
-| `test.consultas_reais_respondem` | 378-384 | none | As consultas reais respondem sem entrar em panico. |
-| `test.converte_cor_de_sistema` | 388-391 | none | COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB). |
+| `escuro_pelo_valor` | 126-128 | `valor: Option<u32>` | Interpreta o valor de AppsUseLightTheme: zero e tema escuro. |
+| `tema_do_sistema_escuro` | 131-138 | none | Verdadeiro quando o Windows esta no tema escuro para aplicativos. |
+| `aplicar_modo_escuro_na_moldura` | 141-156 | `janela: isize, escuro: bool` | Aplica a moldura escura (ou clara) na janela; falha nao quebra o aplicativo. |
+| `carregar_icone_do_recurso` | 159-178 | `largura: i32, altura: i32` | Carrega um dos tamanhos do icone embutido no executavel (recurso 1). |
+| `icones_da_janela` | 181-197 | none | Carrega os icones grande e pequeno uma unica vez por processo. |
+| `aplicar_icone_na_janela` | 200-222 | `janela: isize` | Aplica o icone do proprio executavel na barra de tarefas e no Alt+Tab. |
+| `primeiro_plano_e_do_processo_atual` | 227-241 | none | Diz se a janela em primeiro plano pertence a este processo. |
+| `rgb_de_colorref` | 261-266 | `valor: u32` | Converte um COLORREF (0x00BBGGRR) em RGB (0x00RRGGBB). |
+| `cores_do_sistema` | 269-281 | none | Le as cores de sistema usadas quando o alto contraste esta ativo. |
+| `alto_contraste_ativo` | 291-307 | none | Verdadeiro quando o Windows esta no modo de alto contraste. |
+| `trazer_para_frente` | 310-319 | `janela: isize` | Restaura e traz para frente uma janela pelo handle nativo. |
+| `zona_titulo` | 323-342 | `x: i32, y: i32, largura: i32` | Verdadeiro quando o ponto cai na barra de titulo fora da busca e dos botoes. |
+| `eh_duplo_clique` | 345-351 | `x: i32, y: i32, agora: u64, anterior: (i32, i32, u64)` | Verdadeiro quando dois cliques seguidos contam como duplo clique. |
+| `procedimento_minimo` | 354-419 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Trata o tamanho minimo da janela e repassa o resto ao procedimento anterior. |
+| `limitar_tamanho_minimo` | 422-442 | `janela: isize, largura: i32, altura: i32` | Garante que a janela nao fique menor que o tamanho informado em pixels logicos. |
+| `test.interpreta_tema_pelo_registro` | 450-454 | none | Zero no registro significa tema escuro; ausente ou diferente e claro. |
+| `test.moldura_sem_janela_nao_falha` | 458-463 | none | Sem janela, aplicar a moldura apenas devolve falso. |
+| `test.consultas_reais_respondem` | 467-473 | none | As consultas reais respondem sem entrar em panico. |
+| `test.converte_cor_de_sistema` | 477-480 | none | COLORREF (0x00BBGGRR) vira RGB (0x00RRGGBB). |
+| `test.zona_titulo_exclui_busca_e_botoes` | 484-490 | none | A zona do duplo clique cobre a barra fora da busca e dos botoes. |
+| `test.duplo_clique_exige_proximidade` | 494-500 | none | Dois cliques contam como duplo clique so perto no tempo e no lugar. |
 
 ### `linha_comando.rs`
 
