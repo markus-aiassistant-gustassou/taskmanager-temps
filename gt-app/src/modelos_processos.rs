@@ -59,15 +59,22 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
         idioma,
         &est.paginas.ordenacao_processos,
     );
+    let mut icones = Vec::with_capacity(filtrados.len());
+    for item in &filtrados {
+        icones.push(est.paginas.icones_proc.icone(&item.caminho));
+    }
+    est.paginas.icones_proc.enviar_pedidos();
     let linhas: Vec<LinhaProcesso> = filtrados
         .iter()
-        .map(|item| {
+        .zip(icones)
+        .map(|(item, icone)| {
             let nome = if item.nome_amigavel.is_empty() {
                 textos::nome_especial(idioma, &item.nome_executavel)
             } else {
                 textos::nome_especial(idioma, &item.nome_amigavel)
             };
             LinhaProcesso {
+                icone,
                 pid: item.pid as i32,
                 nome: texto(nome),
                 status: texto(textos::status_processo(idioma, &item.status)),

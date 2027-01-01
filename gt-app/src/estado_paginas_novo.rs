@@ -115,6 +115,7 @@ impl EstadoPaginas {
             }
         });
         let notas_worker = Trabalhador::novo(|| (), |_, _: ()| atualizador::listar_notas());
+        let icones_proc = crate::icones_processos::IconesProcessos::novo();
         let agora = Instant::now();
         Self {
             proc_worker,
@@ -124,6 +125,7 @@ impl EstadoPaginas {
             proc_totais: TotaisSistema::default(),
             proc_proxima: agora,
             proc_etapa: EtapaProc::NaoIniciada,
+            icones_proc,
             des_worker,
             des_pendente: false,
             des_ultima: None,

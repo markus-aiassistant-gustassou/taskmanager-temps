@@ -172,10 +172,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-217 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 220-226 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 229-240 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
-| `test.troca_de_pagina_preserva_prazo_do_historico` | 249-257 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
+| `EstadoPaginas.novo` | 27-219 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 222-228 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 231-242 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 251-259 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 
@@ -198,6 +198,32 @@
 | `test.primeiro_campo_csv` | 125-146 | `texto: &str` | Primeiro campo da primeira linha de dados, sem as aspas externas. |
 | `test.neutraliza_cada_inicio_de_formula` | 150-168 | none | Cada inicio de formula recebe apostrofo e deixa de ser formula no CSV. |
 | `test.campo_comum_mantem_o_formato` | 172-179 | none | Campos comuns e com virgula mantem o formato anterior. |
+
+### `icones_processos_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `icone_sintetico` | 6-17 | `largura: u32, altura: u32` | Monta uma imagem RGBA sintetica com o preenchimento informado. |
+| `imagem_valida_vira_imagem_do_slint` | 21-25 | none | A imagem RGBA valida vira uma imagem do Slint com o mesmo tamanho. |
+| `imagem_invalida_e_recusada` | 29-34 | none | Tamanho zero ou quantidade de bytes diferente de largura x altura x 4 e recusado. |
+| `caminho_vazio_nao_pede_icone` | 38-45 | none | Caminho vazio ou so espacos nao vira pedido nem entrada no cache. |
+| `caminho_repetido_e_pedido_uma_vez` | 49-55 | none | O mesmo executavel em maiusculas diferentes e enfileirado uma unica vez. |
+| `icone_carregado_fica_no_cache` | 59-70 | none | Um icone carregado aparece na proxima consulta e sai da lista de pendentes. |
+| `falha_fica_guardada_no_cache` | 74-84 | none | Uma falha fica guardada e o mesmo caminho nao e pedido de novo. |
+| `imagem_invalida_conta_como_falha` | 88-99 | none | Resultado com imagem invalida tambem conta como falha e nao atualiza a tela. |
+
+### `icones_processos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `IconesProcessos.novo` | 27-35 | none | Cria o cache e o trabalhador de icones, que so nasce no primeiro pedido. |
+| `IconesProcessos.icone` | 38-54 | `&mut self, caminho: &str` | Devolve o icone do caminho ou uma imagem vazia, pedindo o carregamento uma vez. |
+| `IconesProcessos.enviar_pedidos` | 57-75 | `&mut self` | Envia em lotes os caminhos que ainda estao na fila. |
+| `IconesProcessos.coletar` | 78-88 | `&mut self` | Recolhe resultados prontos; devolve verdadeiro quando algum icone apareceu. |
+| `IconesProcessos.registrar_resultado` | 91-98 | `&mut self, chave_icone: String, icone: Option<ImagemIcone>` | Guarda um resultado vindo do trabalhador e diz se a imagem apareceu. |
+| `carregar_lote` | 102-106 | `lote: &[String]` | Carrega os icones de um lote na thread do trabalhador. |
+| `imagem_do_icone` | 109-119 | `icone: ImagemIcone` | Converte a imagem RGBA extraida pelo Windows para o formato do Slint. |
+| `chave` | 122-124 | `caminho: &str` | Chave do cache: caminho em minusculas, porque o Windows nao diferencia maiusculas. |
 
 ### `idioma_app.rs`
 
@@ -233,8 +259,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 67-107 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 115-388 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 68-108 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 116-389 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -357,9 +383,9 @@
 | --- | --- | --- | --- |
 | `rolagem_para_manter_visivel` | 15-26 | `indice: usize, rolagem: f32, altura_lista: f32` | Calcula a rolagem que mantem o item escolhido dentro da janela visivel. |
 | `seguir_selecao` | 29-50 | `ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: bool` | Mantem o item selecionado visivel na lista quando a opcao esta ligada. |
-| `definir_processos` | 53-128 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
-| `definir_detalhes` | 131-184 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
-| `definir_info_detalhe` | 187-359 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
+| `definir_processos` | 53-135 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
+| `definir_detalhes` | 138-191 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
+| `definir_info_detalhe` | 194-366 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
 
 ### `modelos_selecao.rs`
 
@@ -491,11 +517,11 @@
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
 | `iniciar` | 44-50 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 53-228 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `pedidos_da_pagina` | 242-260 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
-| `test.temperaturas_nao_pede_desempenho` | 268-273 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
-| `test.desempenho_pede_sensores_restritos` | 277-282 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
-| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 286-292 | none | As demais paginas nao pedem desempenho nem sensores. |
+| `ciclo` | 53-232 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 246-264 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 272-277 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 281-286 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 290-296 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga_testes.rs`
 

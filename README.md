@@ -4,7 +4,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 ## O que faz
 
-- **Processos**: lista ordenada por uso de memória, com totais de CPU, memória, disco e rede no cabeçalho, busca (também por caminho, descrição, editor, usuário, grupo e PID), colunas opcionais de memória e motor da GPU, pausa da atualização com coleta avulsa (F5), atalhos de teclado (Ctrl+F, Esc, Espaço e F5), menu de contexto (ver detalhes, alternar para, finalizar tarefa, colunas de GPU, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar e propriedades) e executar nova tarefa.
+- **Processos**: lista ordenada por uso de memória, com o ícone de cada programa ao lado do nome, totais de CPU, memória, disco e rede no cabeçalho, busca (também por caminho, descrição, editor, usuário, grupo e PID), colunas opcionais de memória e motor da GPU, pausa da atualização com coleta avulsa (F5), atalhos de teclado (Ctrl+F, Esc, Espaço e F5), menu de contexto (ver detalhes, alternar para, finalizar tarefa, colunas de GPU, modo de eficiência, depurar, despejo de memória, abrir local, pesquisar e propriedades) e executar nova tarefa.
 - **Detalhes**: lista completa por processo, com PID, status, usuário, CPU, memória privada, arquitetura e descrição. Menu de contexto com ver detalhes, finalizar tarefa, finalizar árvore, definir prioridade, definir afinidade, modo de eficiência, depurar, despejo e propriedades. O painel de detalhes (menu ou duplo clique) mostra linha de comando, processo pai, processos filhos, serviços associados, editor do arquivo e estado da assinatura digital com publicador, tudo sob demanda.
 - **Acessibilidade**: foco de teclado visível nas listas, nomes em botões de ícone e tema de Alto Contraste quando o Windows está nesse modo.
 - **Desempenho**: cartões laterais com mini gráficos de 60 segundos e temperatura de CPU, GPU e disco quando disponível; o painel do cartão escolhido mostra estatísticas e gráficos de frequência de 60 segundos da CPU e do clock da GPU.
@@ -68,7 +68,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.18.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.19.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

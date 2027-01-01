@@ -213,6 +213,8 @@ pub struct EstadoPaginas {
     pub proc_totais: TotaisSistema,
     pub proc_proxima: Instant,
     pub proc_etapa: EtapaProc,
+    /// Cache e carregamento dos icones da pagina Processos.
+    pub icones_proc: crate::icones_processos::IconesProcessos,
     /// Desempenho e informacoes do sistema.
     pub des_worker: Trabalhador<(), (DesempenhoLeitura, InfoSistema)>,
     pub des_pendente: bool,

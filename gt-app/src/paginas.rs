@@ -53,6 +53,10 @@ pub fn iniciar(ui: &MainWindow, est: &EstadoApp) {
 pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
     limpar_pendencias_mortas(est);
     receber_processos(ui, est);
+    let icones_novos = est.paginas.icones_proc.coletar();
+    if icones_novos && est.pagina == 0 {
+        modelos_listas::definir_processos(ui, est);
+    }
     receber_desempenho(ui, est);
     receber_sensores(ui, est);
     receber_historico(ui, est);

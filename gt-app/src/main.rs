@@ -19,6 +19,7 @@ mod estado_paginas;
 mod estado_paginas_novo;
 mod exportar_csv;
 mod idioma_app;
+mod icones_processos;
 mod janela_app;
 mod marcas;
 mod menus;
