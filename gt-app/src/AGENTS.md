@@ -9,8 +9,8 @@
 | --- | --- | --- | --- |
 | `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
 | `executar_acao` | 47-174 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 177-255 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 258-313 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `atualizar_botoes` | 177-256 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 259-314 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -220,8 +220,13 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `montar_processo` | 13-99 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
-| `montar_detalhe` | 102-186 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
+| `processo_editavel` | 13-15 | `identidade: &IdentidadeProcesso` | Verdadeiro quando a identidade permite as acoes de edicao do processo. |
+| `montar_processo` | 18-103 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
+| `montar_detalhe` | 106-190 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
+| `test.estado_com_processo` | 200-213 | `pid: u32, inicio_ticks: i64` | Estado de teste com um processo na amostra. |
+| `test.habilitado_menu` | 216-222 | `menu: &Montador, idioma: Idioma, chave: &str` | Habilitacao do item do menu com o rotulo traduzido pedido. |
+| `test.menu_desabilita_finalizar_sem_inicio_ticks` | 226-248 | none | Sem inicio_ticks, as acoes de edicao ficam desabilitadas nos dois menus. |
+| `test.menu_habilita_finalizar_com_identidade_completa` | 252-278 | none | Com PID editavel e inicio_ticks, as acoes ficam habilitadas. |
 
 ### `menus.rs`
 
@@ -233,8 +238,9 @@
 | `separador` | 60-70 | none | Separador horizontal do menu. |
 | `Montador.novo` | 74-79 | none | Comeca um menu vazio. |
 | `Montador.empurrar` | 82-85 | `&mut self, par: (LinhaMenu, AcaoPendente)` | Acrescenta um par item e acao. |
-| `abrir_menu_contexto` | 89-254 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
-| `nome_do_pid` | 257-261 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
+| `Montador.itens` | 89-91 | `&self` | Itens empilhados, para conferencia em testes. |
+| `abrir_menu_contexto` | 95-260 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
+| `nome_do_pid` | 263-267 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
 
 ### `modelos_comum.rs`
 

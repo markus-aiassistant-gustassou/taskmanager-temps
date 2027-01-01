@@ -85,7 +85,7 @@ pub(crate) fn finalizar(
 
 /// Finaliza sem perguntar e pede uma amostra nova.
 pub(crate) fn finalizar_agora(est: &mut EstadoApp, identidade: IdentidadeProcesso, arvore: bool) {
-    if identidade.pid > 4 && identidade.inicio_ticks != 0 {
+    if crate::menus_processos::processo_editavel(&identidade) {
         acoes::finalizar(&identidade, arvore);
     }
     pedir_nova_amostra(est);

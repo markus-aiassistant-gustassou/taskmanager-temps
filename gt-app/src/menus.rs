@@ -83,6 +83,12 @@ impl Montador {
         self.itens.push(par.0);
         self.acoes.push(par.1);
     }
+
+    /// Itens empilhados, para conferencia em testes.
+    #[cfg(test)]
+    pub(crate) fn itens(&self) -> &[LinhaMenu] {
+        &self.itens
+    }
 }
 
 /// Abre o menu de contexto da pagina pedida na posicao do clique direito.

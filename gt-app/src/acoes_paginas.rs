@@ -178,7 +178,8 @@ pub fn atualizar_botoes(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
     let processo_hab = est.paginas.selecionado.is_some_and(|identidade| {
         est.paginas.proc_ultima.iter().any(|item| {
-            item.tem_identidade(&identidade) && item.pid > 4 && item.inicio_ticks != 0
+            item.tem_identidade(&identidade)
+                && crate::menus_processos::processo_editavel(&item.identidade())
         })
     });
     let mut hab_inicio = false;
