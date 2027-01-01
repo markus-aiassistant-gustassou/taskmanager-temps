@@ -98,6 +98,25 @@ pub fn definir_historico(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_historico_estado(texto(estado));
 }
 
+/// Texto de estado da lista de inicializacao conforme carga, base e filtro.
+pub(crate) fn texto_estado_inicializacao(
+    carregada: bool,
+    base_vazia: bool,
+    exibidos: usize,
+    idioma: Idioma,
+) -> String {
+    if !carregada && base_vazia {
+        return idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO).to_string();
+    }
+    if base_vazia {
+        return idioma::texto(idioma, telas::ESTADO_INI_VAZIO).to_string();
+    }
+    if exibidos == 0 {
+        return idioma::texto(idioma, telas::ESTADO_INI_SEM_BUSCA).to_string();
+    }
+    String::new()
+}
+
 /// Atualiza a lista de aplicativos de inicializacao filtrada pela busca.
 pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -123,13 +142,12 @@ pub fn definir_inicializacao(ui: &MainWindow, est: &mut EstadoApp) {
     }
     dados.set_inicializacao_selecionado(indice);
     crate::modelos_estado::atualizar(&est.modelos.inicializacao, linhas);
-    let estado = if !est.paginas.ini_carregada && est.paginas.ini_ultima.is_empty() {
-        idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO)
-    } else if total_exibido == 0 {
-        idioma::texto(idioma, telas::ESTADO_INI_VAZIO)
-    } else {
-        ""
-    };
+    let estado = texto_estado_inicializacao(
+        est.paginas.ini_carregada,
+        est.paginas.ini_ultima.is_empty(),
+        total_exibido,
+        idioma,
+    );
     dados.set_inicializacao_estado(texto(estado));
 }
 

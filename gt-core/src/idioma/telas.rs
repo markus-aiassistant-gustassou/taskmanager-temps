@@ -9,6 +9,7 @@ catalogo! {
     ESTADO_HISTORICO_SEM_BUSCA: "Nenhum aplicativo corresponde à pesquisa." | "No apps match the search." | "Ninguna aplicación coincide con la búsqueda." | "没有与搜索匹配的应用。",
     ESTADO_INI_CARREGANDO: "Carregando aplicativos de inicialização..." | "Loading startup apps..." | "Cargando aplicaciones de inicio..." | "正在加载启动应用...",
     ESTADO_INI_VAZIO: "Nenhum aplicativo de inicialização encontrado." | "No startup apps found." | "No se encontraron aplicaciones de inicio." | "未找到启动应用。",
+    ESTADO_INI_SEM_BUSCA: "Nenhum aplicativo de inicialização corresponde à pesquisa." | "No startup apps match the search." | "Ninguna aplicación de inicio coincide con la búsqueda." | "没有与搜索匹配的启动应用。",
     ESTADO_USUARIOS_CARREGANDO: "Carregando sessões de usuário..." | "Loading user sessions..." | "Cargando sesiones de usuario..." | "正在加载用户会话...",
     ESTADO_USUARIOS_VAZIO: "Nenhuma sessão de usuário encontrada." | "No user sessions found." | "No se encontraron sesiones de usuario." | "未找到用户会话。",
     ESTADO_USUARIOS_SEM_BUSCA: "Nenhuma sessão corresponde à pesquisa." | "No sessions match the search." | "Ninguna sesión coincide con la búsqueda." | "没有与搜索匹配的会话。",

@@ -2,11 +2,12 @@
 
 use crate::modelos_selecao::historico_visivel;
 use gt_core::historico_aplicativos::{
-    ErroHistorico, ItemHistoricoAplicativo, TipoAplicativoHistorico,
+    ErroHistorico, HistoricoAplicativosLeitura, ItemHistoricoAplicativo,
+    TipoAplicativoHistorico,
 };
-use gt_core::idioma::{self, erros, Idioma};
+use gt_core::idioma::{self, erros, telas, Idioma};
 
-use super::texto_estado_historico;
+use super::{texto_estado_historico, texto_estado_inicializacao};
 
 /// Item sintetico com nome curto e nome de exibicao.
 fn item(nome: &str, exibicao: &str, tipo: TipoAplicativoHistorico) -> ItemHistoricoAplicativo {
@@ -40,8 +41,6 @@ fn filtro_por_tipo_respeita_a_opcao() {
 #[test]
 fn indice_historico_acompanha_a_chave() {
     use gt_core::configuracao::Configuracao;
-    use gt_core::historico_aplicativos::HistoricoAplicativosLeitura;
-    use gt_core::idioma::Idioma;
 
     use crate::ordenacao::OrdenacaoPagina;
 
@@ -108,4 +107,96 @@ fn historico_falha_ao_consultar_mostra_falha() {
         texto,
         idioma::texto(Idioma::Ingles, erros::ERRO_HISTORICO_INDISPONIVEL)
     );
+}
+
+// Inicializacao distingue carregando, base vazia, busca sem resultado e lista com itens.
+#[test]
+fn inicializacao_estados_nos_quatro_idiomas() {
+    for idioma in Idioma::TODOS {
+        assert_eq!(
+            texto_estado_inicializacao(false, true, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_INI_CARREGANDO)
+        );
+        assert_eq!(
+            texto_estado_inicializacao(true, true, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_INI_VAZIO)
+        );
+        assert_eq!(
+            texto_estado_inicializacao(true, false, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_INI_SEM_BUSCA)
+        );
+        assert_eq!(texto_estado_inicializacao(true, false, 2, idioma), "");
+    }
+}
+
+// Base carregada vazia e base filtrada do zero produzem mensagens diferentes.
+#[test]
+fn inicializacao_distingue_base_vazia_de_busca_sem_resultado() {
+    use crate::modelos_selecao::inicializacoes_exibidas;
+    use gt_core::configuracao::Configuracao;
+    use gt_core::paginas::ItemInicializacao;
+
+    let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
+    let mut est = estado.borrow_mut();
+    est.paginas.ini_carregada = true;
+    est.busca = "nao_existe".to_string();
+    let exibidos = inicializacoes_exibidas(&est).len();
+    assert_eq!(exibidos, 0);
+    let estado_vazio = texto_estado_inicializacao(
+        est.paginas.ini_carregada,
+        est.paginas.ini_ultima.is_empty(),
+        exibidos,
+        est.idioma,
+    );
+    assert_eq!(
+        estado_vazio,
+        idioma::texto(Idioma::Portugues, telas::ESTADO_INI_VAZIO)
+    );
+
+    let mut aplicativo = ItemInicializacao::default();
+    aplicativo.nome = "Aplicativo".to_string();
+    est.paginas.ini_ultima.push(aplicativo);
+    let exibidos = inicializacoes_exibidas(&est).len();
+    assert_eq!(exibidos, 0);
+    let estado_busca = texto_estado_inicializacao(
+        est.paginas.ini_carregada,
+        est.paginas.ini_ultima.is_empty(),
+        exibidos,
+        est.idioma,
+    );
+    assert_eq!(
+        estado_busca,
+        idioma::texto(Idioma::Portugues, telas::ESTADO_INI_SEM_BUSCA)
+    );
+    assert_ne!(estado_vazio, estado_busca);
+}
+
+// Historico cobre carregando, base vazia, busca sem resultado e erro.
+#[test]
+fn historico_estados_de_lista() {
+    let vazia = HistoricoAplicativosLeitura::default();
+    let com_item = HistoricoAplicativosLeitura {
+        itens: vec![item("whatsapp", "WhatsApp", TipoAplicativoHistorico::Pacote)],
+        ..Default::default()
+    };
+    let erro = ErroHistorico::Falha("Acesso negado".to_string());
+    for idioma in Idioma::TODOS {
+        assert_eq!(
+            texto_estado_historico(None, None, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_HISTORICO_LENDO)
+        );
+        assert_eq!(
+            texto_estado_historico(Some(&vazia), None, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_HISTORICO_VAZIO)
+        );
+        assert_eq!(
+            texto_estado_historico(Some(&com_item), None, 0, idioma),
+            idioma::texto(idioma, telas::ESTADO_HISTORICO_SEM_BUSCA)
+        );
+        assert_eq!(texto_estado_historico(Some(&com_item), None, 1, idioma), "");
+        assert_eq!(
+            texto_estado_historico(None, Some(&erro), 0, idioma),
+            idioma::texto(idioma, erros::ERRO_HISTORICO_FALHA)
+        );
+    }
 }
