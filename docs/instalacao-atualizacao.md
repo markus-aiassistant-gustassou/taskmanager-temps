@@ -11,7 +11,7 @@
 - O ícone próprio do aplicativo é a mesma marca do canto superior esquerdo da janela (quadrado azul com pulso branco), embutido no executável e usado na janela, na barra de tarefas, na bandeja, nos atalhos e no instalador.
 - Na página Configurações, o botão Notas de atualização fica ao lado de Verificar atualizações e abre o histórico de versões com as notas publicadas no GitHub, das mais novas para as mais antigas. As notas só são consultadas quando você abre esse botão.
 - O aplicativo tem interface em português do Brasil, inglês, espanhol e chinês simplificado. A seção Idioma, em Configurações, permite seguir o idioma de exibição do Windows (padrão) ou escolher um dos quatro; a troca vale na hora, sem reiniciar. O texto técnico das releases no GitHub e nomes, descrições e informações fornecidos pelo Windows continuam no idioma em que estão publicados.
-- Na abertura, se o driver HAWK ainda não estiver em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys`, o aplicativo grava ali a cópia assinada que traz embutida. O aviso de terceiros fica em `THIRD_PARTY_NOTICES.md` na pasta de instalação, e as licenças em `licenses\MPL-2.0.txt`, `licenses\GPL-2.0.txt` e `licenses\PawnIO-NOTICE.txt`. A cópia portátil recebe os mesmos textos no arquivo `taskmanager-temps-licencas.zip` da release.
+- Na abertura, se o driver HAWK ainda não estiver em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys`, o aplicativo grava ali a cópia assinada que traz embutida. O aviso de terceiros fica em `THIRD_PARTY_NOTICES.md` na pasta de instalação, e as licenças em `licenses\MPL-2.0.txt`, `licenses\GPL-2.0.txt`, `licenses\LGPL-2.1.txt` e `licenses\PawnIO-NOTICE.txt`. A cópia portátil recebe os mesmos textos no arquivo `taskmanager-temps-licencas.zip` da release.
 - O aplicativo precisa de administrador; se for aberto sem essa elevação, pede ao Windows para reabrir como administrador. Se o serviço do PawnIO estiver parado, tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página Temperaturas oferece Reinstalar PawnIO. As chamadas internas ao `nvidia-smi`, ao `logman` e ao instalador do PawnIO não abrem janela de console.
 
 ## Assinatura dos arquivos
@@ -45,7 +45,7 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.17.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.18.0 installer\taskmanager-temps.iss
 ```
 
 Assinatura digital (pendente): o roteiro acima não assina o executável nem o instalador. Quando houver um certificado de assinatura de código válido, assine `installer\app\taskmanager-temps.exe` antes de gerar o instalador e assine `installer\dist\taskmanager-temps-setup.exe` depois de gerado, com carimbo de tempo. O `signtool.exe` faz parte do Windows SDK. O certificado e a senha ficam fora do repositório. Um certificado autoassinado só é aceito nas máquinas em que tiver sido instalado como confiável, então não serve para distribuição pública.

@@ -167,6 +167,9 @@ pub fn perguntar_pawnio(ui: &MainWindow, est: &mut EstadoApp) {
     let Some(leitura) = est.paginas.sen_ultima.as_ref() else {
         return;
     };
+    if leitura.cpu_nao_suportada {
+        return;
+    }
     let precisa_atualizar = gt_platform::pawnio::precisa_instalar_pawnio(
         leitura.pawnio_instalado,
         &leitura.versao_pawnio,

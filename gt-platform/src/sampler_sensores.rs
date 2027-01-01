@@ -19,6 +19,7 @@ const TTL_DETECCAO: std::time::Duration = std::time::Duration::from_secs(60);
 pub(crate) struct FalhasLeitura {
     obrigatorias: String,
     placa_mae: String,
+    cpu_nao_suportada: bool,
 }
 
 impl FalhasLeitura {
@@ -36,6 +37,16 @@ impl FalhasLeitura {
             self.placa_mae.push_str("; ");
         }
         self.placa_mae.push_str(texto);
+    }
+
+    /// Marca que o processador nao tem leitura de temperatura compativel.
+    pub(crate) fn marcar_cpu_nao_suportada(&mut self) {
+        self.cpu_nao_suportada = true;
+    }
+
+    /// Verdadeiro quando o processador nao tem leitura compativel.
+    pub(crate) fn cpu_nao_suportada(&self) -> bool {
+        self.cpu_nao_suportada
     }
 
     /// Texto publico, sem as falhas opcionais da placa mae.
@@ -249,6 +260,7 @@ impl SensorSampler {
 
         leitura.driver_disponivel = self.cpu.is_some() || self.placa.is_some();
         leitura.pawnio_precisa_reparo = self.pawnio_precisa_reparo;
+        leitura.cpu_nao_suportada = self.falhas.cpu_nao_suportada();
         leitura.mensagem = self.falhas.publica(deteccao.instalado);
         leitura
     }
@@ -299,6 +311,17 @@ mod test {
         falhas.acrescentar_obrigatoria("CPU: sem driver");
         let mensagem = falhas.publica(false);
         assert!(mensagem.contains("precisa do driver PawnIO"));
+    }
+
+    // Processador sem leitura compativel nao vira falha obrigatoria nem reparo.
+    #[test]
+    fn cpu_nao_suportada_nao_vira_erro_obrigatorio() {
+        let mut falhas = FalhasLeitura::default();
+        assert!(!falhas.cpu_nao_suportada());
+        falhas.marcar_cpu_nao_suportada();
+        assert!(falhas.cpu_nao_suportada());
+        assert_eq!(falhas.publica(true), "");
+        assert_eq!(falhas.placa(), "");
     }
 
     // O aviso de reparo continua presente nas leituras seguintes.

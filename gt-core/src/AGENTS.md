@@ -334,15 +334,15 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `LeituraSensor.default` | 53-69 | none | Leitura vazia em graus Celsius, como o padrao da versao C#. |
-| `reserva_paginavel_bytes` | 191-193 | `kernel_paginavel_bytes: i64` | Reserva paginavel em bytes: o `KernelPaged` do Windows ja e essa reserva. |
-| `reserva_hardware_bytes` | 196-199 | `instalada_kb: i64, utilizavel_bytes: i64` | Reserva de hardware: instalada em KB menos a utilizavel em bytes, com piso zero. |
-| `reserva_hardware_disponivel` | 202-209 | `instalada_kb: Option<i64>, utilizavel_bytes: Option<i64>` | Reserva de hardware quando as duas leituras existem e sao positivas. |
-| `test.padrao_de_leitura_sensor` | 217-222 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
-| `test.padrao_de_sensores_leitura` | 226-232 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
-| `test.reserva_de_hardware_indisponivel_vira_none` | 236-245 | none | A reserva de hardware so existe quando instalada e utilizavel respondem. |
-| `test.reserva_de_hardware_desconta_utilizavel_com_piso_zero` | 249-257 | none | Reserva de hardware desconta a memoria utilizavel com piso zero. |
-| `test.reserva_paginavel_nao_subtrai_nao_paginavel` | 261-264 | none | KernelPaged ja e a reserva paginavel, sem subtrair a parte nao paginavel. |
-| `test.info_sistema_padrao_sem_reserva_de_hardware` | 268-271 | none | Informacoes do sistema comecam sem reserva de hardware conhecida. |
+| `reserva_paginavel_bytes` | 193-195 | `kernel_paginavel_bytes: i64` | Reserva paginavel em bytes: o `KernelPaged` do Windows ja e essa reserva. |
+| `reserva_hardware_bytes` | 198-201 | `instalada_kb: i64, utilizavel_bytes: i64` | Reserva de hardware: instalada em KB menos a utilizavel em bytes, com piso zero. |
+| `reserva_hardware_disponivel` | 204-211 | `instalada_kb: Option<i64>, utilizavel_bytes: Option<i64>` | Reserva de hardware quando as duas leituras existem e sao positivas. |
+| `test.padrao_de_leitura_sensor` | 219-224 | none | Padrao da leitura de sensor mantem unidade em graus e fonte conhecida. |
+| `test.padrao_de_sensores_leitura` | 228-234 | none | Leitura completa comeca sem sensores e sem temperatura conhecida. |
+| `test.reserva_de_hardware_indisponivel_vira_none` | 238-247 | none | A reserva de hardware so existe quando instalada e utilizavel respondem. |
+| `test.reserva_de_hardware_desconta_utilizavel_com_piso_zero` | 251-259 | none | Reserva de hardware desconta a memoria utilizavel com piso zero. |
+| `test.reserva_paginavel_nao_subtrai_nao_paginavel` | 263-266 | none | KernelPaged ja e a reserva paginavel, sem subtrair a parte nao paginavel. |
+| `test.info_sistema_padrao_sem_reserva_de_hardware` | 270-273 | none | Informacoes do sistema comecam sem reserva de hardware conhecida. |
 
 ### `tempo.rs`
 

@@ -2,7 +2,7 @@
 
 use gt_core::desempenho::nivel_temperatura;
 use gt_core::formatacao;
-use gt_core::idioma::{self, base, telas};
+use gt_core::idioma::{self, base, telas, Idioma};
 use gt_core::sensores::{GrupoSensor, LeituraSensor, SensoresLeitura};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -167,6 +167,44 @@ fn minmax_sensor(sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma) -> Str
     }
 }
 
+/// Aviso da pagina e estado dos botoes de PawnIO.
+#[derive(Debug, PartialEq, Eq)]
+struct AvisoTemperatura {
+    aviso: String,
+    mostrar_instalar: bool,
+    reinstalar: bool,
+}
+
+/// Decide o aviso e os botoes de PawnIO conforme a leitura atual.
+fn aviso_temperatura(idioma: Idioma, leitura: &SensoresLeitura) -> AvisoTemperatura {
+    let precisa_atualizar = gt_platform::pawnio::precisa_instalar_pawnio(
+        leitura.pawnio_instalado,
+        &leitura.versao_pawnio,
+    );
+    let precisa_reparar = gt_platform::pawnio::precisa_reparar_pawnio(
+        leitura.pawnio_instalado,
+        leitura.pawnio_precisa_reparo,
+    );
+    let mostrar_instalar =
+        !leitura.cpu_nao_suportada && (precisa_atualizar || precisa_reparar);
+    let aviso = if leitura.cpu_nao_suportada {
+        idioma::texto(idioma, telas::TEMP_AVISO_CPU_NAO_SUPORTADA).to_string()
+    } else if !leitura.pawnio_instalado {
+        idioma::texto(idioma, telas::TEMP_AVISO_SEM_PAWNIO).to_string()
+    } else if precisa_reparar {
+        idioma::texto(idioma, telas::TEMP_AVISO_REPARAR).to_string()
+    } else if precisa_atualizar {
+        idioma::texto(idioma, telas::TEMP_AVISO_DESATUALIZADO).to_string()
+    } else {
+        crate::textos::mensagem_sensor(idioma, &leitura.mensagem)
+    };
+    AvisoTemperatura {
+        aviso,
+        mostrar_instalar,
+        reinstalar: precisa_reparar,
+    }
+}
+
 /// Atualiza a pagina Temperaturas com as leituras unificadas.
 pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -257,31 +295,16 @@ pub fn definir_temperaturas(ui: &MainWindow, est: &mut EstadoApp) {
     dados.set_temperaturas(ModelRc::new(VecModel::from(linhas)));
     dados.set_temperaturas_altura(altura);
     dados.set_temperatura_resumo(texto(idioma::texto(idioma, telas::TEMP_RESUMO)));
-    let precisa_atualizar =
-        gt_platform::pawnio::precisa_instalar_pawnio(leitura.pawnio_instalado, &leitura.versao_pawnio);
-    let precisa_reparar = gt_platform::pawnio::precisa_reparar_pawnio(
-        leitura.pawnio_instalado,
-        leitura.pawnio_precisa_reparo,
-    );
-    let precisa_pawnio = precisa_atualizar || precisa_reparar;
-    dados.set_temperatura_mostrar_instalar(precisa_pawnio);
-    let chave_botao = if precisa_reparar {
+    let aviso = aviso_temperatura(idioma, leitura);
+    dados.set_temperatura_mostrar_instalar(aviso.mostrar_instalar);
+    let chave_botao = if aviso.reinstalar {
         base::ACAO_REINSTALAR_PAWNIO
     } else {
         base::ACAO_INSTALAR_PAWNIO
     };
     dados.set_temperatura_texto_instalar(texto(idioma::texto(idioma, chave_botao)));
-    let aviso = if !leitura.pawnio_instalado {
-        idioma::texto(idioma, telas::TEMP_AVISO_SEM_PAWNIO).to_string()
-    } else if precisa_reparar {
-        idioma::texto(idioma, telas::TEMP_AVISO_REPARAR).to_string()
-    } else if precisa_atualizar {
-        idioma::texto(idioma, telas::TEMP_AVISO_DESATUALIZADO).to_string()
-    } else {
-        crate::textos::mensagem_sensor(idioma, &leitura.mensagem)
-    };
-    dados.set_temperatura_aviso(texto(aviso));
-    let detalhe = if leitura.mensagem.is_empty() {
+    dados.set_temperatura_aviso(texto(aviso.aviso));
+    let detalhe = if leitura.mensagem.is_empty() && !leitura.cpu_nao_suportada {
         let contagem = total_sensores.to_string();
         let chave = if total_sensores == 1 {
             telas::TEMP_LEITURA_AO_VIVO_UM

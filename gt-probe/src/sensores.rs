@@ -9,16 +9,20 @@ use gt_platform::sensores_placa::SensorPlaca;
 
 /// Roda a sonda de sensores e imprime as leituras.
 pub fn sondar() {
-    println!("===== CPU INTEL =====");
+    println!("===== CPU =====");
     match SensorCpu::abrir() {
         Ok(mut sensor) => {
+            println!("fonte={}", sensor.fonte());
             for vez in 0..2 {
                 let leitura = sensor.ler();
+                let sensores: Vec<String> = leitura
+                    .sensores
+                    .iter()
+                    .map(|s| format!("{}={:.1}{}", s.nome, s.valor, s.unidade))
+                    .collect();
                 println!(
-                    "vez={vez} tjmax={} pacote={:?} nucleos={:?} freq={:?} potencia={:?} tensao={:?}",
-                    leitura.tj_max,
-                    leitura.pacote,
-                    leitura.nucleos,
+                    "vez={vez} pacote={:?} sensores={sensores:?} freq={:?} potencia={:?} tensao={:?}",
+                    leitura.temperatura_pacote,
                     leitura.frequencia_ghz,
                     leitura.potencia_pacote_w,
                     leitura.tensao_v

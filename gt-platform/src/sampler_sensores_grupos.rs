@@ -5,7 +5,7 @@ use gt_core::sensores::{GrupoSensor, SensoresLeitura};
 use crate::gpu_nvapi::{GpuNvapi, TemperaturaGpu};
 use crate::placa_hawk::SensorPlacaHawk;
 use crate::sampler_sensores::SensorSampler;
-use crate::sensores_cpu::SensorCpu;
+use crate::sensores_cpu::{ErroCpu, SensorCpu};
 use crate::temperatura_disco;
 
 impl SensorSampler {
@@ -38,7 +38,14 @@ impl SensorSampler {
             }
             match SensorCpu::abrir() {
                 Ok(cpu) => self.cpu = Some(cpu),
-                Err(erro) => {
+                Err(ErroCpu::NaoSuportado(info)) => {
+                    self.falhas.marcar_cpu_nao_suportada();
+                    crate::diagnostico::registrar(
+                        "CPU",
+                        &format!("Processador sem leitura de temperatura: {info}."),
+                    );
+                }
+                Err(ErroCpu::Driver(erro)) => {
                     self.falhas.acrescentar_obrigatoria(&format!("CPU: {erro}"));
                     if leitura.pawnio_instalado
                         && crate::pawnio::erro_indica_reparo(&erro)
@@ -49,51 +56,25 @@ impl SensorSampler {
                 }
             }
         }
-        let Some(cpu) = self.cpu.as_mut() else {
+        let Some((lido, fonte)) = self.cpu.as_mut().map(|cpu| (cpu.ler(), cpu.fonte())) else {
             return;
         };
-        let lido = cpu.ler();
         let hardware = self.cpu_curta();
-        let fonte = "PawnIO MSR";
-        let mut temperaturas_nucleos: Vec<(usize, f64)> = Vec::new();
-        for (i, valor) in lido.nucleos.iter().enumerate() {
-            if let Some(v) = valor {
-                if (0.0..=125.0).contains(v) {
-                    temperaturas_nucleos.push((i, *v));
-                }
-            }
+        for sensor in &lido.sensores {
+            let criado = self.criar_sensor(
+                &sensor.id,
+                GrupoSensor::Processador,
+                &sensor.nome,
+                &hardware,
+                sensor.valor,
+                sensor.unidade,
+                fonte,
+            );
+            leitura.processador.push(criado);
         }
-        let valores: Vec<f64> = temperaturas_nucleos.iter().map(|(_, v)| *v).collect();
-        if !valores.is_empty() {
-            let maximo = valores.iter().copied().fold(f64::MIN, f64::max);
-            let soma: f64 = valores.iter().sum();
-            let media = soma / valores.len() as f64;
-            let s1 = self.criar_sensor("cpu/core-max", GrupoSensor::Processador, "Core Max", &hardware, maximo, "°C", fonte);
-            leitura.processador.push(s1);
-            let s2 = self.criar_sensor("cpu/core-avg", GrupoSensor::Processador, "Core Average", &hardware, media, "°C", fonte);
-            leitura.processador.push(s2);
-        }
-        for (i, valor) in &temperaturas_nucleos {
-            let nome = format!("CPU Core #{}", i + 1);
-            let id = format!("cpu/core-{}", i + 1);
-            let sensor = self.criar_sensor(&id, GrupoSensor::Processador, &nome, &hardware, *valor, "°C", fonte);
-            leitura.processador.push(sensor);
-        }
-        if let Some(pacote) = lido.pacote {
-            let sensor = self.criar_sensor("cpu/package", GrupoSensor::Processador, "CPU Package", &hardware, pacote, "°C", fonte);
-            leitura.processador.push(sensor);
-            leitura.temperatura_cpu = pacote;
+        if let Some(temperatura) = lido.temperatura_pacote {
+            leitura.temperatura_cpu = temperatura;
             leitura.cpu_tem_temperatura = true;
-        } else if let Some(maximo) = valores.iter().copied().reduce(f64::max) {
-            leitura.temperatura_cpu = maximo;
-            leitura.cpu_tem_temperatura = true;
-        }
-        for (i, valor) in &temperaturas_nucleos {
-            let distancia = lido.tj_max - valor;
-            let nome = format!("CPU Core #{} Distance to TjMax", i + 1);
-            let id = format!("cpu/core-{}-dist", i + 1);
-            let sensor = self.criar_sensor(&id, GrupoSensor::Processador, &nome, &hardware, distancia, "°C", fonte);
-            leitura.processador.push(sensor);
         }
         leitura.frequencia_cpu_ghz = lido.frequencia_ghz;
         leitura.potencia_cpu_w = lido.potencia_pacote_w;

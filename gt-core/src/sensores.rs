@@ -94,6 +94,8 @@ pub struct SensoresLeitura {
     pub versao_pawnio: String,
     /// Verdadeiro quando o PawnIO instalado nao abriu o dispositivo.
     pub pawnio_precisa_reparo: bool,
+    /// Verdadeiro quando o processador nao tem leitura compativel.
+    pub cpu_nao_suportada: bool,
     /// Mensagem pronta para a tela quando algo nao esta disponivel.
     pub mensagem: String,
     /// Temperatura do pacote da CPU.

@@ -17,6 +17,7 @@ pub mod contadores_pdh;
 pub(crate) mod contadores_pdh_bloco;
 pub(crate) mod contadores_pdh_instancias;
 pub mod cpu_sistema;
+pub mod cpu_info;
 pub mod diagnostico;
 pub mod elevacao;
 mod desempenho_discos;

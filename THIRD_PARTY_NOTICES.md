@@ -29,3 +29,20 @@ usa a cópia portátil.
 - Licença: GPLv2 ou posterior com exceção de ligação via IOCTL. O texto da
   GPLv2 está em `licenses/GPL-2.0.txt` e o aviso com a exceção em
   `licenses/PawnIO-NOTICE.txt`.
+
+## Módulos PawnIO
+
+- Componentes: módulos assinados carregados pelo driver PawnIO para ler o
+  processador e chips da placa-mãe.
+- Origem: https://github.com/namazso/PawnIO.Modules.
+- `IntelMSR.bin`, 4.068 bytes, SHA-256
+  `ed41a0d0de082f4668a9caccb9681ebbad97a8ed3452c41918dda1eb454b77a9`,
+  release 0.2.3.
+- `LpcIO.bin`, 17.172 bytes, SHA-256
+  `3dcf8b2bc80ff642d97c4608511a818642b5bf315ff53df3df393d043e71d101`,
+  release 0.2.3.
+- `AMDFamily17.bin`, 10.652 bytes, SHA-256
+  `dae74615761b78bdf064dfb3e136252ddcc6fc727d88f14738d0e5800d427a91`,
+  release 0.2.12.
+- Licença: LGPL-2.1 ou posterior. O texto está em
+  `licenses/LGPL-2.1.txt`.

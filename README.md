@@ -31,12 +31,12 @@ Nomes, descrições e outras informações fornecidas pelo Windows (processos, s
 
 - Windows 11 x64.
 - Administrador para abrir (manifesto exige elevação; os drivers de sensores exigem para ler processador e placa mãe). Se uma build for aberta sem essa elevação, o próprio programa pede ao Windows para reabrir como administrador.
-- Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Se o serviço estiver parado, o programa tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página oferece o botão Reinstalar PawnIO. As ferramentas de apoio são executadas sem janela de console.
+- Para temperatura do processador: driver PawnIO. Nas builds de release, o instalador oficial do PawnIO vai embutido dentro de `taskmanager-temps.exe`; se o driver faltar ou estiver abaixo da versão 2.0, o programa pergunta antes de instalar e oferece o botão Instalar PawnIO na página Temperaturas. Também dá para instalar à parte com `winget install namazso.PawnIO`. Se o serviço estiver parado, o programa tenta iniciá-lo; se o driver instalado não abrir o dispositivo, a página oferece o botão Reinstalar PawnIO. A leitura cobre processadores Intel e AMD Ryzen das famílias 17h, 19h e 1Ah; em AMD mais antigo ou outro processador incompatível, a página explica que a temperatura do processador não está disponível e o restante continua funcionando. As ferramentas de apoio são executadas sem janela de console.
 - Para temperatura e ventoinhas da placa mãe: driver HAWK 1.0.1 (BlackSharp.Driver, licença MPL-2.0). Nas builds de release, o `HAWK.sys` oficial assinado vai embutido no executável e é gravado em `C:\ProgramData\BlackSharp\HAWK\HAWK.sys` na abertura quando ainda não existe. Sem o driver, ou em placa sem o chip ITE suportado, CPU, GPU e discos continuam funcionando e a página Temperaturas não mostra aviso de erro; o detalhe fica no `diagnostico.log`.
 
 ## Onde ficam os dados
 
-- Sensores: leitura direta feita pelo programa, sem biblioteca de terceiros de sensor: PawnIO/MSR para o processador, chip ITE via HAWK para a placa-mãe, NVAPI e nvidia-smi para a GPU e NVMe/SMART para os discos.
+- Sensores: leitura direta feita pelo programa, sem biblioteca de terceiros de sensor: PawnIO/MSR para processador Intel e PawnIO/SMN para processador AMD Ryzen, chip ITE via HAWK para a placa-mãe, NVAPI e nvidia-smi para a GPU e NVMe/SMART para os discos.
 - Configurações: `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json`.
 - Nenhum dado pessoal sai do computador. Ao clicar em Verificar atualizações ou Notas de atualização, o programa consulta a página de releases no GitHub; o instalador só é baixado quando você confirma em Baixar e instalar.
 
@@ -60,7 +60,7 @@ $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 ```
 
-O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup) e o driver HAWK oficial (MPL-2.0; origem e aviso em `THIRD_PARTY_NOTICES.md`, licença em `licenses/MPL-2.0.txt`). Sem as variáveis, a compilação sai sem os recursos embutidos (modo de desenvolvimento), e o programa orienta instalar o PawnIO pelo winget.
+O instalador embutido é o PawnIO oficial (GPLv2 com exceção de ligação via IOCTL; código-fonte em github.com/namazso/PawnIO e github.com/namazso/PawnIO.Setup), os módulos assinados são os oficiais de github.com/namazso/PawnIO.Modules (LGPL-2.1 ou posterior, texto em `licenses/LGPL-2.1.txt`), e o driver HAWK é o oficial (MPL-2.0; origem e aviso em `THIRD_PARTY_NOTICES.md`, licença em `licenses/MPL-2.0.txt`). Sem as variáveis, a compilação sai sem os recursos embutidos (modo de desenvolvimento), e o programa orienta instalar o PawnIO pelo winget.
 
 ## Gerar o instalador
 
@@ -68,7 +68,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.17.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.18.0 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

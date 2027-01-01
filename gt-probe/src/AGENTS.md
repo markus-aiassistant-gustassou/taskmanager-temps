@@ -57,7 +57,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `sondar` | 11-140 | none | Roda a sonda de sensores e imprime as leituras. |
+| `sondar` | 11-144 | none | Roda a sonda de sensores e imprime as leituras. |
 
 ### `tempos.rs`
 

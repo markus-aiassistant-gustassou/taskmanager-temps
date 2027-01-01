@@ -145,15 +145,15 @@
 | `ler_caixas` | 102-110 | `dados: &Dados` | Le as caixas marcaveis atuais da interface. |
 | `abrir_afinidade` | 113-138 | `ui: &MainWindow, est: &mut EstadoApp, identidade: IdentidadeProcesso` | Abre a caixa de afinidade do processador do processo escolhido. |
 | `abrir_colunas` | 141-163 | `ui: &MainWindow, est: &mut EstadoApp` | Abre a selecao de colunas de GPU da pagina Processos. |
-| `perguntar_pawnio` | 166-205 | `ui: &MainWindow, est: &mut EstadoApp` | Pergunta se deve instalar ou atualizar o driver PawnIO agora. |
-| `confirmar_dialogo` | 208-225 | `ui: &MainWindow, est: &mut EstadoApp` | Executa o botao principal da caixa aberta, como o OK do C#. |
-| `confirmar_nova_tarefa` | 228-249 | `ui: &MainWindow, est: &mut EstadoApp` | Executa a nova tarefa digitada e guarda o comando no historico. |
-| `confirmar_afinidade` | 252-277 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a mascara de afinidade marcada, recusando mascara vazia. |
-| `confirmar_colunas` | 280-290 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
-| `caixa_clicada` | 293-308 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
-| `abrir_menu` | 311-339 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
-| `fechar_menu` | 342-345 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
-| `menu_item_clicado` | 348-357 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
+| `perguntar_pawnio` | 166-208 | `ui: &MainWindow, est: &mut EstadoApp` | Pergunta se deve instalar ou atualizar o driver PawnIO agora. |
+| `confirmar_dialogo` | 211-228 | `ui: &MainWindow, est: &mut EstadoApp` | Executa o botao principal da caixa aberta, como o OK do C#. |
+| `confirmar_nova_tarefa` | 231-252 | `ui: &MainWindow, est: &mut EstadoApp` | Executa a nova tarefa digitada e guarda o comando no historico. |
+| `confirmar_afinidade` | 255-280 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a mascara de afinidade marcada, recusando mascara vazia. |
+| `confirmar_colunas` | 283-293 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica as colunas de GPU marcadas na pagina Processos. |
+| `caixa_clicada` | 296-311 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Alterna a caixa marcavel escondida atras de um clique. |
+| `abrir_menu` | 314-342 | `ui: &MainWindow, est: &mut EstadoApp, x: f32, y: f32, itens: Vec<LinhaMenu>, acoes: Vec<AcaoPendente>` | Abre o menu de contexto na posicao pedida, sem sair da janela. |
+| `fechar_menu` | 345-348 | `ui: &MainWindow, est: &mut EstadoApp` | Fecha o menu de contexto e limpa as acoes guardadas. |
+| `menu_item_clicado` | 351-360 | `ui: &MainWindow, est: &mut EstadoApp, indice: i32` | Executa o item clicado do menu de contexto. |
 
 ### `dica_bandeja.rs`
 
@@ -400,6 +400,8 @@
 | `minmax_sensor_parcial_mostra_so_o_lado_que_existe` | 46-61 | none | Minimo ou maximo sozinho aparece; os dois juntos seguem o texto atual. |
 | `mais_quente_escolhe_o_maior_e_ignora_sem_leitura` | 65-82 | none | Mais quente e o maior em °C com leitura, ignorando sensor sem leitura. |
 | `valor_sensor_arredonda_meio_par` | 86-100 | none | Celsius e RPM arredondam com meio para par, como a dica da bandeja. |
+| `cpu_nao_suportada_mostra_aviso_e_esconde_instalar` | 104-121 | none | CPU incompativel mostra o aviso proprio, esconde o botao e nunca pede reinstalar. |
+| `avisos_de_pawnio_continuam_iguais` | 125-153 | none | PawnIO ausente, desatualizado ou com dispositivo fechado mantem aviso e botao. |
 
 ### `modelos_temperaturas.rs`
 
@@ -415,7 +417,8 @@
 | `valor_sensor` | 116-133 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Formata o valor atual do sensor com a unidade. |
 | `fracao_barra` | 136-148 | `sensor: &LeituraSensor` | Fracao de preenchimento da barra de um sensor. |
 | `minmax_sensor` | 151-168 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
-| `definir_temperaturas` | 171-308 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+| `aviso_temperatura` | 179-206 | `idioma: Idioma, leitura: &SensoresLeitura` | Decide o aviso e os botoes de PawnIO conforme a leitura atual. |
+| `definir_temperaturas` | 209-331 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
 
 ### `notas.rs`
 

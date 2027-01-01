@@ -274,6 +274,23 @@
 | `test.consulta_em_bloco_abre_e_coleta` | 332-341 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
 | `test.fechar_remove_contador_da_reserva_sem_erro` | 345-362 | none | Fechar com contador na reserva remove o contador antes de fechar a consulta. |
 
+### `cpu_info.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `FabricanteCpu.fmt` | 20-26 | `&self, saida: &mut fmt::Formatter<'_>` | Mostra o fabricante em texto curto para diagnostico. |
+| `InfoCpu.fmt` | 44-50 | `&self, saida: &mut fmt::Formatter<'_>` | Mostra fabricante, familia e modelo para diagnostico. |
+| `interpretar` | 54-79 | `ebx: u32, edx: u32, ecx: u32, leaf1_eax: u32` | Traduz os registradores da CPUID em fabricante, familia e modelo. |
+| `nome_marca` | 82-96 | none | Le o nome de marca das folhas estendidas da CPUID, quando existem. |
+| `detectar` | 99-110 | none | Detecta fabricante, familia, modelo e nome do processador atual. |
+| `test.registrar_fabricante` | 117-122 | `texto: &[u8; 12]` | Monta o fabricante a partir dos registradores EBX, EDX e ECX da folha 0. |
+| `test.fabricante_pelos_registradores` | 126-135 | none | Fabricantes conhecidos sao reconhecidos e o resto fica como outro. |
+| `test.familia_e_modelo_intel` | 139-143 | none | Intel i5-10400F: familia 6 e modelo A5 com o modelo estendido. |
+| `test.familia_e_modelo_amd_ryzen` | 147-151 | none | Ryzen 5 5600G: familia 19 e modelo 50 com familia e modelo estendidos. |
+| `test.familia_antiga_nao_estende_modelo` | 155-159 | none | Familia diferente de 6 e F nao usa o modelo estendido. |
+| `test.familia_estendida_e_somada` | 163-167 | none | Familia F soma a parte estendida e usa o modelo estendido. |
+| `test.deteccao_real_tem_fabricante_conhecido` | 171-175 | none | A deteccao real devolve um nome e um fabricante coerentes. |
+
 ### `cpu_sistema.rs`
 
 | Function | Lines | Parameters | Description |
@@ -813,60 +830,129 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `SensorSampler.ler_cpu` | 13-100 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
-| `SensorSampler.ler_placa` | 103-140 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 143-232 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 235-254 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_cpu` | 13-81 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
+| `SensorSampler.ler_placa` | 84-121 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 124-213 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 216-235 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `FalhasLeitura.acrescentar_obrigatoria` | 26-31 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
-| `FalhasLeitura.registrar_placa` | 34-39 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
-| `FalhasLeitura.publica` | 42-53 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
-| `FalhasLeitura.placa` | 56-58 | `&self` | Texto das falhas da placa mae para o log. |
-| `agora_unix` | 79-84 | none | Segundos Unix atuais. |
-| `nome_cpu_curto` | 87-93 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
-| `nome_placa_curto` | 96-114 | none | Nome curto da placa mae: fabricante resumido e produto. |
-| `SensorSampler.new` | 118-134 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
-| `SensorSampler.recarregar` | 137-147 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
-| `SensorSampler.deteccao_pawnio` | 150-159 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
-| `SensorSampler.criar_sensor` | 162-197 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
-| `SensorSampler.cpu_curta` | 200-212 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
-| `SensorSampler.hardware_placa` | 215-227 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 230-254 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 259-261 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 270-275 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.falha_da_placa_nao_vira_mensagem_publica` | 279-293 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
-| `test.pawnio_ausente_continua_na_mensagem_publica` | 297-302 | none | PawnIO ausente continua sendo a mensagem publica principal. |
-| `test.reparo_pawnio_persiste_na_leitura` | 306-313 | none | O aviso de reparo continua presente nas leituras seguintes. |
-| `test.leitura_real_completa_e_restrita` | 317-350 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `FalhasLeitura.acrescentar_obrigatoria` | 27-32 | `&mut self, texto: &str` | Acrescenta uma falha que deve aparecer para o usuario. |
+| `FalhasLeitura.registrar_placa` | 35-40 | `&mut self, texto: &str` | Guarda a falha da placa mae apenas para o diagnostico. |
+| `FalhasLeitura.marcar_cpu_nao_suportada` | 43-45 | `&mut self` | Marca que o processador nao tem leitura de temperatura compativel. |
+| `FalhasLeitura.cpu_nao_suportada` | 48-50 | `&self` | Verdadeiro quando o processador nao tem leitura compativel. |
+| `FalhasLeitura.publica` | 53-64 | `&self, pawnio_instalado: bool` | Texto publico, sem as falhas opcionais da placa mae. |
+| `FalhasLeitura.placa` | 67-69 | `&self` | Texto das falhas da placa mae para o log. |
+| `agora_unix` | 90-95 | none | Segundos Unix atuais. |
+| `nome_cpu_curto` | 98-104 | `nome: &str` | Nome curto da CPU, sem marcas e sem a frequencia anexada. |
+| `nome_placa_curto` | 107-125 | none | Nome curto da placa mae: fabricante resumido e produto. |
+| `SensorSampler.new` | 129-145 | none | Amostrador novo, sem abrir drivers ate a primeira leitura. |
+| `SensorSampler.recarregar` | 148-158 | `&mut self` | Fecha sensores e reserva de driver; a proxima leitura reabre tudo. |
+| `SensorSampler.deteccao_pawnio` | 161-170 | `&mut self` | Deteccao do PawnIO em cache de 60 segundos. |
+| `SensorSampler.criar_sensor` | 173-208 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
+| `SensorSampler.cpu_curta` | 211-223 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
+| `SensorSampler.hardware_placa` | 226-238 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
+| `SensorSampler.ler` | 241-266 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
+| `SensorSampler.default` | 271-273 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 282-287 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 291-305 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 309-314 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.cpu_nao_suportada_nao_vira_erro_obrigatorio` | 318-325 | none | Processador sem leitura compativel nao vira falha obrigatoria nem reparo. |
+| `test.reparo_pawnio_persiste_na_leitura` | 329-336 | none | O aviso de reparo continua presente nas leituras seguintes. |
+| `test.leitura_real_completa_e_restrita` | 340-373 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+
+### `sensores_cpu_amd_calculos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `temperatura_tctl` | 17-24 | `raw: u32` | Le a temperatura Tctl do SMN, ja sem o deslocamento de 49 graus quando presente. |
+| `offset_por_nome` | 27-41 | `nome: &str` | Deslocamento de Tdie em relacao a Tctl pelos nomes de modelo conhecidos. |
+| `temperatura_principal` | 44-71 | `raw: u32, nome_processador: &str` | Monta os sensores de temperatura do processador e a temperatura principal. |
+| `config_ccd` | 74-98 | `familia: u32, modelo: u32` | Configuração de CCDs suportados conforme familia e modelo. |
+| `temperatura_ccd` | 101-112 | `raw: u32, bit_validade: bool` | Converte um registrador de CCD em temperatura; None quando ausente ou fora da faixa. |
+| `frequencia_ghz` | 115-128 | `familia: u32, msr: u32` | Frequencia aproximada em GHz pelo MSR de status do P-state. |
+| `tensao_v` | 131-135 | `msr: u32` | Tensao do nucleo em volts pelo CurCpuVid do MSR de status do P-state. |
+| `fator_energia` | 138-141 | `msr_pwr_unit: u32` | Fator em joules por incremento a partir do MSR de unidades de energia. |
+| `delta_potencia_w` | 144-156 | `energia_anterior: u32, energia_atual: u32, segundos: f64, fator_joules: f64` | Potencia em watts pela diferenca de energia entre duas amostras. |
+| `sensor` | 159-166 | `id: &str, nome: &str, valor: f64` | Cria um sensor de temperatura com o identificador e o nome informados. |
+| `test.raw_temperatura` | 173-175 | `graus_brutos: u32, extras: u32` | Monta o campo de temperatura do SMN com os bits baixos informados. |
+| `test.temperatura_tctl_com_flags` | 179-184 | none | Temperatura Tctl usa bits 31:21 e desconta 49 graus com as flags ligadas. |
+| `test.offset_por_nome_conhecido` | 188-202 | none | Nomes conhecidos aplicam os deslocamentos de Tdie; Ryzen comum nao tem. |
+| `test.temperatura_principal_com_e_sem_offset` | 206-222 | none | Sem offset sai um unico sensor Tctl/Tdie; com offset saem Tctl e Tdie. |
+| `test.temperatura_principal_ignora_fora_da_faixa` | 226-230 | none | Valor invalido nao vira sensor nem temperatura principal. |
+| `test.configuracao_de_ccd_por_modelo` | 234-249 | none | Modelos conhecidos escolhem base, quantidade e regra de presenca dos CCDs. |
+| `test.temperatura_ccd_por_registrador` | 253-260 | none | CCD presente precisa de temperatura plausivel; ausente ou fora da faixa vira None. |
+| `test.frequencia_por_familia` | 264-270 | none | Frequencia usa fid/dfs nas familias 17h e 19h e fid direto na 1Ah. |
+| `test.tensao_pelo_vid` | 274-278 | none | Tensao usa VID de bits 21:14 e descarta valores fora de 0,3 a 2,0 V. |
+| `test.energia_e_potencia` | 282-293 | none | Fator de energia segue 2^-ESU e a potencia usa delta com estouro de 32 bits. |
+
+### `sensores_cpu_amd.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `TravaPci.travar` | 45-62 | `espera_ms: u32` | Trava o mutex global por ate a espera informada em milissegundos. |
+| `TravaPci.drop` | 67-75 | `&mut self` | Solta a trava do mutex e fecha o handle uma unica vez. |
+| `CpuAmd.novo` | 91-101 | `pawn: PawnIo, info: InfoCpu` | Cria o leitor com o modulo AMDFamily17 ja carregado no PawnIO. |
+| `CpuAmd.ler_msr` | 104-108 | `&self, msr: i64` | Le um MSR e devolve os 32 bits baixos. |
+| `CpuAmd.ler_smn` | 111-118 | `&self, endereco: u32` | Le um registrador SMN e devolve os 32 bits baixos. |
+| `CpuAmd.logar_falha_smn` | 121-126 | `&mut self, motivo: &str` | Registra uma falha de SMN apenas na primeira vez. |
+| `CpuAmd.ler_temperaturas` | 129-165 | `&mut self, leitura: &mut LeituraCpu` | Preenche os sensores de temperatura do processador e dos CCDs. |
+| `CpuAmd.ler_frequencia` | 168-171 | `&self` | Le a frequencia atual em GHz pelo status do P-state. |
+| `CpuAmd.ler_tensao` | 174-177 | `&self` | Le a tensao do nucleo em volts pelo status do P-state. |
+| `CpuAmd.ler_potencia` | 180-204 | `&mut self` | Calcula a potencia do pacote pela energia acumulada entre amostras. |
+| `CpuAmd.ler` | 207-214 | `&mut self` | Le o instante atual do processador. |
+| `test.modulo_embutido_nao_esta_vazio` | 225-227 | none | Modulo AMDFamily17 embutido nao esta vazio. |
+| `test.modulo_amd_recusa_intel_com_erro_50` | 231-239 | none | O modulo AMD recusa processador Intel com erro 50, causa do erro relatado. |
+
+### `sensores_cpu_intel_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `registro_relacao` | 6-15 | `relacao: u32, mascara: usize` | Monta um registro de relacao do Windows com um grupo e a mascara informada. |
+| `topologia_conta_nucleos_sem_duplicar_ht` | 20-55 | none | Sem Hyper-Threading todos os nucleos aparecem; com HT nao ha duplicacao. |
+| `tensao_de_perf_status_usa_vid_em_edx` | 59-72 | none | Tensao do MSR_PERF_STATUS usa VID em EDX[15:0] em unidades de 1/8192 V. |
+| `topologia_real_conta_nucleos` | 76-82 | none | A topologia real traz pelo menos um nucleo e nao mais nucleos que logicos. |
+| `modulo_embutido_nao_esta_vazio` | 86-88 | none | Modulo IntelMSR embutido nao esta vazio. |
+| `monta_sensores_com_pacote_e_distancias` | 92-114 | none | A lista preserva ids, nomes, ordem e a temperatura principal do pacote. |
+| `monta_sensores_sem_pacote_usa_maior_nucleo` | 118-123 | none | Sem pacote, a temperatura principal vira o maior nucleo valido. |
+| `monta_sensores_ignora_valores_invalidos` | 127-131 | none | Nucleo ausente ou acima de 125 nao gera sensor nem temperatura principal. |
+
+### `sensores_cpu_intel.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `NucleoFisico.processador_logico` | 40-46 | `&self` | Primeiro processador logico do nucleo, ou None quando a mascara e zero. |
+| `ler_usize` | 64-71 | `bytes: &[u8], deslocamento: usize` | Le um `usize` little-endian do buffer na posicao informada. |
+| `ler_u16` | 74-77 | `bytes: &[u8], deslocamento: usize` | Le um `u16` little-endian do buffer na posicao informada. |
+| `ler_u32` | 80-83 | `bytes: &[u8], deslocamento: usize` | Le um `u32` little-endian do buffer na posicao informada. |
+| `interpretar_topolologia` | 86-113 | `bytes: &[u8]` | Interpreta os registros de `RelationProcessorCore` e devolve um nucleo por registro. |
+| `nucleos_fisicos_sistema` | 116-142 | none | Nucleos fisicos do sistema com grupo e mascara de cada um. |
+| `AfinidadeAnterior.definir` | 151-157 | `afinidade: GroupAffinity` | Fixa a thread em um processador logico; None quando o Windows recusa. |
+| `AfinidadeAnterior.drop` | 162-167 | `&mut self` | Restaura a afinidade anterior da thread. |
+| `afinidade_do_nucleo` | 171-179 | `nucleo: NucleoFisico` | Afinidade de um unico processador logico do nucleo, se a mascara existir. |
+| `frequencia_de_perf_status` | 182-187 | `valor: u64` | Frequencia aproximada em GHz a partir do MSR_PERF_STATUS. |
+| `tensao_de_perf_status` | 191-195 | `valor: u64` | Tensao em volts a partir do MSR_PERF_STATUS: VID em EDX[15:0] (bits 47:32), em unidades de 1/8192 V, com filtro de plausibilidade. |
+| `montar_sensores` | 198-255 | `tj_max: f64, nucleos: &[Option<f64>], pacote: Option<f64>` | Monta os sensores de temperatura do Intel na ordem exibida. |
+| `CpuIntel.novo` | 267-274 | `pawn: PawnIo` | Cria o leitor com o modulo IntelMSR ja carregado no PawnIO. |
+| `CpuIntel.ler_msr` | 277-282 | `&self, nucleo: NucleoFisico, indice: i64` | Le um MSR em um processador logico de um nucleo fisico. |
+| `CpuIntel.ler` | 285-327 | `&mut self` | Le o instante atual do processador. |
+| `CpuIntel.ler_potencia_pacote` | 330-353 | `&mut self, primeiro: Option<NucleoFisico>` | Calcula a potencia do pacote pela energia acumulada do RAPL. |
 
 ### `sensores_cpu.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `NucleoFisico.processador_logico` | 56-62 | `&self` | Primeiro processador logico do nucleo, ou None quando a mascara e zero. |
-| `ler_usize` | 80-87 | `bytes: &[u8], deslocamento: usize` | Le um `usize` little-endian do buffer na posicao informada. |
-| `ler_u16` | 90-93 | `bytes: &[u8], deslocamento: usize` | Le um `u16` little-endian do buffer na posicao informada. |
-| `ler_u32` | 96-99 | `bytes: &[u8], deslocamento: usize` | Le um `u32` little-endian do buffer na posicao informada. |
-| `interpretar_topolologia` | 101-128 | `bytes: &[u8]` | Interpreta os registros de `RelationProcessorCore` e devolve um nucleo por registro. |
-| `nucleos_fisicos_sistema` | 131-157 | none | Nucleos fisicos do sistema com grupo e mascara de cada um. |
-| `AfinidadeAnterior.definir` | 164-170 | `afinidade: GroupAffinity` | Fixa a thread em um processador logico; None quando o Windows recusa. |
-| `AfinidadeAnterior.drop` | 175-180 | `&mut self` | Restaura a afinidade anterior da thread. |
-| `afinidade_do_nucleo` | 184-192 | `nucleo: NucleoFisico` | Afinidade de um unico processador logico do nucleo, se a mascara existir. |
-| `frequencia_de_perf_status` | 195-200 | `valor: u64` | Frequencia aproximada em GHz a partir do MSR_PERF_STATUS. |
-| `tensao_de_perf_status` | 204-208 | `valor: u64` | Tensao em volts a partir do MSR_PERF_STATUS: VID em EDX[15:0] (bits 47:32), em unidades de 1/8192 V, com filtro de plausibilidade. |
-| `SensorCpu.abrir` | 224-233 | none | Abre o executor e carrega o modulo IntelMSR. |
-| `SensorCpu.ler_msr` | 236-241 | `&self, nucleo: NucleoFisico, indice: i64` | Le um MSR em um processador logico de um nucleo fisico. |
-| `SensorCpu.ler` | 243-285 | `&mut self` | Le o instante atual do processador. |
-| `SensorCpu.ler_potencia_pacote` | 288-311 | `&mut self, primeiro: Option<NucleoFisico>` | Calcula a potencia do pacote pela energia acumulada do RAPL. |
-| `test.registro_relacao` | 319-328 | `relacao: u32, mascara: usize` | Monta um registro de relacao do Windows com um grupo e a mascara informada. |
-| `test.topologia_conta_nucleos_sem_duplicar_ht` | 333-368 | none | Sem Hyper-Threading todos os nucleos aparecem; com HT nao ha duplicacao. |
-| `test.tensao_de_perf_status_usa_vid_em_edx` | 371-384 | none | Tensao do MSR_PERF_STATUS usa VID em EDX[15:0] em unidades de 1/8192 V. |
-| `test.topologia_real_conta_nucleos` | 387-393 | none | A topologia real traz pelo menos um nucleo e nao mais nucleos que logicos. |
-| `test.modulo_embutido_nao_esta_vazio` | 396-398 | none | Modulo IntelMSR embutido nao esta vazio. |
+| `modulo_para` | 63-71 | `info: &InfoCpu` | Escolhe o modulo conforme o fabricante e a familia do processador. |
+| `erro_de_carga` | 74-79 | `erro: ErroSensor, info: &InfoCpu` | Converte erro 50 do carregamento em processador nao suportado. |
+| `SensorCpu.abrir` | 101-123 | none | Detecta o processador, carrega o modulo oficial e abre a leitura. |
+| `SensorCpu.fonte` | 126-131 | `&self` | Nome da fonte usado nos sensores do processador. |
+| `SensorCpu.ler` | 134-139 | `&mut self` | Le o instante atual do processador. |
+| `carregar_modulo` | 143-146 | `pawn: &PawnIo, modulo: &[u8], info: &InfoCpu` | Carrega o modulo no PawnIO traduzindo o erro de compatibilidade. |
+| `test.info` | 153-160 | `fabricante: FabricanteCpu, familia: u32, modelo: u32` | Monta a identificacao de processador usada nos testes. |
+| `test.escolhe_modulo_por_processador` | 164-178 | none | Intel usa o modulo Intel e AMD Ryzen das familias 17h, 19h e 1Ah usa o AMD. |
+| `test.erro_50_de_carga_vira_processador_nao_suportado` | 182-188 | none | Erro 50 no carregamento significa processador nao suportado pelo modulo. |
 
 ### `sensores_placa.rs`
 

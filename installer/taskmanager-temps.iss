@@ -3,7 +3,7 @@
 ; O executavel publicado deve estar em installer\app\taskmanager-temps.exe
 
 #ifndef MyAppVersion
-#define MyAppVersion "0.17.0"
+#define MyAppVersion "0.18.0"
 #endif
 #ifndef MyOutputBaseFilename
 #define MyOutputBaseFilename "taskmanager-temps-setup"
@@ -74,6 +74,7 @@ Source: "{#MyAppExeSource}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\licenses\MPL-2.0.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\licenses\GPL-2.0.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\licenses\LGPL-2.1.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\licenses\PawnIO-NOTICE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]

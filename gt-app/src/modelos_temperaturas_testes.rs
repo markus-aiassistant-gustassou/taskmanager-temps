@@ -98,3 +98,56 @@ fn valor_sensor_arredonda_meio_par() {
         "1502 RPM"
     );
 }
+
+// CPU incompativel mostra o aviso proprio, esconde o botao e nunca pede reinstalar.
+#[test]
+fn cpu_nao_suportada_mostra_aviso_e_esconde_instalar() {
+    let mut leitura = SensoresLeitura::default();
+    leitura.pawnio_instalado = true;
+    leitura.versao_pawnio = "2.2.0.0".to_string();
+    leitura.cpu_nao_suportada = true;
+    let aviso = aviso_temperatura(Idioma::Portugues, &leitura);
+    assert_eq!(
+        aviso.aviso,
+        idioma::texto(Idioma::Portugues, telas::TEMP_AVISO_CPU_NAO_SUPORTADA)
+    );
+    assert!(!aviso.mostrar_instalar);
+    assert!(!aviso.reinstalar);
+    let ingles = aviso_temperatura(Idioma::Ingles, &leitura);
+    assert_eq!(
+        ingles.aviso,
+        idioma::texto(Idioma::Ingles, telas::TEMP_AVISO_CPU_NAO_SUPORTADA)
+    );
+}
+
+// PawnIO ausente, desatualizado ou com dispositivo fechado mantem aviso e botao.
+#[test]
+fn avisos_de_pawnio_continuam_iguais() {
+    let mut leitura = SensoresLeitura::default();
+    let aviso = aviso_temperatura(Idioma::Portugues, &leitura);
+    assert_eq!(
+        aviso.aviso,
+        idioma::texto(Idioma::Portugues, telas::TEMP_AVISO_SEM_PAWNIO)
+    );
+    assert!(aviso.mostrar_instalar);
+    assert!(!aviso.reinstalar);
+
+    leitura.pawnio_instalado = true;
+    leitura.versao_pawnio = "1.9.0.0".to_string();
+    let aviso = aviso_temperatura(Idioma::Portugues, &leitura);
+    assert_eq!(
+        aviso.aviso,
+        idioma::texto(Idioma::Portugues, telas::TEMP_AVISO_DESATUALIZADO)
+    );
+    assert!(aviso.mostrar_instalar);
+
+    leitura.versao_pawnio = "2.2.0.0".to_string();
+    leitura.pawnio_precisa_reparo = true;
+    let aviso = aviso_temperatura(Idioma::Portugues, &leitura);
+    assert_eq!(
+        aviso.aviso,
+        idioma::texto(Idioma::Portugues, telas::TEMP_AVISO_REPARAR)
+    );
+    assert!(aviso.mostrar_instalar);
+    assert!(aviso.reinstalar);
+}
