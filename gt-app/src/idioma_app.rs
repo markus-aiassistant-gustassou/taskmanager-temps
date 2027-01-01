@@ -75,10 +75,11 @@ pub fn aplicar_status(dados: &Dados, idioma: Idioma, status: &StatusAtualizacao)
 /// Atualiza os textos do menu e da dica da bandeja.
 pub fn textos_bandeja(est: &EstadoApp) {
     if let Some(bandeja) = est.bandeja.as_ref() {
+        let dica = crate::dica_bandeja::texto_do_estado(est);
         bandeja.definir_textos(
             idioma::texto(est.idioma, base::BANDEJA_ABRIR),
             idioma::texto(est.idioma, base::BANDEJA_SAIR),
-            idioma::texto(est.idioma, base::BASE_APP_NOME),
+            &dica,
         );
     }
 }
@@ -156,6 +157,16 @@ fn reaplicar_pagina(ui: &MainWindow, est: &mut EstadoApp) {
     }
 }
 
+/// Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja
+/// e devolve se o idioma efetivo mudou.
+fn resolver_e_aplicar_idioma(est: &mut EstadoApp, tag_sistema: &str) -> bool {
+    let novo = idioma::resolver(&est.config.idioma, tag_sistema);
+    let mudou = novo != est.idioma;
+    est.idioma = novo;
+    atualizar_dica_bandeja(est);
+    mudou
+}
+
 /// Salva a preferencia e aplica o novo idioma sem reiniciar.
 pub fn definir_idioma(ui: &MainWindow, est: &mut EstadoApp, preferencia: &str) {
     if !ui.global::<Dados>().get_dialogo_tipo().is_empty() {
@@ -167,9 +178,7 @@ pub fn definir_idioma(ui: &MainWindow, est: &mut EstadoApp, preferencia: &str) {
     est.config.idioma = idioma::normalizar_preferencia(preferencia);
     crate::callbacks_atualizacao::salvar_config(est);
     let tag_sistema = gt_platform::idioma_sistema::tag_do_idioma_do_windows();
-    let novo = idioma::resolver(&est.config.idioma, &tag_sistema);
-    let mudou = novo != est.idioma;
-    est.idioma = novo;
+    let mudou = resolver_e_aplicar_idioma(est, &tag_sistema);
     aplicar_textos_gerais(ui, est);
     if mudou {
         reaplicar_pagina(ui, est);
@@ -238,5 +247,33 @@ mod test {
             }
         }
         assert!(total > 50, "poucas chaves encontradas: {total}");
+    }
+
+    // Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores.
+    #[test]
+    fn troca_de_idioma_atualiza_dica_guardada() {
+        use crate::dica_bandeja::texto_do_estado;
+        use gt_core::configuracao::Configuracao;
+        use gt_core::sensores::SensoresLeitura;
+
+        let estado = crate::estado::novo(Configuracao::default(), None, Idioma::Portugues);
+        let mut est = estado.borrow_mut();
+        est.config.idioma = "pt-BR".to_string();
+        est.paginas.sen_ultima = Some(SensoresLeitura {
+            cpu_percentual_sistema: Some(10.0),
+            ..Default::default()
+        });
+        atualizar_dica_bandeja(&mut est);
+        let dica_pt = est.paginas.dica_bandeja_atual.clone();
+        assert!(dica_pt.starts_with(idioma::texto(Idioma::Portugues, base::BASE_APP_NOME)));
+        assert_eq!(dica_pt, texto_do_estado(&est));
+
+        est.config.idioma = "en".to_string();
+        let mudou = resolver_e_aplicar_idioma(&mut est, "en-US");
+        assert!(mudou);
+        let dica_en = est.paginas.dica_bandeja_atual.clone();
+        assert!(dica_en.starts_with(idioma::texto(Idioma::Ingles, base::BASE_APP_NOME)));
+        assert_eq!(dica_en, texto_do_estado(&est));
+        assert_ne!(dica_en, dica_pt);
     }
 }

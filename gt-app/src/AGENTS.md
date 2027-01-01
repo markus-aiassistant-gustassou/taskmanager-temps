@@ -179,14 +179,16 @@
 | `registrar` | 16-22 | `ui: &MainWindow` | Registra o callback puro que traduz textos fixos do Slint. |
 | `status_texto` | 25-68 | `idioma: Idioma, status: &StatusAtualizacao` | Texto do estado atual da atualizacao no idioma pedido. |
 | `aplicar_status` | 71-73 | `dados: &Dados, idioma: Idioma, status: &StatusAtualizacao` | Atualiza a linha de status de atualizacao na tela. |
-| `textos_bandeja` | 76-84 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
-| `atualizar_dica_bandeja` | 87-96 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
-| `verificar_alerta_bandeja` | 99-119 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
-| `aplicar_textos_gerais` | 122-142 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
-| `reaplicar_pagina` | 145-157 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
-| `definir_idioma` | 160-177 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
-| `test.status_em_cada_idioma` | 186-212 | none | Status usa texto traduzido e valores formatados. |
-| `test.chaves_da_interface_existem` | 216-241 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
+| `textos_bandeja` | 76-85 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
+| `atualizar_dica_bandeja` | 88-97 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
+| `verificar_alerta_bandeja` | 100-120 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
+| `aplicar_textos_gerais` | 123-143 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
+| `reaplicar_pagina` | 146-158 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
+| `resolver_e_aplicar_idioma` | 162-168 | `est: &mut EstadoApp, tag_sistema: &str` | Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja e devolve se o idioma efetivo mudou. |
+| `definir_idioma` | 171-186 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
+| `test.status_em_cada_idioma` | 195-221 | none | Status usa texto traduzido e valores formatados. |
+| `test.chaves_da_interface_existem` | 225-250 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
+| `test.troca_de_idioma_atualiza_dica_guardada` | 254-278 | none | Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores. |
 
 ### `janela_app.rs`
 
