@@ -18,6 +18,20 @@
 | `test.recolhida_mostra_so_raizes` | 270-281 | none | Arvore recolhida mostra somente as raizes. |
 | `test.filtro_mantem_ancestrais` | 285-296 | none | Filtro mantem os ancestrais do processo encontrado. |
 
+### `atualizacao_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `normalizar_e_comparar_versoes` | 25-32 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
+| `interpretar_release_encontra_setup` | 36-46 | none | A release de teste resolve a versao e o asset do instalador. |
+| `interpretar_release_sem_setup` | 50-54 | none | Sem o asset do instalador, a release continua valida sem instalador. |
+| `interpretar_releases_ordena_da_mais_nova` | 67-73 | none | A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao. |
+| `formatar_notas_limpa_marcacao` | 77-83 | none | As notas viram texto legivel, com marcadores e sem marcacao Markdown. |
+| `formatar_notas_corta_secao_sha256` | 87-97 | none | A secao de hashes e verificacao nao entra nas notas mostradas no app. |
+| `formatar_notas_corta_secao_tecnica_das_releases` | 101-107 | none | O formato usado nas releases publicadas tambem sai das notas. |
+| `digest_sha256_invalido_nao_oferece_instalador` | 111-122 | none | Digest valido aceita prefixo e caixa; invalido ou com Unicode nao oferece instalador. |
+| `formatar_notas_imagem_aninhada` | 126-129 | none | Imagem dentro de link e imagem simples viram apenas o texto alternativo. |
+
 ### `atualizacao.rs`
 
 | Function | Lines | Parameters | Description |
@@ -32,15 +46,7 @@
 | `fim_marcacao` | 183-196 | `bytes: &[u8], inicio: usize, abre: u8, fecha: u8` | Acha o fechamento de uma marcacao aberta em `inicio`, respeitando aninhamento. |
 | `limpar_trecho` | 199-232 | `linha: &str` | Remove marcacao inline (links, imagens, destaque e codigo) de um trecho. |
 | `limpar_marcacao_inline` | 235-237 | `linha: &str` | Remove marcacao Markdown simples, como links, imagens, negrito e codigo inline. |
-| `formatar_notas` | 243-277 | `texto: &str` | Converte as notas Markdown da release em texto legivel pela interface. |
-| `test.normalizar_e_comparar_versoes` | 305-312 | none | Normalizacao aceita espacos e o prefixo v, e rejeita texto invalido. |
-| `test.interpretar_release_encontra_setup` | 316-326 | none | A release de teste resolve a versao e o asset do instalador. |
-| `test.interpretar_release_sem_setup` | 330-334 | none | Sem o asset do instalador, a release continua valida sem instalador. |
-| `test.interpretar_releases_ordena_da_mais_nova` | 347-353 | none | A lista ignora rascunhos, pre-releases e tags invalidas, e ordena pela versao. |
-| `test.formatar_notas_limpa_marcacao` | 357-363 | none | As notas viram texto legivel, com marcadores e sem marcacao Markdown. |
-| `test.formatar_notas_corta_secao_sha256` | 367-377 | none | A secao de hashes e verificacao nao entra nas notas mostradas no app. |
-| `test.digest_sha256_invalido_nao_oferece_instalador` | 381-392 | none | Digest valido aceita prefixo e caixa; invalido ou com Unicode nao oferece instalador. |
-| `test.formatar_notas_imagem_aninhada` | 396-399 | none | Imagem dentro de link e imagem simples viram apenas o texto alternativo. |
+| `formatar_notas` | 243-280 | `texto: &str` | Converte as notas Markdown da release em texto legivel pela interface. |
 
 ### `calculos.rs`
 
