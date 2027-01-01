@@ -195,6 +195,7 @@ impl EstadoPaginas {
             precarga_liberada: false,
             precarga_passo: 0,
             precarga_proxima: agora,
+            precarga_inicio: agora,
         }
     }
 

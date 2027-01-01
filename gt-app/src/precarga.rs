@@ -9,6 +9,18 @@ use crate::marcas;
 /// Quantos passos tem a fila de pre-carga.
 const TOTAL_PASSOS: usize = 7;
 
+/// Segundos de abertura antes de a fila disparar Servicos e Historico.
+const ESPERA_SERVICOS_HISTORICO_MS: u64 = 2500;
+
+/// Verdadeiro quando o passo da fila pode disparar neste instante da abertura.
+pub(crate) fn passo_liberado(passo: usize, desde_inicio: Duration) -> bool {
+    if passo == 3 || passo == 6 {
+        desde_inicio >= Duration::from_millis(ESPERA_SERVICOS_HISTORICO_MS)
+    } else {
+        true
+    }
+}
+
 /// Intervalo configurado de atualizacao, em duracao.
 fn intervalo(est: &EstadoApp) -> Duration {
     Duration::from_millis(est.config.intervalo_ms())
@@ -172,6 +184,7 @@ pub fn preparar_inicio(est: &mut EstadoApp) {
     est.paginas.precarga_liberada = false;
     est.paginas.precarga_passo = 0;
     est.paginas.precarga_proxima = agora;
+    est.paginas.precarga_inicio = agora;
 }
 
 /// Verdadeiro quando a pagina inicial ja tem dados para mostrar.
@@ -208,6 +221,7 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
     }
     let passo = est.paginas.precarga_passo;
     let mut avancar = true;
+    let desde_inicio = agora.duration_since(est.paginas.precarga_inicio);
     match passo {
         0 => {
             if est.paginas.proc_etapa == EtapaProc::NaoIniciada {
@@ -225,7 +239,9 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
             }
         }
         3 => {
-            if !est.paginas.srv_carregada && !est.paginas.srv_pendente {
+            if !passo_liberado(3, desde_inicio) {
+                avancar = false;
+            } else if !est.paginas.srv_carregada && !est.paginas.srv_pendente {
                 pedir_servicos(est, agora);
             }
         }
@@ -246,7 +262,9 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
             }
         }
         6 => {
-            if !est.paginas.hist_carregado && !est.paginas.hist_pendente {
+            if !passo_liberado(6, desde_inicio) {
+                avancar = false;
+            } else if !est.paginas.hist_carregado && !est.paginas.hist_pendente {
                 pedir_historico(est, agora);
             }
         }
@@ -255,5 +273,28 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
     if avancar {
         est.paginas.precarga_passo += 1;
         est.paginas.precarga_proxima = agora + Duration::from_millis(60);
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::passo_liberado;
+    use std::time::Duration;
+
+    /// Servicos e Historico so liberam depois de 2,5 s de abertura.
+    #[test]
+    fn passos_servicos_e_historico_esperam_2_5_segundos() {
+        assert!(!passo_liberado(3, Duration::from_millis(500)));
+        assert!(passo_liberado(3, Duration::from_millis(2500)));
+        assert!(!passo_liberado(6, Duration::from_millis(2499)));
+        assert!(passo_liberado(6, Duration::from_millis(3000)));
+    }
+
+    /// Os demais passos da fila liberam desde o instante zero.
+    #[test]
+    fn demais_passos_liberados_desde_o_inicio() {
+        for passo in [0, 1, 2, 4, 5] {
+            assert!(passo_liberado(passo, Duration::ZERO));
+        }
     }
 }

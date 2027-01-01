@@ -298,4 +298,6 @@ pub struct EstadoPaginas {
     pub precarga_passo: usize,
     /// Quando o proximo passo da fila pode ser disparado.
     pub precarga_proxima: Instant,
+    /// Instante em que a fila de pre-carga comecou, para os passos adiados.
+    pub precarga_inicio: Instant,
 }

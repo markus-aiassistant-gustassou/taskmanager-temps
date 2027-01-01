@@ -86,9 +86,9 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 26-199 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 202-209 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 212-220 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `EstadoPaginas.novo` | 26-200 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 203-210 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 213-221 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
 
 ### `estado.rs`
 
@@ -314,19 +314,22 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `intervalo` | 13-15 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
-| `incluir_gpu` | 18-20 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
-| `pedir_processos` | 23-53 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
-| `pedir_sensores` | 56-71 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, completa ou so de CPU e GPU. |
-| `pedir_desempenho` | 74-84 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
-| `pedir_inicializacao` | 87-96 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
-| `pedir_servicos` | 99-109 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
-| `pedir_sessoes` | 112-126 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
-| `pedir_historico` | 129-140 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
-| `preparar_inicio` | 143-175 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
-| `pagina_pronta` | 178-189 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
-| `verificar_primeiro_conteudo` | 192-199 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
-| `avancar_precarga` | 202-259 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
+| `passo_liberado` | 16-22 | `passo: usize, desde_inicio: Duration` | Verdadeiro quando o passo da fila pode disparar neste instante da abertura. |
+| `intervalo` | 25-27 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
+| `incluir_gpu` | 30-32 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
+| `pedir_processos` | 35-65 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
+| `pedir_sensores` | 68-83 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, completa ou so de CPU e GPU. |
+| `pedir_desempenho` | 86-96 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
+| `pedir_inicializacao` | 99-108 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
+| `pedir_servicos` | 111-121 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
+| `pedir_sessoes` | 124-138 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
+| `pedir_historico` | 141-152 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
+| `preparar_inicio` | 155-188 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
+| `pagina_pronta` | 191-202 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
+| `verificar_primeiro_conteudo` | 205-212 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
+| `avancar_precarga` | 215-277 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
+| `test.passos_servicos_e_historico_esperam_2_5_segundos` | 286-291 | none | Servicos e Historico so liberam depois de 2,5 s de abertura. |
+| `test.demais_passos_liberados_desde_o_inicio` | 295-299 | none | Os demais passos da fila liberam desde o instante zero. |
 
 ### `tema.rs`
 
