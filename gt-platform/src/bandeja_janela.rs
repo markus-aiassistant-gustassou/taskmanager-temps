@@ -220,14 +220,27 @@ pub(crate) fn carregar_icone() -> (*mut c_void, bool) {
     (padrao, false)
 }
 
-/// Monta a estrutura de icone da bandeja com os textos atuais.
-/// Copia um texto para um campo UTF-16 de tamanho fixo, truncando no limite.
+/// Copia um texto para um campo UTF-16 de tamanho fixo, garantindo o zero final
+/// e sem deixar metade de par substituto no corte.
 pub(crate) fn preencher(destino: &mut [u16], texto: &str) {
-    for (slot, origem) in destino.iter_mut().zip(texto.encode_utf16()) {
-        *slot = origem;
+    if destino.is_empty() {
+        return;
     }
+    let maximo = destino.len() - 1;
+    let mut copiadas = 0usize;
+    for unidade in texto.encode_utf16().take(maximo) {
+        destino[copiadas] = unidade;
+        copiadas += 1;
+    }
+    // Se o corte caiu no meio de um par substituto, descarta a metade alta.
+    if copiadas > 0 && (0xD800..=0xDBFF).contains(&destino[copiadas - 1]) {
+        copiadas -= 1;
+    }
+    // Zera do fim do texto em diante, o que garante o terminador.
+    destino[copiadas..].fill(0);
 }
 
+/// Monta a estrutura de icone da bandeja com os textos atuais.
 pub(crate) fn dados_icone(
     janela: *mut c_void,
     icone: *mut c_void,
@@ -255,5 +268,77 @@ pub(crate) fn dados_icone(
         flags_info: 0,
         guid: [0; 16],
         icone_baloes: std::ptr::null_mut(),
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::preencher;
+
+    // Texto UTF-16 ate o primeiro zero, conferindo que o resultado e valido.
+    fn texto_ate_zero(destino: &[u16]) -> String {
+        let fim = destino
+            .iter()
+            .position(|unidade| *unidade == 0)
+            .unwrap_or(destino.len());
+        String::from_utf16(&destino[..fim]).expect("UTF-16 valido")
+    }
+
+    // Texto curto limpa o destino, deixa o zero final e nao sobra lixo antigo.
+    #[test]
+    fn preencher_texto_curto_limpa_e_termina() {
+        let mut destino = [0x0041u16; 8];
+        preencher(&mut destino, "abc");
+        assert_eq!(
+            destino,
+            ['a' as u16, 'b' as u16, 'c' as u16, 0, 0, 0, 0, 0]
+        );
+        assert_eq!(destino[7], 0);
+        assert_eq!(texto_ate_zero(&destino), "abc");
+        let mut vazio: [u16; 0] = [];
+        preencher(&mut vazio, "abc");
+    }
+
+    // Texto do tamanho exato e texto maior que o buffer mantem o zero final.
+    #[test]
+    fn preencher_tamanho_exato_e_maior_mantem_zero_final() {
+        let mut exato = [0xFFFFu16; 5];
+        preencher(&mut exato, "abcd");
+        assert_eq!(
+            exato,
+            ['a' as u16, 'b' as u16, 'c' as u16, 'd' as u16, 0]
+        );
+        assert_eq!(texto_ate_zero(&exato), "abcd");
+
+        let mut maior = [0xFFFFu16; 5];
+        preencher(&mut maior, "abcdefgh");
+        assert_eq!(
+            maior,
+            ['a' as u16, 'b' as u16, 'c' as u16, 'd' as u16, 0]
+        );
+        assert_eq!(texto_ate_zero(&maior), "abcd");
+
+        let mut um = [0xFFFFu16; 1];
+        preencher(&mut um, "abc");
+        assert_eq!(um, [0]);
+    }
+
+    // Corte no meio de um par substituto nao deixa metade solta.
+    #[test]
+    fn preencher_corta_par_substituto_sem_metade_solta() {
+        let mut curto = [0xFFFFu16; 2];
+        preencher(&mut curto, "😀");
+        assert_eq!(curto, [0, 0]);
+        assert!(String::from_utf16(&curto).is_ok());
+
+        let mut inteiro = [0u16; 3];
+        preencher(&mut inteiro, "😀");
+        assert_eq!(inteiro, [0xD83D, 0xDE00, 0]);
+        assert_eq!(texto_ate_zero(&inteiro), "😀");
+
+        let mut misto = [0u16; 4];
+        preencher(&mut misto, "ab😀cd");
+        assert_eq!(misto, ['a' as u16, 'b' as u16, 0, 0]);
+        assert_eq!(texto_ate_zero(&misto), "ab");
     }
 }

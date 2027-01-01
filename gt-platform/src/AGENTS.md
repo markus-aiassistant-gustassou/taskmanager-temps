@@ -192,8 +192,12 @@
 | `procedimento_janela` | 116-169 | `janela: *mut c_void, mensagem: u32, wparam: usize, lparam: isize` | Procedimento da janela de mensagens da bandeja. |
 | `registrar_classe` | 172-193 | `instancia: *mut c_void` | Registra a classe uma unica vez por processo. |
 | `carregar_icone` | 196-221 | none | Carrega o icone do proprio executavel; devolve tambem se deve ser destruido. |
-| `preencher` | 225-229 | `destino: &mut [u16], texto: &str` | Monta a estrutura de icone da bandeja com os textos atuais. |
-| `dados_icone` | 231-259 | `janela: *mut c_void, icone: *mut c_void, estado: &EstadoBandeja` | Monta a estrutura de icone da bandeja com os textos atuais. |
+| `preencher` | 225-241 | `destino: &mut [u16], texto: &str` | Copia um texto para um campo UTF-16 de tamanho fixo, garantindo o zero final e sem deixar metade de par substituto no corte. |
+| `dados_icone` | 244-272 | `janela: *mut c_void, icone: *mut c_void, estado: &EstadoBandeja` | Monta a estrutura de icone da bandeja com os textos atuais. |
+| `test.texto_ate_zero` | 279-285 | `destino: &[u16]` | Texto UTF-16 ate o primeiro zero, conferindo que o resultado e valido. |
+| `test.preencher_texto_curto_limpa_e_termina` | 289-300 | none | Texto curto limpa o destino, deixa o zero final e nao sobra lixo antigo. |
+| `test.preencher_tamanho_exato_e_maior_mantem_zero_final` | 304-324 | none | Texto do tamanho exato e texto maior que o buffer mantem o zero final. |
+| `test.preencher_corta_par_substituto_sem_metade_solta` | 328-343 | none | Corte no meio de um par substituto nao deixa metade solta. |
 
 ### `bandeja.rs`
 
