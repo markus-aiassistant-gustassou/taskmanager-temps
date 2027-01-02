@@ -46,7 +46,7 @@ $env:GT_HAWK_SYS_FILE = 'C:\caminho\HAWK.sys'
 $env:GT_EMBUTIR_RECURSOS = '1'
 cargo build --release -p gt-app
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.21.2 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.21.3 installer\taskmanager-temps.iss
 ```
 
 Assinatura digital (pendente): o roteiro acima não assina o executável nem o instalador. Quando houver um certificado de assinatura de código válido, assine `installer\app\taskmanager-temps.exe` antes de gerar o instalador e assine `installer\dist\taskmanager-temps-setup.exe` depois de gerado, com carimbo de tempo. O `signtool.exe` faz parte do Windows SDK. O certificado e a senha ficam fora do repositório. Um certificado autoassinado só é aceito nas máquinas em que tiver sido instalado como confiável, então não serve para distribuição pública.
