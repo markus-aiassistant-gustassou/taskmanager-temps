@@ -41,7 +41,7 @@ fn versao_no_lock(texto: &str) -> String {
 fn versao_e_appid_consistentes() {
     let manifesto = ler("gt-app/Cargo.toml");
     let versao = valor_entre_aspas(&manifesto, "version = ");
-    assert_eq!(versao, "0.21.1");
+    assert_eq!(versao, "0.21.2");
     assert_eq!(versao_no_lock(&ler("Cargo.lock")), versao);
     assert_eq!(
         valor_entre_aspas(&ler("installer/taskmanager-temps.iss"), "#define MyAppVersion "),
