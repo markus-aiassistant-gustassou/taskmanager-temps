@@ -72,6 +72,11 @@ unsafe extern "system" {
         pequeno: *mut *mut c_void,
         quantos: u32,
     ) -> u32;
+    fn ExtractAssociatedIconW(
+        modulo: *mut c_void,
+        arquivo: *mut u16,
+        indice: *mut u16,
+    ) -> *mut c_void;
 }
 
 #[link(name = "user32")]
@@ -260,7 +265,7 @@ fn converter_icone(icone: *mut c_void) -> Option<ImagemIcone> {
     })
 }
 
-/// Extrai o primeiro icone do arquivo como HICON; quem chama deve destruir.
+/// Extrai o primeiro icone embutido do arquivo como HICON; quem chama deve destruir.
 fn carregar_icone(arquivo: &str) -> Option<*mut c_void> {
     let wide = para_wide(arquivo);
     let mut grande: *mut c_void = std::ptr::null_mut();
@@ -285,14 +290,33 @@ fn carregar_icone(arquivo: &str) -> Option<*mut c_void> {
     }
 }
 
-/// Extrai o primeiro icone do arquivo em RGBA, sem cache.
+/// Extrai o icone que o Windows associa ao arquivo, igual ao Explorer.
+fn icone_associado(arquivo: &str) -> Option<*mut c_void> {
+    let caminho = para_wide(arquivo);
+    let mut buffer = vec![0u16; caminho.len().max(1024)];
+    buffer[..caminho.len()].copy_from_slice(&caminho);
+    let mut indice: u16 = 0;
+    // SAFETY: o buffer e gravavel, termina em zero e tem espaco para a
+    // modificacao que ExtractAssociatedIconW pode fazer no caminho.
+    let icone = unsafe {
+        ExtractAssociatedIconW(std::ptr::null_mut(), buffer.as_mut_ptr(), &mut indice)
+    };
+    if icone.is_null() {
+        None
+    } else {
+        Some(icone)
+    }
+}
+
+/// Extrai o primeiro icone do arquivo em RGBA, sem cache, usando o generico
+/// do Windows quando o executavel nao tem icone embutido.
 pub fn icone_do_arquivo(arquivo: &str) -> Option<ImagemIcone> {
     if arquivo.trim().is_empty() || !Path::new(arquivo).exists() {
         return None;
     }
-    let icone = carregar_icone(arquivo)?;
+    let icone = carregar_icone(arquivo).or_else(|| icone_associado(arquivo))?;
     let imagem = converter_icone(icone);
-    // SAFETY: o HICON foi criado por carregar_icone e ainda nao foi liberado.
+    // SAFETY: o HICON veio de carregar_icone ou de icone_associado e ainda nao foi liberado.
     unsafe {
         DestroyIcon(icone);
     }
@@ -327,46 +351,5 @@ pub fn obter_icone(arquivo: &str) -> Option<ImagemIcone> {
 }
 
 #[cfg(test)]
-mod test {
-    use super::*;
-
-    // Caminho vazio ou inexistente nao produz imagem.
-    #[test]
-    fn arquivo_vazio_ou_inexistente() {
-        assert!(icone_do_arquivo("").is_none());
-        assert!(icone_do_arquivo(r"C:\PastaQueNaoExiste\programa.exe").is_none());
-    }
-
-    // O Explorer tem icone real com parte transparente e parte visivel.
-    #[test]
-    fn icone_real_do_explorer() {
-        let imagem = icone_do_arquivo(r"C:\Windows\explorer.exe").expect("icone do explorer");
-        let pixels = imagem.rgba.chunks_exact(4);
-        let visiveis = pixels.clone().filter(|pixel| pixel[3] > 0).count();
-        let transparentes = pixels.clone().filter(|pixel| pixel[3] == 0).count();
-        eprintln!(
-            "icone {}x{} rgba={} visiveis={} transparentes={}",
-            imagem.largura,
-            imagem.altura,
-            imagem.rgba.len(),
-            visiveis,
-            transparentes
-        );
-        assert!(imagem.largura >= 16 && imagem.largura <= 256);
-        assert_eq!(
-            imagem.rgba.len(),
-            (imagem.largura * imagem.altura * 4) as usize
-        );
-        assert!(visiveis > 0, "icone sem pixels visiveis");
-        assert!(transparentes > 0, "esperava pixels transparentes");
-    }
-
-    // O cache devolve a mesma imagem na segunda leitura.
-    #[test]
-    fn cache_devolve_mesmo_icone() {
-        let primeira = obter_icone(r"C:\Windows\explorer.exe");
-        let segunda = obter_icone(r"C:\Windows\EXPLORER.EXE");
-        assert!(primeira.is_some());
-        assert_eq!(primeira, segunda);
-    }
-}
+#[path = "icones_testes.rs"]
+mod test;

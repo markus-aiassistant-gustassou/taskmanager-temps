@@ -481,20 +481,28 @@
 | `agente` | 26-37 | `segundos_total: u64, segundos_leitura: u64` | Agente com limite total, de conexao e de leitura em segundos. |
 | `obter` | 40-65 | `url: &str, cabecalhos: &[(&str, &str)], agente: &ureq::Agent` | Faz um GET e devolve a resposta sem consumir o corpo. |
 
+### `icones_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `arquivo_vazio_ou_inexistente` | 7-10 | none | Caminho vazio ou inexistente nao produz imagem. |
+| `icone_real_do_explorer` | 14-34 | none | O Explorer tem icone real com parte transparente e parte visivel. |
+| `cache_devolve_mesmo_icone` | 38-43 | none | O cache devolve a mesma imagem na segunda leitura. |
+| `executavel_sem_icone_embutido_recebe_generico` | 47-55 | none | Executavel sem icone embutido recebe o icone generico do Windows. |
+| `executaveis_sem_icone_embutido_usam_mesmo_generico` | 59-64 | none | Dois executaveis sem icone proprio recebem o mesmo generico. |
+
 ### `icones.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `RecursosIcone.drop` | 109-122 | `&mut self` | Libera os bitmaps e o DC uma unica vez. |
-| `cabecalho` | 126-140 | `largura: u32, altura: u32, bits: u16` | Monta o cabecalho de um bitmap de 32 bits ou de mascara de 1 bit. |
-| `converter_icone` | 143-261 | `icone: *mut c_void` | Converte um HICON em RGBA usando a cor e a mascara do proprio icone. |
-| `carregar_icone` | 264-286 | `arquivo: &str` | Extrai o primeiro icone do arquivo como HICON; quem chama deve destruir. |
-| `icone_do_arquivo` | 289-300 | `arquivo: &str` | Extrai o primeiro icone do arquivo em RGBA, sem cache. |
-| `cache` | 303-306 | none | Cache de icones por caminho, como o IconeProvider do C#. |
-| `obter_icone` | 309-327 | `arquivo: &str` | Extrai o icone do arquivo reaproveitando o resultado em cache. |
-| `test.arquivo_vazio_ou_inexistente` | 335-338 | none | Caminho vazio ou inexistente nao produz imagem. |
-| `test.icone_real_do_explorer` | 342-362 | none | O Explorer tem icone real com parte transparente e parte visivel. |
-| `test.cache_devolve_mesmo_icone` | 366-371 | none | O cache devolve a mesma imagem na segunda leitura. |
+| `RecursosIcone.drop` | 114-127 | `&mut self` | Libera os bitmaps e o DC uma unica vez. |
+| `cabecalho` | 131-145 | `largura: u32, altura: u32, bits: u16` | Monta o cabecalho de um bitmap de 32 bits ou de mascara de 1 bit. |
+| `converter_icone` | 148-266 | `icone: *mut c_void` | Converte um HICON em RGBA usando a cor e a mascara do proprio icone. |
+| `carregar_icone` | 269-291 | `arquivo: &str` | Extrai o primeiro icone embutido do arquivo como HICON; quem chama deve destruir. |
+| `icone_associado` | 294-309 | `arquivo: &str` | Extrai o icone que o Windows associa ao arquivo, igual ao Explorer. |
+| `icone_do_arquivo` | 313-324 | `arquivo: &str` | Extrai o primeiro icone do arquivo em RGBA, sem cache, usando o generico do Windows quando o executavel nao tem icone embutido. |
+| `cache` | 327-330 | none | Cache de icones por caminho, como o IconeProvider do C#. |
+| `obter_icone` | 333-351 | `arquivo: &str` | Extrai o icone do arquivo reaproveitando o resultado em cache. |
 
 ### `idioma_sistema.rs`
 
