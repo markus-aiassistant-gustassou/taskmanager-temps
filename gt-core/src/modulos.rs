@@ -209,7 +209,7 @@ impl ModuloId {
     }
 
     /// Pai do qual este módulo depende, quando existe.
-    pub fn pai(self) -> Option<ModuloId> {
+    pub const fn pai(self) -> Option<ModuloId> {
         match self {
             ModuloId::GraficoFrequencia | ModuloId::InfoSistemaDesempenho => {
                 Some(ModuloId::PaginaDesempenho)

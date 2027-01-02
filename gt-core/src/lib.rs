@@ -18,6 +18,7 @@ pub mod historico_agregador;
 pub mod historico_aplicativos;
 pub mod idioma;
 pub mod modulos;
+pub mod modulos_catalogo;
 pub mod paginas;
 pub mod politica;
 pub mod processo;

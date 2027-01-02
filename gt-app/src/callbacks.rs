@@ -257,6 +257,9 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         }
         salvar_config(&mut est);
         aplicar_config_dados(&ui.global::<Dados>(), &est.config);
+        if est.pagina == 8 {
+            crate::modulos_tela::montar_modelo(&ui, &est);
+        }
         if nome.as_str() == "MostrarHistoricoDeTodosOsProcessos" && est.pagina == 3 {
             modelos_listas::definir_historico(&ui, &mut est);
         }

@@ -36,6 +36,7 @@ mod modelos_listas;
 mod modelos_processos;
 mod modelos_selecao;
 mod modelos_temperaturas;
+mod modulos_tela;
 mod modulos_ui;
 mod notas;
 mod ordenacao;
@@ -145,6 +146,7 @@ fn executar(
     paginas::iniciar(&ui, &estado.borrow());
     modulos_ui::publicar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
+    modulos_tela::registrar(&ui, &estado);
     config_avancada::registrar(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
     notas::registrar(&ui, &estado);
@@ -177,6 +179,7 @@ fn executar(
         if pagina == 8 {
             if let Some(ui) = ui_pagina.upgrade() {
                 config_avancada::atualizar(&ui, &est);
+                modulos_tela::montar_modelo(&ui, &est);
             }
         }
     });

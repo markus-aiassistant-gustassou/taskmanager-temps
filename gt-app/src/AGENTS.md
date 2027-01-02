@@ -109,7 +109,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `registrar_callbacks` | 18-340 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+| `registrar_callbacks` | 18-343 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
 
 ### `colunas_testes.rs`
 
@@ -291,8 +291,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 72-114 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 122-364 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 73-115 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 123-367 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -477,6 +477,20 @@
 | `minmax_sensor` | 151-168 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
 | `aviso_temperatura` | 179-206 | `idioma: Idioma, leitura: &SensoresLeitura` | Decide o aviso e os botoes de PawnIO conforme a leitura atual. |
 | `definir_temperaturas` | 209-331 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+
+### `modulos_tela.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `txt` | 14-16 | `est: &EstadoApp, chave: &str` | Texto traduzido de uma chave no idioma do estado. |
+| `pai_desligado` | 19-21 | `est: &EstadoApp, pai: Option<ModuloId>` | Verdadeiro quando o pai da linha está efetivamente desligado. |
+| `texto_escolha` | 24-69 | `est: &EstadoApp, campo: &str` | Valor atual de uma escolha, já traduzido para a linha. |
+| `valor_preferencia` | 72-85 | `est: &EstadoApp, campo: &str` | Valor cru de um campo fino de preferência. |
+| `montar_linha` | 88-176 | `ui: &MainWindow, est: &EstadoApp, linha: &gt_core::modulos_catalogo::Linha` | Monta uma linha do modelo a partir da linha do catálogo. |
+| `montar_modelo` | 180-231 | `ui: &MainWindow, est: &EstadoApp` | Monta o modelo completo da página Configurações a partir do catálogo. |
+| `ciclar_escolha` | 234-309 | `ui: &MainWindow, est: &mut EstadoApp, campo: &str` | Cicla uma escolha para o próximo valor, salvando na hora. |
+| `ciclar_escolha.proximo` | 236-239 | `atual: &str, opcoes: &[&'a str]` | Próximo valor da lista, voltando ao primeiro no fim. |
+| `registrar` | 312-361 | `ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell<EstadoApp>>` | Liga os callbacks da tela gerada de Configurações. |
 
 ### `modulos_ui.rs`
 

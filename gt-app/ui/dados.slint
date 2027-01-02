@@ -117,6 +117,27 @@ export struct LinhaCaixa {
     marcado: bool,
 }
 
+export struct LinhaConfiguracao {
+    tipo: string,
+    titulo: string,
+    resumo: string,
+    campo: string,
+    modulo: string,
+    valor: bool,
+    habilitado: bool,
+    texto-valor: string,
+}
+
+export struct SecaoConfiguracao {
+    id: string,
+    titulo: string,
+    mestre: string,
+    mestre-titulo: string,
+    mestre-valor: bool,
+    altura-cartao: length,
+    linhas: [LinhaConfiguracao],
+}
+
 export global Dados {
     in-out property <string> idioma: "";
     in-out property <string> fonte-interface: "Segoe UI Variable Text";
@@ -296,6 +317,8 @@ export global Dados {
     in-out property <[NotaAtualizacao]> notas-atualizacao: [];
     in-out property <bool> notas-carregando: false;
     in-out property <string> notas-erro: "";
+    in-out property <[SecaoConfiguracao]> config-secoes: [];
+    in-out property <length> config-conteudo-altura: 0px;
 
     callback processo-clicado(int);
     callback processo-duplo-clique(int);
@@ -319,6 +342,9 @@ export global Dados {
     callback config-limite-alerta-mudou(int);
     callback avancado-substituicao-alternar();
     callback avancado-abertura-alternar();
+    callback config-modulo-mudou(string, bool);
+    callback config-escolha-ciclo(string);
+    callback config-acao-clicou(string);
     callback exportar-historico();
     callback verificar-atualizacao();
     callback instalar-atualizacao();

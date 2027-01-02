@@ -289,6 +289,16 @@
 | `test.chave_desconhecida` | 303-307 | none | Chave existente e conhecida; chave inventada fica visivel para detectar erro. |
 | `test.plural_seleciona_forma` | 311-336 | none | Plural usa singular apenas para uma unidade. |
 
+### `modulos_catalogo.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `m` | 55-64 | `id: ModuloId, titulo: &'static str, resumo: &'static str` | Linha de interruptor de módulo. |
+| `p` | 67-81 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de interruptor de campo fino, com pai opcional só para desabilitar. |
+| `e` | 84-98 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de escolha cíclica de valor existente. |
+| `a` | 101-115 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de ação, desabilitada quando o pai está desligado. |
+| `test.catalogo_completo_e_sem_modulo_repetido` | 250-267 | none | Toda linha do catálogo tem textos nos quatro idiomas e módulo único. |
+
 ### `modulos_testes.rs`
 
 | Function | Lines | Parameters | Description |
