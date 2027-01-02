@@ -43,8 +43,33 @@ fn iniciar_download(ui: &MainWindow, est: &mut EstadoApp) {
         .pedir(PedidoAtualizacao::Baixar { info, progresso });
 }
 
+/// Módulo que governa a ação, quando a ação é desligável.
+fn modulo_da_acao(acao: &AcaoPendente) -> Option<gt_core::modulos::ModuloId> {
+    use gt_core::modulos::ModuloId;
+    match acao {
+        AcaoPendente::Finalizar(..) | AcaoPendente::FinalizarConfirmado(..) => {
+            Some(ModuloId::AcaoFinalizarTarefa)
+        }
+        AcaoPendente::Eficiencia(..) | AcaoPendente::EficienciaConfirmada(..) => {
+            Some(ModuloId::AcaoModoEficiencia)
+        }
+        AcaoPendente::AbrirAfinidade(..) => Some(ModuloId::AcaoAfinidade),
+        AcaoPendente::Pesquisar(..) => Some(ModuloId::PesquisarNaWeb),
+        AcaoPendente::Propriedades(..) | AcaoPendente::IniPropriedades(..) => {
+            Some(ModuloId::AcaoPropriedades)
+        }
+        AcaoPendente::CopiarDetalhes(_) => Some(ModuloId::CopiarLinhas),
+        _ => None,
+    }
+}
+
 /// Executa a acao guardada de um menu, botao ou confirmacao.
 pub fn executar_acao(ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente) {
+    if let Some(id) = modulo_da_acao(&acao) {
+        if !est.modulos.ligado(id) {
+            return;
+        }
+    }
     match acao {
         AcaoPendente::Nenhuma => {}
         AcaoPendente::VerDetalhes(identidade) => ver_detalhes(ui, est, identidade),

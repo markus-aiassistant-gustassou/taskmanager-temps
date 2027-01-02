@@ -100,6 +100,9 @@ pub fn abrir_menu_contexto(
     x: f32,
     y: f32,
 ) {
+    if !est.modulos.ligado(gt_core::modulos::ModuloId::MenusDeContexto) {
+        return;
+    }
     let dados = ui.global::<Dados>();
     let idioma = est.idioma;
     let menu = match tipo {

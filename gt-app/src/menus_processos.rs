@@ -28,21 +28,25 @@ pub(crate) fn montar_processo(est: &EstadoApp, identidade: IdentidadeProcesso) -
         true,
         AcaoPendente::VerDetalhes(identidade),
     ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
-        true,
-        AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::CopiarLinhas) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+            true,
+            AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
+        ));
+    }
     menu.empurrar(linha(
         idioma::texto(idioma, base::ACAO_ALTERNAR_PARA),
         item.janela_principal.unwrap_or(0) != 0,
         AcaoPendente::AlternarPara(identidade),
     ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
-        editavel,
-        AcaoPendente::Finalizar(identidade, false, true),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoFinalizarTarefa) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
+            editavel,
+            AcaoPendente::Finalizar(identidade, false, true),
+        ));
+    }
     menu.empurrar(separador());
     menu.empurrar(linha_marcada(
         idioma::texto(idioma, base::COLUNA_MEMORIA_GPU),
@@ -62,12 +66,14 @@ pub(crate) fn montar_processo(est: &EstadoApp, identidade: IdentidadeProcesso) -
         AcaoPendente::SelecionarColunas,
     ));
     menu.empurrar(separador());
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
-        editavel,
-        item.modo_eficiencia,
-        AcaoPendente::Eficiencia(identidade),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoModoEficiencia) {
+        menu.empurrar(linha_marcada(
+            idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
+            editavel,
+            item.modo_eficiencia,
+            AcaoPendente::Eficiencia(identidade),
+        ));
+    }
     menu.empurrar(linha(
         idioma::texto(idioma, base::ACAO_DEPURAR),
         editavel,
@@ -89,16 +95,20 @@ pub(crate) fn montar_processo(est: &EstadoApp, identidade: IdentidadeProcesso) -
         com_caminho,
         AcaoPendente::AbrirLocal(identidade),
     ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
-        true,
-        AcaoPendente::Pesquisar(identidade),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
-        com_caminho,
-        AcaoPendente::Propriedades(identidade),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::PesquisarNaWeb) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
+            true,
+            AcaoPendente::Pesquisar(identidade),
+        ));
+    }
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoPropriedades) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_PROPRIEDADES),
+            com_caminho,
+            AcaoPendente::Propriedades(identidade),
+        ));
+    }
     menu
 }
 
@@ -117,21 +127,25 @@ pub(crate) fn montar_detalhe(est: &EstadoApp, identidade: IdentidadeProcesso) ->
         true,
         AcaoPendente::VerDetalhes(identidade),
     ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
-        true,
-        AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
-        editavel,
-        AcaoPendente::Finalizar(identidade, false, false),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_FINALIZAR_ARVORE),
-        editavel,
-        AcaoPendente::Finalizar(identidade, true, true),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::CopiarLinhas) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_COPIAR_DETALHES),
+            true,
+            AcaoPendente::CopiarDetalhes(crate::copiar::texto_processo(&item, idioma)),
+        ));
+    }
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoFinalizarTarefa) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_FINALIZAR_TAREFA),
+            editavel,
+            AcaoPendente::Finalizar(identidade, false, false),
+        ));
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_FINALIZAR_ARVORE),
+            editavel,
+            AcaoPendente::Finalizar(identidade, true, true),
+        ));
+    }
     menu.empurrar(separador());
     let prioridade_atual = acoes::obter_prioridade(pid);
     for (rotulo, classe) in [
@@ -149,17 +163,21 @@ pub(crate) fn montar_detalhe(est: &EstadoApp, identidade: IdentidadeProcesso) ->
             AcaoPendente::Prioridade(identidade, classe),
         ));
     }
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_DEFINIR_AFINIDADE),
-        editavel,
-        AcaoPendente::AbrirAfinidade(identidade),
-    ));
-    menu.empurrar(linha_marcada(
-        idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
-        editavel,
-        item.modo_eficiencia,
-        AcaoPendente::Eficiencia(identidade),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoAfinidade) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_DEFINIR_AFINIDADE),
+            editavel,
+            AcaoPendente::AbrirAfinidade(identidade),
+        ));
+    }
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoModoEficiencia) {
+        menu.empurrar(linha_marcada(
+            idioma::texto(idioma, base::ACAO_MODO_EFICIENCIA),
+            editavel,
+            item.modo_eficiencia,
+            AcaoPendente::Eficiencia(identidade),
+        ));
+    }
     menu.empurrar(linha(
         idioma::texto(idioma, base::ACAO_DEPURAR),
         editavel,
@@ -176,16 +194,20 @@ pub(crate) fn montar_detalhe(est: &EstadoApp, identidade: IdentidadeProcesso) ->
         com_caminho,
         AcaoPendente::AbrirLocal(identidade),
     ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
-        true,
-        AcaoPendente::Pesquisar(identidade),
-    ));
-    menu.empurrar(linha(
-        idioma::texto(idioma, base::ACAO_PROPRIEDADES),
-        com_caminho,
-        AcaoPendente::Propriedades(identidade),
-    ));
+    if est.modulos.ligado(gt_core::modulos::ModuloId::PesquisarNaWeb) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_PESQUISAR_ONLINE),
+            true,
+            AcaoPendente::Pesquisar(identidade),
+        ));
+    }
+    if est.modulos.ligado(gt_core::modulos::ModuloId::AcaoPropriedades) {
+        menu.empurrar(linha(
+            idioma::texto(idioma, base::ACAO_PROPRIEDADES),
+            com_caminho,
+            AcaoPendente::Propriedades(identidade),
+        ));
+    }
     menu
 }
 

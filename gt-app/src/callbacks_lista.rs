@@ -254,6 +254,9 @@ fn mover_indice(ui: &MainWindow, est: &mut EstadoApp, descer: bool) {
 
 // Copia o item selecionado da página atual para a área de transferência.
 fn copiar_selecionado(ui: &MainWindow, est: &mut EstadoApp) {
+    if !est.modulos.ligado(gt_core::modulos::ModuloId::CopiarLinhas) {
+        return;
+    }
     let idioma = est.idioma;
     let texto = match est.pagina {
         0 | 6 => est
@@ -325,8 +328,31 @@ pub fn tratar_tecla(ui: &MainWindow, est: &mut EstadoApp, acao: &str) {
 /// Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas.
 pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
     let dados = ui.global::<Dados>();
+    let estado_digito = Rc::clone(estado);
     dados.on_pagina_do_digito(move |texto| {
-        teclas::pagina_do_digito(texto.as_str()).map_or(-1, |pagina| pagina as i32)
+        let est = estado_digito.borrow();
+        if !est.modulos.ligado(gt_core::modulos::ModuloId::AtalhosTeclado) {
+            return -1;
+        }
+        let Some(pagina) = teclas::pagina_do_digito(texto.as_str()) else {
+            return -1;
+        };
+        let modulo = [
+            gt_core::modulos::ModuloId::PaginaProcessos,
+            gt_core::modulos::ModuloId::PaginaDesempenho,
+            gt_core::modulos::ModuloId::PaginaTemperaturas,
+            gt_core::modulos::ModuloId::PaginaHistorico,
+            gt_core::modulos::ModuloId::PaginaInicializacao,
+            gt_core::modulos::ModuloId::PaginaUsuarios,
+            gt_core::modulos::ModuloId::PaginaDetalhes,
+            gt_core::modulos::ModuloId::PaginaServicos,
+        ]
+        .get(pagina)
+        .copied();
+        match modulo {
+            Some(id) if !est.modulos.ligado(id) => -1,
+            _ => pagina as i32,
+        }
     });
     publicar_ordens(&dados, &estado.borrow());
 
@@ -376,6 +402,11 @@ pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         };
         let mut est = estado_cb.borrow_mut();
+        if !est.modulos.ligado(gt_core::modulos::ModuloId::ExportarHistoricoCsv)
+            || !est.modulos.ligado(gt_core::modulos::ModuloId::AcaoExportarCsv)
+        {
+            return;
+        }
         crate::exportar_csv::executar(&ui, &mut est);
     });
 

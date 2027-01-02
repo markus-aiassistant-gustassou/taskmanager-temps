@@ -13,10 +13,13 @@ use crate::idioma_app;
 use crate::{Dados, MainWindow};
 
 /// Grava a configuração atual e registra a falha no diagnóstico.
+/// Toda mudança de configuração recalcula o retrato aqui, uma vez só.
 pub(crate) fn salvar_config(est: &mut EstadoApp) {
     if let Err(erro) = est.config.salvar() {
         diagnostico::registrar("Configuracao", &erro.to_string());
     }
+    est.modulos = est.config.modulos_efetivos();
+    diagnostico::definir_ativo(est.modulos.ligado(gt_core::modulos::ModuloId::DiagnosticoLog));
 }
 
 /// Aplica a resposta do trabalhador de atualização e o progresso do download.

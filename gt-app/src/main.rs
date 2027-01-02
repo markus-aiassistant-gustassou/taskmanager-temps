@@ -36,6 +36,7 @@ mod modelos_listas;
 mod modelos_processos;
 mod modelos_selecao;
 mod modelos_temperaturas;
+mod modulos_ui;
 mod notas;
 mod ordenacao;
 mod paginas;
@@ -122,8 +123,11 @@ fn executar(
     config: Configuracao,
     idioma: gt_core::idioma::Idioma,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let bandeja = Bandeja::nova();
-    if bandeja.is_none() {
+    let quer_bandeja = config
+        .modulos_efetivos()
+        .ligado(gt_core::modulos::ModuloId::Bandeja);
+    let bandeja = if quer_bandeja { Bandeja::nova() } else { None };
+    if quer_bandeja && bandeja.is_none() {
         diagnostico::registrar("Bandeja", "Nao foi possivel criar a janela da bandeja.");
     }
     let ui = MainWindow::new()?;
@@ -139,6 +143,7 @@ fn executar(
     }
     idioma_app::registrar(&ui);
     paginas::iniciar(&ui, &estado.borrow());
+    modulos_ui::publicar(&ui, &estado.borrow());
     callbacks::registrar_callbacks(&ui, &estado);
     config_avancada::registrar(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);

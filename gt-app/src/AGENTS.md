@@ -22,9 +22,10 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
-| `executar_acao` | 47-174 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 177-257 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 260-315 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `modulo_da_acao` | 47-64 | `acao: &AcaoPendente` | Módulo que governa a ação, quando a ação é desligável. |
+| `executar_acao` | 67-199 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
+| `atualizar_botoes` | 202-282 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 285-340 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -74,12 +75,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `salvar_config` | 16-20 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
-| `receber_atualizacao` | 23-117 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
-| `estado_verificacao` | 120-146 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
-| `test.verificacao_com_nova_versao` | 153-165 | none | Resultado sintetico com versao nova disponivel. |
-| `test.portatil_nao_oferece_instalacao` | 169-181 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
-| `test.instalada_oferece_instalacao` | 185-195 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
+| `salvar_config` | 17-23 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
+| `receber_atualizacao` | 26-120 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
+| `estado_verificacao` | 123-149 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
+| `test.verificacao_com_nova_versao` | 156-168 | none | Resultado sintetico com versao nova disponivel. |
+| `test.portatil_nao_oferece_instalacao` | 172-184 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
+| `test.instalada_oferece_instalacao` | 188-198 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
 
 ### `callbacks_dialogos.rs`
 
@@ -100,9 +101,9 @@
 | `rolar_para` | 79-110 | `ui: &MainWindow, est: &EstadoApp, indice: usize` | Rola a lista da página atual até deixar o índice escolhido visível. |
 | `mover_processo` | 113-159 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool, detalhes: bool` | Move a seleção de processo para o próximo ou o anterior da lista exibida. |
 | `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
-| `copiar_selecionado` | 256-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
-| `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
-| `registrar` | 326-383 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
+| `copiar_selecionado` | 256-297 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
+| `tratar_tecla` | 300-326 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
+| `registrar` | 329-414 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
 
 ### `callbacks.rs`
 
@@ -212,8 +213,8 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `indice_pagina` | 46-59 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
-| `novo` | 62-80 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
-| `test.nomes_das_paginas` | 88-99 | none | Os nomes gravados na configuracao viram os indices das paginas. |
+| `novo` | 62-83 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
+| `test.nomes_das_paginas` | 91-102 | none | Os nomes gravados na configuracao viram os indices das paginas. |
 
 ### `exportar_csv.rs`
 
@@ -263,16 +264,17 @@
 | `registrar` | 16-22 | `ui: &MainWindow` | Registra o callback puro que traduz textos fixos do Slint. |
 | `status_texto` | 25-68 | `idioma: Idioma, status: &StatusAtualizacao` | Texto do estado atual da atualizacao no idioma pedido. |
 | `aplicar_status` | 71-73 | `dados: &Dados, idioma: Idioma, status: &StatusAtualizacao` | Atualiza a linha de status de atualizacao na tela. |
-| `textos_bandeja` | 76-85 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
-| `atualizar_dica_bandeja` | 88-97 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
-| `verificar_alerta_bandeja` | 100-120 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
-| `aplicar_textos_gerais` | 123-143 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
-| `reaplicar_pagina` | 146-158 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
-| `resolver_e_aplicar_idioma` | 162-168 | `est: &mut EstadoApp, tag_sistema: &str` | Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja e devolve se o idioma efetivo mudou. |
-| `definir_idioma` | 171-186 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
-| `test.status_em_cada_idioma` | 195-221 | none | Status usa texto traduzido e valores formatados. |
-| `test.chaves_da_interface_existem` | 225-250 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
-| `test.troca_de_idioma_atualiza_dica_guardada` | 254-278 | none | Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores. |
+| `texto_dica` | 76-83 | `est: &EstadoApp` | Texto da dica conforme o módulo BandejaDica do retrato. |
+| `textos_bandeja` | 86-95 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
+| `atualizar_dica_bandeja` | 98-107 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
+| `verificar_alerta_bandeja` | 111-134 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
+| `aplicar_textos_gerais` | 137-157 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
+| `reaplicar_pagina` | 160-172 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
+| `resolver_e_aplicar_idioma` | 176-182 | `est: &mut EstadoApp, tag_sistema: &str` | Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja e devolve se o idioma efetivo mudou. |
+| `definir_idioma` | 185-200 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
+| `test.status_em_cada_idioma` | 209-235 | none | Status usa texto traduzido e valores formatados. |
+| `test.chaves_da_interface_existem` | 239-264 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
+| `test.troca_de_idioma_atualiza_dica_guardada` | 268-292 | none | Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores. |
 
 ### `janela_app.rs`
 
@@ -289,8 +291,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 71-113 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 121-359 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 72-114 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 122-364 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -305,12 +307,12 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `processo_editavel` | 13-15 | `identidade: &IdentidadeProcesso` | Verdadeiro quando a identidade permite as acoes de edicao do processo. |
-| `montar_processo` | 18-103 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
-| `montar_detalhe` | 106-190 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
-| `test.estado_com_processo` | 200-213 | `pid: u32, inicio_ticks: i64` | Estado de teste com um processo na amostra. |
-| `test.habilitado_menu` | 216-222 | `menu: &Montador, idioma: Idioma, chave: &str` | Habilitacao do item do menu com o rotulo traduzido pedido. |
-| `test.menu_desabilita_finalizar_sem_inicio_ticks` | 226-248 | none | Sem inicio_ticks, as acoes de edicao ficam desabilitadas nos dois menus. |
-| `test.menu_habilita_finalizar_com_identidade_completa` | 252-278 | none | Com PID editavel e inicio_ticks, as acoes ficam habilitadas. |
+| `montar_processo` | 18-113 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Processos para a linha clicada. |
+| `montar_detalhe` | 116-212 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Menu da pagina Detalhes para a linha clicada. |
+| `test.estado_com_processo` | 222-235 | `pid: u32, inicio_ticks: i64` | Estado de teste com um processo na amostra. |
+| `test.habilitado_menu` | 238-244 | `menu: &Montador, idioma: Idioma, chave: &str` | Habilitacao do item do menu com o rotulo traduzido pedido. |
+| `test.menu_desabilita_finalizar_sem_inicio_ticks` | 248-270 | none | Sem inicio_ticks, as acoes de edicao ficam desabilitadas nos dois menus. |
+| `test.menu_habilita_finalizar_com_identidade_completa` | 274-300 | none | Com PID editavel e inicio_ticks, as acoes ficam habilitadas. |
 
 ### `menus.rs`
 
@@ -323,8 +325,8 @@
 | `Montador.novo` | 74-79 | none | Comeca um menu vazio. |
 | `Montador.empurrar` | 82-85 | `&mut self, par: (LinhaMenu, AcaoPendente)` | Acrescenta um par item e acao. |
 | `Montador.itens` | 89-91 | `&self` | Itens empilhados, para conferencia em testes. |
-| `abrir_menu_contexto` | 95-261 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
-| `nome_do_pid` | 264-268 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
+| `abrir_menu_contexto` | 95-264 | `ui: &MainWindow, est: &mut EstadoApp, tipo: &str, id: i32, x: f32, y: f32` | Abre o menu de contexto da pagina pedida na posicao do clique direito. |
+| `nome_do_pid` | 267-271 | `est: &EstadoApp, identidade: IdentidadeProcesso` | Nome do processo escolhido, para textos de confirmacao. |
 
 ### `modelos_comum.rs`
 
@@ -475,6 +477,15 @@
 | `minmax_sensor` | 151-168 | `sensor: &LeituraSensor, idioma: gt_core::idioma::Idioma` | Monta o texto de minimo e/ou maximo do sensor, quando medidos. |
 | `aviso_temperatura` | 179-206 | `idioma: Idioma, leitura: &SensoresLeitura` | Decide o aviso e os botoes de PawnIO conforme a leitura atual. |
 | `definir_temperaturas` | 209-331 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
+
+### `modulos_ui.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `publicar` | 27-41 | `ui: &MainWindow, est: &EstadoApp` | Empurra o retrato atual para as propriedades da tela. |
+| `recarregar` | 45-69 | `ui: &MainWindow, est: &mut EstadoApp` | Recalcula o retrato, ajusta o diagnóstico, publica na tela, derruba a bandeja desligada e redireciona a página atual se ela foi desligada. |
+| `aplicar` | 73-83 | `ui: &MainWindow, est: &mut EstadoApp, id: ModuloId, ligado: bool` | Grava a chave crua de um módulo e aplica na hora. |
+| `test.nucleo_duplo_recusado` | 91-97 | none | Desligar as duas listas é recusado na simulação antes de gravar. |
 
 ### `notas.rs`
 

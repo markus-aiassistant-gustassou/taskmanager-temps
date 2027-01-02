@@ -60,8 +60,11 @@ pub fn indice_pagina(nome: &str) -> usize {
 
 /// Cria o estado com a pagina inicial e a bandeja ja preparada.
 pub fn novo(config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma) -> Estado {
-    let pagina = indice_pagina(&config.pagina_inicial);
     let modulos = config.modulos_efetivos();
+    let pagina = indice_pagina(&gt_core::modulos::pagina_reserva(
+        &modulos,
+        &config.pagina_inicial,
+    ));
     Rc::new(RefCell::new(EstadoApp {
         config,
         modulos,

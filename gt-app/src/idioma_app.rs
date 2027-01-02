@@ -72,10 +72,20 @@ pub fn aplicar_status(dados: &Dados, idioma: Idioma, status: &StatusAtualizacao)
     dados.set_atualizacao_status(texto(status_texto(idioma, status)));
 }
 
+/// Texto da dica conforme o módulo BandejaDica do retrato.
+fn texto_dica(est: &EstadoApp) -> String {
+    if est.modulos.ligado(gt_core::modulos::ModuloId::BandejaDica) {
+        crate::dica_bandeja::texto_do_estado(est)
+    } else {
+        let nome = idioma::texto(est.idioma, base::BASE_APP_NOME);
+        crate::dica_bandeja::texto(&nome, None, None)
+    }
+}
+
 /// Atualiza os textos do menu e da dica da bandeja.
 pub fn textos_bandeja(est: &EstadoApp) {
     if let Some(bandeja) = est.bandeja.as_ref() {
-        let dica = crate::dica_bandeja::texto_do_estado(est);
+        let dica = texto_dica(est);
         bandeja.definir_textos(
             idioma::texto(est.idioma, base::BANDEJA_ABRIR),
             idioma::texto(est.idioma, base::BANDEJA_SAIR),
@@ -86,7 +96,7 @@ pub fn textos_bandeja(est: &EstadoApp) {
 
 /// Atualiza a dica da bandeja quando o texto com CPU e sensor muda.
 pub fn atualizar_dica_bandeja(est: &mut EstadoApp) {
-    let texto = crate::dica_bandeja::texto_do_estado(est);
+    let texto = texto_dica(est);
     if texto == est.paginas.dica_bandeja_atual {
         return;
     }
@@ -97,7 +107,11 @@ pub fn atualizar_dica_bandeja(est: &mut EstadoApp) {
 }
 
 /// Avalia o sensor mais quente e avisa uma vez por cruzamento do limite.
+/// Sem bandeja efetiva, nem avalia: a máquina de alerta fica parada.
 pub fn verificar_alerta_bandeja(est: &mut EstadoApp) {
+    if !est.modulos.ligado(gt_core::modulos::ModuloId::Bandeja) {
+        return;
+    }
     let limite = est.config.limite_alerta_efetivo();
     let achado = est
         .paginas

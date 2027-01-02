@@ -20,7 +20,7 @@ pub(crate) fn alca_da_janela(ui: &MainWindow) -> Option<isize> {
 
 /// Esconde a janela minimizada e mostra o icone na bandeja.
 pub(crate) fn ocultar_para_bandeja(ui: &MainWindow, est: &mut EstadoApp) {
-    if est.oculto_bandeja {
+    if est.oculto_bandeja || !est.modulos.ligado(gt_core::modulos::ModuloId::Bandeja) {
         return;
     }
     let mostrou = est

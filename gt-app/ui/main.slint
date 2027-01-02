@@ -34,7 +34,7 @@ export component MainWindow inherits Window {
     in-out property <bool> colapsada: false;
     in-out property <bool> barra-escolha-manual: false;
     // Recolhida efetiva: sem clique manual nesta abertura, janela estreita recolhe sozinha; depois do clique, vale a escolha do usuario.
-    property <bool> barra-recolhida: barra-escolha-manual ? colapsada : (colapsada || root.width < 940px);
+    property <bool> barra-recolhida: Dados.mostrar-recolher-barra && (barra-escolha-manual ? colapsada : (colapsada || root.width < 940px));
     in-out property <string> busca: "";
     in-out property <bool> pausado: false;
     in-out property <bool> sempre-visivel: false;
@@ -154,6 +154,7 @@ export component MainWindow inherits Window {
                     border-width: 1px;
                     border-color: Tema.busca-borda;
                     background: Tema.busca-fundo;
+                    visible: Dados.mostrar-busca-global;
 
                     HorizontalLayout {
                         padding-left: 10px;
@@ -321,7 +322,7 @@ export component MainWindow inherits Window {
                                     }
                                 }
 
-                                VerticalLayout {
+                                if Dados.mostrar-acao-nova-tarefa: VerticalLayout {
                                     alignment: center;
                                     BotaoCabecalho {
                                         width: 160px;
@@ -341,14 +342,14 @@ export component MainWindow inherits Window {
                             vertical-stretch: 1;
                             background: transparent;
 
-                            if root.pagina-atual == 0: PaginaProcessos { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 1: PaginaDesempenho { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 2: PaginaTemperaturas { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 3: PaginaHistorico { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 4: PaginaInicializacao { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 5: PaginaUsuarios { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 6: PaginaDetalhes { x: 0; y: 0; width: parent.width; height: parent.height; }
-                            if root.pagina-atual == 7: PaginaServicos { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 0 && Dados.mostrar-pagina-processos: PaginaProcessos { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 1 && Dados.mostrar-pagina-desempenho: PaginaDesempenho { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 2 && Dados.mostrar-pagina-temperaturas: PaginaTemperaturas { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 3 && Dados.mostrar-pagina-historico: PaginaHistorico { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 4 && Dados.mostrar-pagina-inicializacao: PaginaInicializacao { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 5 && Dados.mostrar-pagina-usuarios: PaginaUsuarios { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 6 && Dados.mostrar-pagina-detalhes: PaginaDetalhes { x: 0; y: 0; width: parent.width; height: parent.height; }
+                            if root.pagina-atual == 7 && Dados.mostrar-pagina-servicos: PaginaServicos { x: 0; y: 0; width: parent.width; height: parent.height; }
                             if root.pagina-atual == 8: PaginaConfiguracoes { x: 0; y: 0; width: parent.width; height: parent.height; }
                         }
                     }
