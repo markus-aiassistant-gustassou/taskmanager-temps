@@ -1,6 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { CabecalhoColuna } from "componentes.slint";
+import { CabecalhoColuna, DivisorColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaServicos inherits Rectangle {
@@ -13,26 +13,119 @@ export component PaginaServicos inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-grupo: self.width - 92px;
-        property <length> x-conta: self.width - 176px;
-        property <length> x-tipo: self.width - 266px;
-        property <length> x-status: self.width - 356px;
-        property <length> largura-descricao: self.width - 576px;
+        property <length> largura-nome: Dados.largura-servicos-nome > 0px ? min(2000px, max(80px, Dados.largura-servicos-nome)) : 156px;
+        property <length> largura-pid: Dados.largura-servicos-pid > 0px ? min(2000px, max(40px, Dados.largura-servicos-pid)) : 40px;
+        property <length> largura-status: Dados.largura-servicos-status > 0px ? min(2000px, max(60px, Dados.largura-servicos-status)) : 86px;
+        property <length> largura-tipo: Dados.largura-servicos-tipo-inicio > 0px ? min(2000px, max(70px, Dados.largura-servicos-tipo-inicio)) : 90px;
+        property <length> largura-conta: Dados.largura-servicos-conta > 0px ? min(2000px, max(60px, Dados.largura-servicos-conta)) : 80px;
+        property <length> largura-grupo: Dados.largura-servicos-grupo > 0px ? min(2000px, max(60px, Dados.largura-servicos-grupo)) : 84px;
+        property <int> n-colunas: 7;
+        property <length> soma-fixas: largura-nome + largura-pid + largura-status + largura-tipo + largura-conta + largura-grupo;
+        property <length> largura-descricao: Dados.largura-servicos-descricao > 0px ? min(2000px, max(60px, Dados.largura-servicos-descricao)) : max(60px, self.width - soma-fixas - (n-colunas + 1) * 8px);
+        property <length> x-nome: 8px;
+        property <length> x-pid: x-nome + largura-nome + 8px;
+        property <length> x-descricao: x-pid + largura-pid + 8px;
+        property <length> x-status: x-descricao + largura-descricao + 8px;
+        property <length> x-tipo: x-status + largura-status + 8px;
+        property <length> x-conta: x-tipo + largura-tipo + 8px;
+        property <length> x-grupo: x-conta + largura-conta + 8px;
+        property <length> x-fim: x-grupo + largura-grupo + 8px;
+        property <length> largura-conteudo: max(self.width, x-fim);
+        property <length> maximo-rolagem: max(0px, largura-conteudo - self.width);
+
+        changed maximo-rolagem => {
+            if (rolagem.content-x < -maximo-rolagem) {
+                rolagem.content-x = -maximo-rolagem;
+            }
+        }
 
         Rectangle {
             y: 0;
             width: parent.width;
             height: 28px;
+            clip: true;
             background: transparent;
 
-            CabecalhoColuna { x: 8px; width: 156px; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-servicos-coluna == "nome"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "nome"); } }
-            CabecalhoColuna { x: 170px; width: 38px; texto: "PID"; ativa: Dados.ord-servicos-coluna == "pid"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "pid"); } }
-            CabecalhoColuna { x: 212px; width: conteudo.largura-descricao; texto: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); ativa: Dados.ord-servicos-coluna == "descricao"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "descricao"); } }
-            CabecalhoColuna { x: conteudo.x-status; width: 86px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-servicos-coluna == "status"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "status"); } }
-            CabecalhoColuna { x: conteudo.x-tipo; width: 90px; texto: Dados.traduzir(Dados.idioma, "COLUNA_TIPO_INICIO"); ativa: Dados.ord-servicos-coluna == "tipo_inicio"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "tipo_inicio"); } }
-            CabecalhoColuna { x: conteudo.x-conta; width: 80px; texto: Dados.traduzir(Dados.idioma, "COLUNA_CONTA"); ativa: Dados.ord-servicos-coluna == "conta"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "conta"); } }
-            CabecalhoColuna { x: conteudo.x-grupo; width: 84px; texto: Dados.traduzir(Dados.idioma, "COLUNA_GRUPO"); ativa: Dados.ord-servicos-coluna == "grupo"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "grupo"); } }
-            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+            Rectangle {
+                x: rolagem.content-x;
+                width: conteudo.largura-conteudo;
+                height: parent.height;
+                background: transparent;
+
+                CabecalhoColuna { x: conteudo.x-nome; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-servicos-coluna == "nome"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "nome"); } }
+                CabecalhoColuna { x: conteudo.x-pid; width: conteudo.largura-pid; texto: "PID"; ativa: Dados.ord-servicos-coluna == "pid"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "pid"); } }
+                CabecalhoColuna { x: conteudo.x-descricao; width: conteudo.largura-descricao; texto: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); ativa: Dados.ord-servicos-coluna == "descricao"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "descricao"); } }
+                CabecalhoColuna { x: conteudo.x-status; width: conteudo.largura-status; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-servicos-coluna == "status"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "status"); } }
+                CabecalhoColuna { x: conteudo.x-tipo; width: conteudo.largura-tipo; texto: Dados.traduzir(Dados.idioma, "COLUNA_TIPO_INICIO"); ativa: Dados.ord-servicos-coluna == "tipo_inicio"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "tipo_inicio"); } }
+                CabecalhoColuna { x: conteudo.x-conta; width: conteudo.largura-conta; texto: Dados.traduzir(Dados.idioma, "COLUNA_CONTA"); ativa: Dados.ord-servicos-coluna == "conta"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "conta"); } }
+                CabecalhoColuna { x: conteudo.x-grupo; width: conteudo.largura-grupo; texto: Dados.traduzir(Dados.idioma, "COLUNA_GRUPO"); ativa: Dados.ord-servicos-coluna == "grupo"; descendente: Dados.ord-servicos-desc; clicou => { Dados.ordenar-cabecalho("servicos", "grupo"); } }
+
+                Rectangle { y: 27px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+
+                DivisorColuna {
+                    x: conteudo.x-nome + conteudo.largura-nome;
+                    largura-inicial: conteudo.largura-nome;
+                    minima: 80px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-nome = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "nome", largura); }
+                    restaurou => { Dados.largura-servicos-nome = 0px; Dados.largura-coluna-mudou("servicos", "nome", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-pid + conteudo.largura-pid;
+                    largura-inicial: conteudo.largura-pid;
+                    minima: 40px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-pid = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "pid", largura); }
+                    restaurou => { Dados.largura-servicos-pid = 0px; Dados.largura-coluna-mudou("servicos", "pid", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-descricao + conteudo.largura-descricao;
+                    largura-inicial: conteudo.largura-descricao;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-descricao = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "descricao", largura); }
+                    restaurou => { Dados.largura-servicos-descricao = 0px; Dados.largura-coluna-mudou("servicos", "descricao", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-status + conteudo.largura-status;
+                    largura-inicial: conteudo.largura-status;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-status = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "status", largura); }
+                    restaurou => { Dados.largura-servicos-status = 0px; Dados.largura-coluna-mudou("servicos", "status", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-tipo + conteudo.largura-tipo;
+                    largura-inicial: conteudo.largura-tipo;
+                    minima: 70px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-tipo-inicio = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "tipo_inicio", largura); }
+                    restaurou => { Dados.largura-servicos-tipo-inicio = 0px; Dados.largura-coluna-mudou("servicos", "tipo_inicio", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-conta + conteudo.largura-conta;
+                    largura-inicial: conteudo.largura-conta;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-conta = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "conta", largura); }
+                    restaurou => { Dados.largura-servicos-conta = 0px; Dados.largura-coluna-mudou("servicos", "conta", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-grupo + conteudo.largura-grupo;
+                    largura-inicial: conteudo.largura-grupo;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-servicos-grupo = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("servicos", "grupo", largura); }
+                    restaurou => { Dados.largura-servicos-grupo = 0px; Dados.largura-coluna-mudou("servicos", "grupo", 0px); }
+                }
+            }
         }
 
         rolagem := ListView {
@@ -40,21 +133,22 @@ export component PaginaServicos inherits Rectangle {
             width: parent.width;
             height: parent.height - 28px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            content-width: conteudo.largura-conteudo;
             content-y <=> Dados.rolagem-servicos;
 
             for linha[index] in Dados.servicos : Rectangle {
-                width: parent.width;
+                width: conteudo.largura-conteudo;
                 height: 28px;
                 background: Dados.servicos-selecionado == index ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: 156px; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: 170px; y: 4px; width: 38px; height: 20px; text: linha.pid; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: 212px; y: 4px; width: conteudo.largura-descricao; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-status; y: 4px; width: 86px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-tipo; y: 4px; width: 90px; height: 20px; text: linha.tipo-inicio; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-conta; y: 4px; width: 80px; height: 20px; text: linha.conta; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-grupo; y: 4px; width: 84px; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-nome; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-pid; y: 4px; width: conteudo.largura-pid; height: 20px; text: linha.pid; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-descricao; y: 4px; width: conteudo.largura-descricao; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: conteudo.largura-status; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-tipo; y: 4px; width: conteudo.largura-tipo; height: 20px; text: linha.tipo-inicio; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-conta; y: 4px; width: conteudo.largura-conta; height: 20px; text: linha.conta; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-grupo; y: 4px; width: conteudo.largura-grupo; height: 20px; text: linha.grupo; overflow: elide; font-size: 13px; color: Dados.servicos-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
 
                 toque := TouchArea {
                     clicked => { Dados.servico-clicado(index); }

@@ -114,12 +114,12 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `chave_usa_pagina_e_coluna` | 6-8 | none | Chave de coluna junta pagina e coluna com ponto. |
-| `largura_positiva_arredonda_e_guarda` | 12-16 | none | Largura positiva e arredondada e guardada na chave da coluna. |
-| `largura_e_limitada_ao_minimo_e_ao_maximo` | 20-32 | none | Larguras fora da faixa sao limitadas ao minimo e ao maximo. |
-| `zero_ou_negativo_remove_a_personalizacao` | 36-45 | none | Zero ou valor negativo remove a personalizacao; remover de novo nao muda nada. |
-| `largura_igual_nao_muda` | 49-53 | none | Repetir a mesma largura nao conta como mudanca. |
-| `largura_invalida_e_ignorada` | 57-67 | none | Valores nao finitos sao ignorados sem tocar na configuracao. |
+| `chave_usa_pagina_e_coluna` | 6-9 | none | Chave de coluna junta pagina e coluna com ponto. |
+| `largura_positiva_arredonda_e_guarda` | 13-17 | none | Largura positiva e arredondada e guardada na chave da coluna. |
+| `largura_e_limitada_ao_minimo_e_ao_maximo` | 21-33 | none | Larguras fora da faixa sao limitadas ao minimo e ao maximo. |
+| `zero_ou_negativo_remove_a_personalizacao` | 37-46 | none | Zero ou valor negativo remove a personalizacao; remover de novo nao muda nada. |
+| `largura_igual_nao_muda` | 50-54 | none | Repetir a mesma largura nao conta como mudanca. |
+| `largura_invalida_e_ignorada` | 58-68 | none | Valores nao finitos sao ignorados sem tocar na configuracao. |
 
 ### `colunas.rs`
 
@@ -127,8 +127,8 @@
 | --- | --- | --- | --- |
 | `chave_coluna` | 19-21 | `pagina: &str, coluna: &str` | Chave da largura de uma coluna no mapa de configuracao. |
 | `registrar_largura` | 24-41 | `config: &mut Configuracao, pagina: &str, coluna: &str, largura: f32` | Atualiza a largura personalizada de uma coluna e diz se a configuracao mudou. |
-| `aplicar_larguras` | 44-62 | `dados: &Dados, config: &Configuracao` | Copia as larguras guardadas para o modelo da interface. |
-| `registrar` | 65-75 | `dados: &Dados, estado: &Rc<RefCell<EstadoApp>>` | Liga o callback de redimensionamento das colunas. |
+| `aplicar_larguras` | 44-91 | `dados: &Dados, config: &Configuracao` | Copia as larguras guardadas para o modelo da interface. |
+| `registrar` | 94-104 | `dados: &Dados, estado: &Rc<RefCell<EstadoApp>>` | Liga o callback de redimensionamento das colunas. |
 
 ### `config_avancada.rs`
 

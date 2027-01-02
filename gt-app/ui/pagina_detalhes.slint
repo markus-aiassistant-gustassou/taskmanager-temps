@@ -1,6 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { CabecalhoColuna } from "componentes.slint";
+import { CabecalhoColuna, DivisorColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaDetalhes inherits Rectangle {
@@ -13,30 +13,131 @@ export component PaginaDetalhes inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-descricao: self.width - 100px;
-        property <length> x-arquitetura: self.width - 146px;
-        property <length> x-memoria: self.width - 230px;
-        property <length> x-cpu: self.width - 288px;
-        property <length> x-usuario: self.width - 374px;
-        property <length> x-status: self.width - 472px;
-        property <length> x-pid: self.width - 528px;
-        property <length> largura-nome: self.width - 542px;
+        property <length> largura-pid: Dados.largura-detalhes-pid > 0px ? min(2000px, max(40px, Dados.largura-detalhes-pid)) : 50px;
+        property <length> largura-status: Dados.largura-detalhes-status > 0px ? min(2000px, max(60px, Dados.largura-detalhes-status)) : 92px;
+        property <length> largura-usuario: Dados.largura-detalhes-usuario > 0px ? min(2000px, max(60px, Dados.largura-detalhes-usuario)) : 80px;
+        property <length> largura-cpu: Dados.largura-detalhes-cpu > 0px ? min(2000px, max(40px, Dados.largura-detalhes-cpu)) : 52px;
+        property <length> largura-memoria: Dados.largura-detalhes-memoria > 0px ? min(2000px, max(60px, Dados.largura-detalhes-memoria)) : 78px;
+        property <length> largura-arquitetura: Dados.largura-detalhes-arquitetura > 0px ? min(2000px, max(40px, Dados.largura-detalhes-arquitetura)) : 40px;
+        property <length> largura-descricao: Dados.largura-detalhes-descricao > 0px ? min(2000px, max(60px, Dados.largura-detalhes-descricao)) : 92px;
+        property <int> n-colunas: 8;
+        property <length> soma-fixas: largura-pid + largura-status + largura-usuario + largura-cpu + largura-memoria + largura-arquitetura + largura-descricao;
+        property <length> largura-nome: Dados.largura-detalhes-nome > 0px ? min(2000px, max(120px, Dados.largura-detalhes-nome)) : max(120px, self.width - soma-fixas - (n-colunas + 1) * 8px);
+        property <length> x-nome: 8px;
+        property <length> x-pid: x-nome + largura-nome + 8px;
+        property <length> x-status: x-pid + largura-pid + 8px;
+        property <length> x-usuario: x-status + largura-status + 8px;
+        property <length> x-cpu: x-usuario + largura-usuario + 8px;
+        property <length> x-memoria: x-cpu + largura-cpu + 8px;
+        property <length> x-arquitetura: x-memoria + largura-memoria + 8px;
+        property <length> x-descricao: x-arquitetura + largura-arquitetura + 8px;
+        property <length> x-fim: x-descricao + largura-descricao + 8px;
+        property <length> largura-conteudo: max(self.width, x-fim);
+        property <length> maximo-rolagem: max(0px, largura-conteudo - self.width);
+
+        changed maximo-rolagem => {
+            if (rolagem.content-x < -maximo-rolagem) {
+                rolagem.content-x = -maximo-rolagem;
+            }
+        }
 
         Rectangle {
             y: 0;
             width: parent.width;
             height: 28px;
+            clip: true;
             background: transparent;
 
-            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-detalhes-coluna == "nome"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "nome"); } }
-            CabecalhoColuna { x: conteudo.x-pid; width: 50px; texto: "PID"; ativa: Dados.ord-detalhes-coluna == "pid"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "pid"); } }
-            CabecalhoColuna { x: conteudo.x-status; width: 92px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-detalhes-coluna == "status"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "status"); } }
-            CabecalhoColuna { x: conteudo.x-usuario; width: 80px; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME_USUARIO"); ativa: Dados.ord-detalhes-coluna == "usuario"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "usuario"); } }
-            CabecalhoColuna { x: conteudo.x-cpu; width: 52px; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-detalhes-coluna == "cpu"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "cpu"); } }
-            CabecalhoColuna { x: conteudo.x-memoria; width: 78px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-detalhes-coluna == "memoria"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "memoria"); } }
-            CabecalhoColuna { x: conteudo.x-arquitetura; width: 40px; texto: Dados.traduzir(Dados.idioma, "COLUNA_ARQUITETURA"); ativa: Dados.ord-detalhes-coluna == "arquitetura"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "arquitetura"); } }
-            CabecalhoColuna { x: conteudo.x-descricao; width: 92px; texto: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); ativa: Dados.ord-detalhes-coluna == "descricao"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "descricao"); } }
-            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+            Rectangle {
+                x: rolagem.content-x;
+                width: conteudo.largura-conteudo;
+                height: parent.height;
+                background: transparent;
+
+                CabecalhoColuna { x: conteudo.x-nome; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-detalhes-coluna == "nome"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "nome"); } }
+                CabecalhoColuna { x: conteudo.x-pid; width: conteudo.largura-pid; texto: "PID"; ativa: Dados.ord-detalhes-coluna == "pid"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "pid"); } }
+                CabecalhoColuna { x: conteudo.x-status; width: conteudo.largura-status; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-detalhes-coluna == "status"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "status"); } }
+                CabecalhoColuna { x: conteudo.x-usuario; width: conteudo.largura-usuario; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME_USUARIO"); ativa: Dados.ord-detalhes-coluna == "usuario"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "usuario"); } }
+                CabecalhoColuna { x: conteudo.x-cpu; width: conteudo.largura-cpu; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-detalhes-coluna == "cpu"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "cpu"); } }
+                CabecalhoColuna { x: conteudo.x-memoria; width: conteudo.largura-memoria; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-detalhes-coluna == "memoria"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "memoria"); } }
+                CabecalhoColuna { x: conteudo.x-arquitetura; width: conteudo.largura-arquitetura; texto: Dados.traduzir(Dados.idioma, "COLUNA_ARQUITETURA"); ativa: Dados.ord-detalhes-coluna == "arquitetura"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "arquitetura"); } }
+                CabecalhoColuna { x: conteudo.x-descricao; width: conteudo.largura-descricao; texto: Dados.traduzir(Dados.idioma, "COLUNA_DESCRICAO"); ativa: Dados.ord-detalhes-coluna == "descricao"; descendente: Dados.ord-detalhes-desc; clicou => { Dados.ordenar-cabecalho("detalhes", "descricao"); } }
+
+                Rectangle { y: 27px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+
+                DivisorColuna {
+                    x: conteudo.x-nome + conteudo.largura-nome;
+                    largura-inicial: conteudo.largura-nome;
+                    minima: 120px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-nome = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "nome", largura); }
+                    restaurou => { Dados.largura-detalhes-nome = 0px; Dados.largura-coluna-mudou("detalhes", "nome", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-pid + conteudo.largura-pid;
+                    largura-inicial: conteudo.largura-pid;
+                    minima: 40px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-pid = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "pid", largura); }
+                    restaurou => { Dados.largura-detalhes-pid = 0px; Dados.largura-coluna-mudou("detalhes", "pid", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-status + conteudo.largura-status;
+                    largura-inicial: conteudo.largura-status;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-status = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "status", largura); }
+                    restaurou => { Dados.largura-detalhes-status = 0px; Dados.largura-coluna-mudou("detalhes", "status", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-usuario + conteudo.largura-usuario;
+                    largura-inicial: conteudo.largura-usuario;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-usuario = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "usuario", largura); }
+                    restaurou => { Dados.largura-detalhes-usuario = 0px; Dados.largura-coluna-mudou("detalhes", "usuario", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-cpu + conteudo.largura-cpu;
+                    largura-inicial: conteudo.largura-cpu;
+                    minima: 40px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-cpu = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "cpu", largura); }
+                    restaurou => { Dados.largura-detalhes-cpu = 0px; Dados.largura-coluna-mudou("detalhes", "cpu", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-memoria + conteudo.largura-memoria;
+                    largura-inicial: conteudo.largura-memoria;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-memoria = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "memoria", largura); }
+                    restaurou => { Dados.largura-detalhes-memoria = 0px; Dados.largura-coluna-mudou("detalhes", "memoria", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-arquitetura + conteudo.largura-arquitetura;
+                    largura-inicial: conteudo.largura-arquitetura;
+                    minima: 40px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-arquitetura = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "arquitetura", largura); }
+                    restaurou => { Dados.largura-detalhes-arquitetura = 0px; Dados.largura-coluna-mudou("detalhes", "arquitetura", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-descricao + conteudo.largura-descricao;
+                    largura-inicial: conteudo.largura-descricao;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-detalhes-descricao = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("detalhes", "descricao", largura); }
+                    restaurou => { Dados.largura-detalhes-descricao = 0px; Dados.largura-coluna-mudou("detalhes", "descricao", 0px); }
+                }
+            }
         }
 
         rolagem := ListView {
@@ -44,22 +145,23 @@ export component PaginaDetalhes inherits Rectangle {
             width: parent.width;
             height: parent.height - 28px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            content-width: conteudo.largura-conteudo;
             content-y <=> Dados.rolagem-detalhes;
 
             for linha[index] in Dados.detalhes : Rectangle {
-                width: parent.width;
+                width: conteudo.largura-conteudo;
                 height: 28px;
                 background: Dados.detalhe-selecionado == linha.pid ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-pid; y: 4px; width: 50px; height: 20px; text: linha.pid-texto; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-status; y: 4px; width: 92px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-usuario; y: 4px; width: 80px; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-cpu; y: 4px; width: 52px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-memoria; y: 4px; width: 78px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-arquitetura; y: 4px; width: 40px; height: 20px; text: linha.arquitetura; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-descricao; y: 4px; width: 92px; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Tema.texto-secundario; }
+                Text { x: conteudo.x-nome; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-pid; y: 4px; width: conteudo.largura-pid; height: 20px; text: linha.pid-texto; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: conteudo.largura-status; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-usuario; y: 4px; width: conteudo.largura-usuario; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: conteudo.largura-cpu; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: conteudo.largura-memoria; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-arquitetura; y: 4px; width: conteudo.largura-arquitetura; height: 20px; text: linha.arquitetura; overflow: elide; font-size: 13px; color: Dados.detalhe-selecionado == linha.pid ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-descricao; y: 4px; width: conteudo.largura-descricao; height: 20px; text: linha.descricao; overflow: elide; font-size: 13px; color: Tema.texto-secundario; }
 
                 toque := TouchArea {
                     clicked => { Dados.detalhe-clicado(linha.pid); }

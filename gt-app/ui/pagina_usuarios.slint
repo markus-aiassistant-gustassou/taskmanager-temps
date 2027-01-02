@@ -1,6 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { CabecalhoColuna } from "componentes.slint";
+import { CabecalhoColuna, DivisorColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaUsuarios inherits Rectangle {
@@ -13,26 +13,107 @@ export component PaginaUsuarios inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-rede: self.width - 96px;
-        property <length> x-disco: self.width - 180px;
-        property <length> x-memoria: self.width - 280px;
-        property <length> x-cpu: self.width - 350px;
-        property <length> x-status: self.width - 460px;
-        property <length> largura-nome: self.width - 472px;
+        property <length> largura-status: Dados.largura-usuarios-status > 0px ? min(2000px, max(60px, Dados.largura-usuarios-status)) : 100px;
+        property <length> largura-cpu: Dados.largura-usuarios-cpu > 0px ? min(2000px, max(50px, Dados.largura-usuarios-cpu)) : 70px;
+        property <length> largura-memoria: Dados.largura-usuarios-memoria > 0px ? min(2000px, max(70px, Dados.largura-usuarios-memoria)) : 100px;
+        property <length> largura-disco: Dados.largura-usuarios-disco > 0px ? min(2000px, max(60px, Dados.largura-usuarios-disco)) : 84px;
+        property <length> largura-rede: Dados.largura-usuarios-rede > 0px ? min(2000px, max(60px, Dados.largura-usuarios-rede)) : 88px;
+        property <int> n-colunas: 6;
+        property <length> soma-fixas: largura-status + largura-cpu + largura-memoria + largura-disco + largura-rede;
+        property <length> largura-usuario: Dados.largura-usuarios-usuario > 0px ? min(2000px, max(120px, Dados.largura-usuarios-usuario)) : max(120px, self.width - soma-fixas - (n-colunas + 1) * 8px);
+        property <length> x-usuario: 8px;
+        property <length> x-status: x-usuario + largura-usuario + 8px;
+        property <length> x-cpu: x-status + largura-status + 8px;
+        property <length> x-memoria: x-cpu + largura-cpu + 8px;
+        property <length> x-disco: x-memoria + largura-memoria + 8px;
+        property <length> x-rede: x-disco + largura-disco + 8px;
+        property <length> x-fim: x-rede + largura-rede + 8px;
+        property <length> largura-conteudo: max(self.width, x-fim);
+        property <length> maximo-rolagem: max(0px, largura-conteudo - self.width);
+
+        changed maximo-rolagem => {
+            if (rolagem.content-x < -maximo-rolagem) {
+                rolagem.content-x = -maximo-rolagem;
+            }
+        }
 
         Rectangle {
             y: 0;
             width: parent.width;
             height: 28px;
+            clip: true;
             background: transparent;
 
-            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_USUARIO"); ativa: Dados.ord-usuarios-coluna == "usuario"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "usuario"); } }
-            CabecalhoColuna { x: conteudo.x-status; width: 100px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-usuarios-coluna == "status"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "status"); } }
-            CabecalhoColuna { x: conteudo.x-cpu; width: 70px; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-usuarios-coluna == "cpu"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "cpu"); } }
-            CabecalhoColuna { x: conteudo.x-memoria; width: 100px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-usuarios-coluna == "memoria"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "memoria"); } }
-            CabecalhoColuna { x: conteudo.x-disco; width: 84px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); ativa: Dados.ord-usuarios-coluna == "disco"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "disco"); } }
-            CabecalhoColuna { x: conteudo.x-rede; width: 88px; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-usuarios-coluna == "rede"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "rede"); } }
-            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+            Rectangle {
+                x: rolagem.content-x;
+                width: conteudo.largura-conteudo;
+                height: parent.height;
+                background: transparent;
+
+                CabecalhoColuna { x: conteudo.x-usuario; width: conteudo.largura-usuario; texto: Dados.traduzir(Dados.idioma, "COLUNA_USUARIO"); ativa: Dados.ord-usuarios-coluna == "usuario"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "usuario"); } }
+                CabecalhoColuna { x: conteudo.x-status; width: conteudo.largura-status; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-usuarios-coluna == "status"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "status"); } }
+                CabecalhoColuna { x: conteudo.x-cpu; width: conteudo.largura-cpu; alinhar-direita: true; texto: "CPU"; ativa: Dados.ord-usuarios-coluna == "cpu"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "cpu"); } }
+                CabecalhoColuna { x: conteudo.x-memoria; width: conteudo.largura-memoria; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_MEMORIA"); ativa: Dados.ord-usuarios-coluna == "memoria"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "memoria"); } }
+                CabecalhoColuna { x: conteudo.x-disco; width: conteudo.largura-disco; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_DISCO"); ativa: Dados.ord-usuarios-coluna == "disco"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "disco"); } }
+                CabecalhoColuna { x: conteudo.x-rede; width: conteudo.largura-rede; alinhar-direita: true; texto: Dados.traduzir(Dados.idioma, "COLUNA_REDE"); ativa: Dados.ord-usuarios-coluna == "rede"; descendente: Dados.ord-usuarios-desc; clicou => { Dados.ordenar-cabecalho("usuarios", "rede"); } }
+
+                Rectangle { y: 27px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+
+                DivisorColuna {
+                    x: conteudo.x-usuario + conteudo.largura-usuario;
+                    largura-inicial: conteudo.largura-usuario;
+                    minima: 120px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-usuario = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "usuario", largura); }
+                    restaurou => { Dados.largura-usuarios-usuario = 0px; Dados.largura-coluna-mudou("usuarios", "usuario", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-status + conteudo.largura-status;
+                    largura-inicial: conteudo.largura-status;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-status = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "status", largura); }
+                    restaurou => { Dados.largura-usuarios-status = 0px; Dados.largura-coluna-mudou("usuarios", "status", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-cpu + conteudo.largura-cpu;
+                    largura-inicial: conteudo.largura-cpu;
+                    minima: 50px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-cpu = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "cpu", largura); }
+                    restaurou => { Dados.largura-usuarios-cpu = 0px; Dados.largura-coluna-mudou("usuarios", "cpu", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-memoria + conteudo.largura-memoria;
+                    largura-inicial: conteudo.largura-memoria;
+                    minima: 70px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-memoria = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "memoria", largura); }
+                    restaurou => { Dados.largura-usuarios-memoria = 0px; Dados.largura-coluna-mudou("usuarios", "memoria", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-disco + conteudo.largura-disco;
+                    largura-inicial: conteudo.largura-disco;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-disco = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "disco", largura); }
+                    restaurou => { Dados.largura-usuarios-disco = 0px; Dados.largura-coluna-mudou("usuarios", "disco", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-rede + conteudo.largura-rede;
+                    largura-inicial: conteudo.largura-rede;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-usuarios-rede = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("usuarios", "rede", largura); }
+                    restaurou => { Dados.largura-usuarios-rede = 0px; Dados.largura-coluna-mudou("usuarios", "rede", 0px); }
+                }
+            }
         }
 
         rolagem := ListView {
@@ -40,20 +121,21 @@ export component PaginaUsuarios inherits Rectangle {
             width: parent.width;
             height: parent.height - 28px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            content-width: conteudo.largura-conteudo;
             content-y <=> Dados.rolagem-usuarios;
 
             for linha[index] in Dados.usuarios : Rectangle {
-                width: parent.width;
+                width: conteudo.largura-conteudo;
                 height: 28px;
                 background: Dados.usuarios-selecionado == index ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-cpu; y: 4px; width: 70px; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-memoria; y: 4px; width: 100px; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-disco; y: 4px; width: 84px; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-rede; y: 4px; width: 88px; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-usuario; y: 4px; width: conteudo.largura-usuario; height: 20px; text: linha.usuario; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: conteudo.largura-status; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-cpu; y: 4px; width: conteudo.largura-cpu; height: 20px; horizontal-alignment: right; text: linha.cpu; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-memoria; y: 4px; width: conteudo.largura-memoria; height: 20px; horizontal-alignment: right; text: linha.memoria; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-disco; y: 4px; width: conteudo.largura-disco; height: 20px; horizontal-alignment: right; text: linha.disco; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-rede; y: 4px; width: conteudo.largura-rede; height: 20px; horizontal-alignment: right; text: linha.rede; font-size: 13px; color: Dados.usuarios-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
 
                 toque := TouchArea {
                     clicked => { Dados.usuario-clicado(index); }

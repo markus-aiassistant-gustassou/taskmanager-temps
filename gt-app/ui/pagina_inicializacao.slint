@@ -1,6 +1,6 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { CabecalhoColuna } from "componentes.slint";
+import { CabecalhoColuna, DivisorColuna } from "componentes.slint";
 import { ListView } from "std-widgets.slint";
 
 export component PaginaInicializacao inherits Rectangle {
@@ -13,10 +13,25 @@ export component PaginaInicializacao inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        property <length> x-impacto: self.width - 158px;
-        property <length> x-status: self.width - 258px;
-        property <length> x-fornecedor: self.width - 458px;
-        property <length> largura-nome: self.width - 474px;
+        property <length> largura-fornecedor: Dados.largura-inicializacao-fornecedor > 0px ? min(2000px, max(80px, Dados.largura-inicializacao-fornecedor)) : 200px;
+        property <length> largura-status: Dados.largura-inicializacao-status > 0px ? min(2000px, max(60px, Dados.largura-inicializacao-status)) : 100px;
+        property <length> largura-impacto: Dados.largura-inicializacao-impacto > 0px ? min(2000px, max(70px, Dados.largura-inicializacao-impacto)) : 150px;
+        property <int> n-colunas: 4;
+        property <length> soma-fixas: largura-fornecedor + largura-status + largura-impacto;
+        property <length> largura-nome: Dados.largura-inicializacao-nome > 0px ? min(2000px, max(120px, Dados.largura-inicializacao-nome)) : max(120px, self.width - soma-fixas - (n-colunas + 1) * 8px);
+        property <length> x-nome: 8px;
+        property <length> x-fornecedor: x-nome + largura-nome + 8px;
+        property <length> x-status: x-fornecedor + largura-fornecedor + 8px;
+        property <length> x-impacto: x-status + largura-status + 8px;
+        property <length> x-fim: x-impacto + largura-impacto + 8px;
+        property <length> largura-conteudo: max(self.width, x-fim);
+        property <length> maximo-rolagem: max(0px, largura-conteudo - self.width);
+
+        changed maximo-rolagem => {
+            if (rolagem.content-x < -maximo-rolagem) {
+                rolagem.content-x = -maximo-rolagem;
+            }
+        }
 
         Text { x: 0; y: 0; width: parent.width; horizontal-alignment: right; text: Dados.inicializacao-ultimo-bios; font-size: 12px; color: Tema.texto-secundario; }
 
@@ -24,13 +39,59 @@ export component PaginaInicializacao inherits Rectangle {
             y: 24px;
             width: parent.width;
             height: 28px;
+            clip: true;
             background: transparent;
 
-            CabecalhoColuna { x: 8px; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-inicializacao-coluna == "nome"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "nome"); } }
-            CabecalhoColuna { x: conteudo.x-fornecedor; width: 200px; texto: Dados.traduzir(Dados.idioma, "COLUNA_FORNECEDOR"); ativa: Dados.ord-inicializacao-coluna == "fornecedor"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "fornecedor"); } }
-            CabecalhoColuna { x: conteudo.x-status; width: 100px; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-inicializacao-coluna == "status"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "status"); } }
-            CabecalhoColuna { x: conteudo.x-impacto; width: 150px; texto: Dados.traduzir(Dados.idioma, "COLUNA_IMPACTO_INICIALIZACAO"); ativa: Dados.ord-inicializacao-coluna == "impacto"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "impacto"); } }
-            Rectangle { y: 27px; height: 1px; background: Tema.linha-grade; }
+            Rectangle {
+                x: rolagem.content-x;
+                width: conteudo.largura-conteudo;
+                height: parent.height;
+                background: transparent;
+
+                CabecalhoColuna { x: conteudo.x-nome; width: conteudo.largura-nome; texto: Dados.traduzir(Dados.idioma, "COLUNA_NOME"); ativa: Dados.ord-inicializacao-coluna == "nome"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "nome"); } }
+                CabecalhoColuna { x: conteudo.x-fornecedor; width: conteudo.largura-fornecedor; texto: Dados.traduzir(Dados.idioma, "COLUNA_FORNECEDOR"); ativa: Dados.ord-inicializacao-coluna == "fornecedor"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "fornecedor"); } }
+                CabecalhoColuna { x: conteudo.x-status; width: conteudo.largura-status; texto: Dados.traduzir(Dados.idioma, "COLUNA_STATUS"); ativa: Dados.ord-inicializacao-coluna == "status"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "status"); } }
+                CabecalhoColuna { x: conteudo.x-impacto; width: conteudo.largura-impacto; texto: Dados.traduzir(Dados.idioma, "COLUNA_IMPACTO_INICIALIZACAO"); ativa: Dados.ord-inicializacao-coluna == "impacto"; descendente: Dados.ord-inicializacao-desc; clicou => { Dados.ordenar-cabecalho("inicializacao", "impacto"); } }
+
+                Rectangle { y: 27px; width: parent.width; height: 1px; background: Tema.linha-grade; }
+
+                DivisorColuna {
+                    x: conteudo.x-nome + conteudo.largura-nome;
+                    largura-inicial: conteudo.largura-nome;
+                    minima: 120px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-inicializacao-nome = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("inicializacao", "nome", largura); }
+                    restaurou => { Dados.largura-inicializacao-nome = 0px; Dados.largura-coluna-mudou("inicializacao", "nome", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-fornecedor + conteudo.largura-fornecedor;
+                    largura-inicial: conteudo.largura-fornecedor;
+                    minima: 80px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-inicializacao-fornecedor = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("inicializacao", "fornecedor", largura); }
+                    restaurou => { Dados.largura-inicializacao-fornecedor = 0px; Dados.largura-coluna-mudou("inicializacao", "fornecedor", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-status + conteudo.largura-status;
+                    largura-inicial: conteudo.largura-status;
+                    minima: 60px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-inicializacao-status = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("inicializacao", "status", largura); }
+                    restaurou => { Dados.largura-inicializacao-status = 0px; Dados.largura-coluna-mudou("inicializacao", "status", 0px); }
+                }
+                DivisorColuna {
+                    x: conteudo.x-impacto + conteudo.largura-impacto;
+                    largura-inicial: conteudo.largura-impacto;
+                    minima: 70px;
+                    maxima: 2000px;
+                    redimensionou(largura) => { Dados.largura-inicializacao-impacto = largura; }
+                    finalizou(largura) => { Dados.largura-coluna-mudou("inicializacao", "impacto", largura); }
+                    restaurou => { Dados.largura-inicializacao-impacto = 0px; Dados.largura-coluna-mudou("inicializacao", "impacto", 0px); }
+                }
+            }
         }
 
         rolagem := ListView {
@@ -38,18 +99,19 @@ export component PaginaInicializacao inherits Rectangle {
             width: parent.width;
             height: parent.height - 52px;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            content-width: conteudo.largura-conteudo;
             content-y <=> Dados.rolagem-inicializacao;
 
             for linha[index] in Dados.inicializacao : Rectangle {
-                width: parent.width;
+                width: conteudo.largura-conteudo;
                 height: 28px;
                 background: Dados.inicializacao-selecionado == index ? Tema.selecionado : transparent;
 
-                Text { x: 8px; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-fornecedor; y: 4px; width: 200px; height: 20px; text: linha.fornecedor; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-status; y: 4px; width: 100px; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
-                Text { x: conteudo.x-impacto; y: 4px; width: 150px; height: 20px; text: linha.impacto; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-nome; y: 4px; width: conteudo.largura-nome; height: 20px; text: linha.nome; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-fornecedor; y: 4px; width: conteudo.largura-fornecedor; height: 20px; text: linha.fornecedor; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-status; y: 4px; width: conteudo.largura-status; height: 20px; text: linha.status; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
+                Text { x: conteudo.x-impacto; y: 4px; width: conteudo.largura-impacto; height: 20px; text: linha.impacto; overflow: elide; font-size: 13px; color: Dados.inicializacao-selecionado == index ? Tema.texto-selecionado : Tema.texto-primario; }
 
                 toque := TouchArea {
                     clicked => { Dados.inicializacao-clicado(index); }

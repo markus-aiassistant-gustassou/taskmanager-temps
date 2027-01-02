@@ -5,6 +5,7 @@ use gt_core::configuracao::Configuracao;
 #[test]
 fn chave_usa_pagina_e_coluna() {
     assert_eq!(chave_coluna("processos", "nome"), "processos.nome");
+    assert_eq!(chave_coluna("servicos", "tipo_inicio"), "servicos.tipo_inicio");
 }
 
 // Largura positiva e arredondada e guardada na chave da coluna.

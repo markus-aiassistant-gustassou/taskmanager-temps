@@ -12,6 +12,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Aplicativos de inicialização**: itens das chaves Run e pastas de inicialização, com o fornecedor resolvido pelo destino dos atalhos, habilitar e desabilitar, propriedades.
 - **Usuários**: todas as sessões interativas do Windows com uso por usuário, desconectar e fazer logoff com confirmação.
 - **Serviços**: lista com PID, descrição, status, tipo de início, conta e grupo; iniciar, parar, reiniciar e abrir Serviços.
+- **Colunas das listas**: nas páginas Processos, Histórico de aplicativos, Aplicativos de inicialização, Usuários, Detalhes e Serviços, arraste a divisória do cabeçalho para redimensionar uma coluna; o duplo clique restaura a largura padrão e as larguras ficam guardadas nas configurações.
 - **Configurações**: tema claro, escuro ou do sistema, página inicial, velocidade de atualização, sempre visível e demais opções. A seção Configurações avançadas permite substituir o Gerenciador de Tarefas do Windows pelo aplicativo e ativar a abertura sem pedir permissão de administrador a cada vez, com passo a passo e estado atual.
 - **Idiomas**: interface em português (Brasil), inglês, espanhol e chinês simplificado, com troca imediata em Configurações, seção Idioma. Por padrão o app segue o idioma de exibição do Windows e usa inglês quando o idioma do sistema não é um dos quatro. O instalador também oferece os quatro idiomas.
 - **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
