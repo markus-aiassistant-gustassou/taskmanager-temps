@@ -78,18 +78,18 @@ export component PaginaConfiguracoes inherits Rectangle {
         width: parent.width - 40px;
         height: parent.height;
         content-width: self.width;
-        content-height: 1938px + (Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px ? 42px : 0px);
+        content-height: secao-avancada.y + secao-avancada.height;
 
         conteudo := Rectangle {
             width: rolagem.width;
             height: rolagem.content-height;
             background: transparent;
 
-            Text { x: 8px; y: 8px; text: Dados.traduzir(Dados.idioma, "CONFIG_APARENCIA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-aparencia := Text { x: 8px; y: 8px; text: Dados.traduzir(Dados.idioma, "CONFIG_APARENCIA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
-            Rectangle {
+            cartao-aparencia := Rectangle {
                 x: 0;
-                y: 34px;
+                y: titulo-aparencia.y + titulo-aparencia.height + 6px;
                 width: parent.width;
                 height: 92px;
                 border-radius: 6px;
@@ -112,11 +112,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            Text { x: 8px; y: 142px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-idioma := Text { x: 8px; y: cartao-aparencia.y + cartao-aparencia.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
-            Rectangle {
+            cartao-idioma := Rectangle {
                 x: 0;
-                y: 168px;
+                y: titulo-idioma.y + titulo-idioma.height + 6px;
                 width: parent.width;
                 height: 128px;
                 border-radius: 6px;
@@ -149,11 +149,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            Text { x: 8px; y: 312px; text: Dados.traduzir(Dados.idioma, "CONFIG_GERAL"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-geral := Text { x: 8px; y: cartao-idioma.y + cartao-idioma.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_GERAL"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
-            Rectangle {
+            cartao-pagina := Rectangle {
                 x: 0;
-                y: 338px;
+                y: titulo-geral.y + titulo-geral.height + 6px;
                 width: parent.width;
                 height: 92px;
                 border-radius: 6px;
@@ -177,9 +177,9 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            Rectangle {
+            cartao-velocidade := Rectangle {
                 x: 0;
-                y: 438px;
+                y: cartao-pagina.y + cartao-pagina.height + 8px;
                 width: parent.width;
                 height: 92px;
                 border-radius: 6px;
@@ -202,9 +202,9 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            Rectangle {
+            cartao-janelas := Rectangle {
                 x: 0;
-                y: 538px;
+                y: cartao-velocidade.y + cartao-velocidade.height + 8px;
                 width: parent.width;
                 height: 138px;
                 border-radius: 6px;
@@ -218,11 +218,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_OCULTAR_AO_MINIMIZAR"); marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
             }
 
-            Text { x: 8px; y: 692px; text: Dados.traduzir(Dados.idioma, "CONFIG_OUTRAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-outras := Text { x: 8px; y: cartao-janelas.y + cartao-janelas.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_OUTRAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
-            Rectangle {
+            cartao-outras := Rectangle {
                 x: 0;
-                y: 718px;
+                y: titulo-outras.y + titulo-outras.height + 6px;
                 width: parent.width;
                 height: 180px;
                 border-radius: 6px;
@@ -237,11 +237,11 @@ export component PaginaConfiguracoes inherits Rectangle {
                 Caixa { x: 16px; y: 126px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_INICIAR_WINDOWS"); marcado: Dados.config-iniciar-windows; clicou => { Dados.config-opcao-mudou("IniciarComWindows", !Dados.config-iniciar-windows); } }
             }
 
-            Text { x: 8px; y: 914px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMPERATURAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-temperaturas := Text { x: 8px; y: cartao-outras.y + cartao-outras.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMPERATURAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
-            Rectangle {
+            cartao-temperaturas := Rectangle {
                 x: 0;
-                y: 940px;
+                y: titulo-temperaturas.y + titulo-temperaturas.height + 6px;
                 width: parent.width;
                 height: 118px;
                 border-radius: 6px;
@@ -267,12 +267,12 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            Text { x: 8px; y: 1074px; text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACOES"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            titulo-atualizacoes := Text { x: 8px; y: cartao-temperaturas.y + cartao-temperaturas.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACOES"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
 
             cartao-atualizacoes := Rectangle {
                 property <bool> empilhar-baixar: Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px;
                 x: 0;
-                y: 1100px;
+                y: titulo-atualizacoes.y + titulo-atualizacoes.height + 6px;
                 width: parent.width;
                 height: 132px + (self.empilhar-baixar ? 42px : 0px);
                 border-radius: 6px;
@@ -312,7 +312,7 @@ export component PaginaConfiguracoes inherits Rectangle {
                 }
             }
 
-            SecaoAvancada { x: 0; y: 1248px; width: parent.width; }
+            secao-avancada := SecaoAvancada { x: 0; y: cartao-atualizacoes.y + cartao-atualizacoes.height + 16px; width: parent.width; }
         }
     }
 }
