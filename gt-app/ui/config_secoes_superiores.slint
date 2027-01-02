@@ -1,0 +1,185 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { TituloSecao, Chip, Caixa } from "config_componentes.slint";
+
+// Aparência: tema do aplicativo em cartão de altura automática.
+export component SecaoAparencia inherits VerticalLayout {
+    spacing: 6px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_APARENCIA"); }
+
+    Rectangle {
+        height: corpo.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_APP"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_SISTEMA"); selecionado: Dados.config-tema == "Sistema"; clicou => { Dados.config-tema-mudou("Sistema"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_CLARO"); selecionado: Dados.config-tema == "Claro"; clicou => { Dados.config-tema-mudou("Claro"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_ESCURO"); selecionado: Dados.config-tema == "Escuro"; clicou => { Dados.config-tema-mudou("Escuro"); } }
+            }
+        }
+    }
+}
+
+// Idioma: duas linhas de opções que crescem com o texto.
+export component SecaoIdioma inherits VerticalLayout {
+    spacing: 6px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA"); }
+
+    Rectangle {
+        height: corpo.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_APP"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_WINDOWS"); selecionado: Dados.config-idioma == "Sistema"; clicou => { Dados.config-idioma-mudou("Sistema"); } }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_PORTUGUES"); selecionado: Dados.config-idioma == "pt-BR"; clicou => { Dados.config-idioma-mudou("pt-BR"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_INGLES"); selecionado: Dados.config-idioma == "en"; clicou => { Dados.config-idioma-mudou("en"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_ESPANHOL"); selecionado: Dados.config-idioma == "es"; clicou => { Dados.config-idioma-mudou("es"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_CHINES"); selecionado: Dados.config-idioma == "zh-CN"; clicou => { Dados.config-idioma-mudou("zh-CN"); } }
+            }
+        }
+    }
+}
+
+// Geral: página inicial, velocidade e gerenciamento de janelas.
+export component SecaoGeral inherits VerticalLayout {
+    spacing: 8px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_GERAL"); }
+
+    Rectangle {
+        height: corpo-pagina.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo-pagina := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_INICIAL"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_PROCESSOS"); selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DESEMPENHO"); selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_TEMPERATURAS"); selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DETALHES"); selecionado: Dados.config-pagina-inicial == "Detalhes"; clicou => { Dados.config-pagina-mudou("Detalhes"); } }
+            }
+        }
+    }
+
+    Rectangle {
+        height: corpo-velocidade.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo-velocidade := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_NORMAL"); selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_RAPIDA"); selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
+                Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_LENTA"); selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
+            }
+        }
+    }
+
+    Rectangle {
+        height: corpo-janelas.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo-janelas := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 6px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_JANELAS"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_SEMPRE_VISIVEL"); marcado: Dados.config-sempre-visivel; clicou => { Dados.config-opcao-mudou("SempreVisivel", !Dados.config-sempre-visivel); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_MINIMIZAR_EM_USO"); marcado: Dados.config-minimizar-em-uso; clicou => { Dados.config-opcao-mudou("MinimizarEmUso", !Dados.config-minimizar-em-uso); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_OCULTAR_AO_MINIMIZAR"); marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
+        }
+    }
+}
+
+// Outras opções: caixas de seleção que empurram o cartão para baixo quando o rótulo quebra.
+export component SecaoOutrasOpcoes inherits VerticalLayout {
+    spacing: 6px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_OUTRAS"); }
+
+    Rectangle {
+        height: corpo.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 6px;
+
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_NOME_COMPLETO"); marcado: Dados.config-nome-completo; clicou => { Dados.config-opcao-mudou("MostrarNomeCompletoDaConta", !Dados.config-nome-completo); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_HISTORICO_TODOS"); marcado: Dados.config-historico-todos; clicou => { Dados.config-opcao-mudou("MostrarHistoricoDeTodosOsProcessos", !Dados.config-historico-todos); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_PERGUNTAR_EFICIENCIA"); marcado: Dados.config-perguntar-eficiencia; clicou => { Dados.config-opcao-mudou("PerguntarAntesDoModoDeEficiencia", !Dados.config-perguntar-eficiencia); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_SELECIONADO"); marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_INICIAR_WINDOWS"); marcado: Dados.config-iniciar-windows; clicou => { Dados.config-opcao-mudou("IniciarComWindows", !Dados.config-iniciar-windows); } }
+        }
+    }
+}

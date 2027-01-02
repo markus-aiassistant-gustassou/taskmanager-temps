@@ -88,21 +88,22 @@
 | `configuracao_sem_larguras_usa_mapa_vazio` | 209-215 | none | Configuracao sem a chave de larguras continua valendo, com o mapa vazio. |
 | `configuracao_sem_abertura_sem_admin_usa_verdadeiro` | 219-235 | none | Configuracao antiga sem a opcao de abertura abre sem pedir administrador por padrao. |
 | `larguras_de_colunas_ida_e_volta` | 239-257 | none | As larguras personalizadas das colunas sobrevivem a gravacao e leitura. |
+| `atualizacao_dispensada_ida_e_volta` | 261-277 | none | A versao com banner fechado e guardada e arquivo antigo carrega vazio. |
 
 ### `configuracao.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `criar_temporario` | 14-40 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 137-163 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 168-174 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.retangulo_janela` | 177-186 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
-| `Configuracao.limite_alerta_efetivo` | 189-197 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
-| `Configuracao.caminho_padrao` | 200-206 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 213-215 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 222-229 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 236-238 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 249-270 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `Configuracao.default` | 140-167 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 172-178 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 181-190 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.limite_alerta_efetivo` | 193-201 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
+| `Configuracao.caminho_padrao` | 204-210 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 217-219 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 226-233 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 240-242 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 253-274 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 

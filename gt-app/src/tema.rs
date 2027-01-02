@@ -30,6 +30,9 @@ struct Paleta {
     aviso_fundo: u32,
     aviso_borda: u32,
     aviso_texto: u32,
+    atualizacao_fundo: u32,
+    atualizacao_borda: u32,
+    atualizacao_texto: u32,
     desabilitado: u32,
     cartao_borda: u32,
     controle_fundo: u32,
@@ -67,6 +70,9 @@ const CLARO: Paleta = Paleta {
     aviso_fundo: 0xFEF3C7,
     aviso_borda: 0xC9A227,
     aviso_texto: 0x713F12,
+    atualizacao_fundo: 0xE6F2FB,
+    atualizacao_borda: 0xB8D9F0,
+    atualizacao_texto: 0x0D3B66,
     desabilitado: 0x9A9A9A,
     cartao_borda: 0xDEDEDE,
     controle_fundo: 0xFFFFFF,
@@ -104,6 +110,9 @@ const ESCURO: Paleta = Paleta {
     aviso_fundo: 0x332B1A,
     aviso_borda: 0x7A5A1F,
     aviso_texto: 0xF0D49A,
+    atualizacao_fundo: 0x122A3A,
+    atualizacao_borda: 0x245573,
+    atualizacao_texto: 0xD7EEFF,
     desabilitado: 0x6E6E6E,
     cartao_borda: 0x3A3A3A,
     controle_fundo: 0x2B2B2B,
@@ -144,6 +153,9 @@ fn alto_contraste() -> Paleta {
         aviso_fundo: sistema.janela,
         aviso_borda: sistema.moldura,
         aviso_texto: sistema.texto,
+        atualizacao_fundo: sistema.janela,
+        atualizacao_borda: sistema.moldura,
+        atualizacao_texto: sistema.texto,
         desabilitado: sistema.texto_cinza,
         cartao_borda: sistema.moldura,
         controle_fundo: sistema.janela,
@@ -200,6 +212,9 @@ pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
     tema.set_aviso_fundo(cor(paleta.aviso_fundo));
     tema.set_aviso_borda(cor(paleta.aviso_borda));
     tema.set_aviso_texto(cor(paleta.aviso_texto));
+    tema.set_atualizacao_fundo(cor(paleta.atualizacao_fundo));
+    tema.set_atualizacao_borda(cor(paleta.atualizacao_borda));
+    tema.set_atualizacao_texto(cor(paleta.atualizacao_texto));
     tema.set_desabilitado(cor(paleta.desabilitado));
     tema.set_cartao_borda(cor(paleta.cartao_borda));
     tema.set_controle_fundo(cor(paleta.controle_fundo));
@@ -267,6 +282,12 @@ mod test {
             assert!(
                 razao_aviso >= 4.5,
                 "contraste do aviso {razao_aviso:.2} abaixo de 4.5"
+            );
+            let razao_atualizacao =
+                contraste(paleta.atualizacao_texto, paleta.atualizacao_fundo);
+            assert!(
+                razao_atualizacao >= 4.5,
+                "contraste da atualizacao {razao_atualizacao:.2} abaixo de 4.5"
             );
         }
     }

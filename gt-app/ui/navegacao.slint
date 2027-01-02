@@ -115,6 +115,8 @@ export component BarraLateral inherits Rectangle {
             indice: 8;
             selecionado: root.pagina-atual == 8;
             recolhido: root.colapsada;
+            aviso: Dados.atualizacao-disponivel;
+            rotulo-acessivel: Dados.atualizacao-disponivel ? Dados.traduzir(Dados.idioma, "PAGINA_CONFIGURACOES_AVISO") : "";
             clicou(i) => { root.navegou(i); }
         }
 

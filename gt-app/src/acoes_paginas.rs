@@ -38,6 +38,7 @@ fn iniciar_download(ui: &MainWindow, est: &mut EstadoApp) {
         porcentagem: 0,
     };
     idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+    idioma_app::aplicar_aviso_atualizacao(&dados, est);
     est.paginas
         .atual_worker
         .pedir(PedidoAtualizacao::Baixar { info, progresso });

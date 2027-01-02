@@ -300,6 +300,10 @@ pub struct EstadoPaginas {
     pub atual_baixando: bool,
     pub atual_progresso: Option<Arc<AtomicU32>>,
     pub atualizacao_status: StatusAtualizacao,
+    /// Ha versao nova instalavel conhecida na sessao.
+    pub atual_disponivel: bool,
+    /// A verificacao em andamento foi pedida pelo botao, nao pela abertura.
+    pub atual_manual: bool,
     /// Notas das releases publicadas, buscadas sob demanda.
     pub notas_worker: Trabalhador<(), Result<Vec<InfoAtualizacao>, ErroAtualizacao>>,
     pub notas_pendente: bool,

@@ -1,0 +1,105 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { TituloSecao, Chip, Caixa, BotaoAcao } from "config_componentes.slint";
+
+// Alertas de temperatura: caixa, limite e opções em fluxo.
+export component SecaoTemperaturas inherits VerticalLayout {
+    spacing: 6px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_TEMPERATURAS"); }
+
+    Rectangle {
+        height: corpo.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Caixa { texto: Dados.traduzir(Dados.idioma, "CONFIG_ALERTAR_TEMPERATURA"); marcado: Dados.config-alertar-temperatura; clicou => { Dados.config-opcao-mudou("AlertarTemperatura", !Dados.config-alertar-temperatura); } }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_LIMITE_ALERTA"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Chip { texto: "70 °C"; selecionado: Dados.config-limite-alerta == 70; clicou => { Dados.config-limite-alerta-mudou(70); } }
+                Chip { texto: "75 °C"; selecionado: Dados.config-limite-alerta == 75; clicou => { Dados.config-limite-alerta-mudou(75); } }
+                Chip { texto: "80 °C"; selecionado: Dados.config-limite-alerta == 80; clicou => { Dados.config-limite-alerta-mudou(80); } }
+                Chip { texto: "85 °C"; selecionado: Dados.config-limite-alerta == 85; clicou => { Dados.config-limite-alerta-mudou(85); } }
+                Chip { texto: "90 °C"; selecionado: Dados.config-limite-alerta == 90; clicou => { Dados.config-limite-alerta-mudou(90); } }
+                Chip { texto: "95 °C"; selecionado: Dados.config-limite-alerta == 95; clicou => { Dados.config-limite-alerta-mudou(95); } }
+            }
+        }
+    }
+}
+
+// Atualizações: o cartão e o botão azul entram no fluxo vertical e nunca cobrem a seção seguinte.
+export component SecaoAtualizacoes inherits VerticalLayout {
+    spacing: 6px;
+
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACOES"); }
+
+    cartao := Rectangle {
+        property <bool> empilhar: self.width < 548px;
+        height: corpo.preferred-height + 28px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Tema.borda;
+        background: Tema.cartao;
+
+        corpo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 10px;
+
+            Text { width: parent.width; text: Dados.versao-instalada; wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.atualizacao-status; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+
+                BotaoAcao {
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_VERIFICAR");
+                    largura-minima: 160px;
+                    habilitado: !Dados.atualizacao-baixando;
+                    clicou => { Dados.verificar-atualizacao(); }
+                }
+
+                BotaoAcao {
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_NOTAS");
+                    largura-minima: 170px;
+                    clicou => { Dados.abrir-notas-atualizacao(); }
+                }
+
+                if Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && !cartao.empilhar: BotaoAcao {
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR");
+                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR_ACESSIVEL");
+                    largura-minima: 150px;
+                    destaque: true;
+                    clicou => { Dados.instalar-atualizacao(); }
+                }
+            }
+
+            if Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && cartao.empilhar: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+
+                BotaoAcao {
+                    texto: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR");
+                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR_ACESSIVEL");
+                    largura-minima: 150px;
+                    destaque: true;
+                    clicou => { Dados.instalar-atualizacao(); }
+                }
+            }
+        }
+    }
+}

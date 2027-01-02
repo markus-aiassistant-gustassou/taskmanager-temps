@@ -16,6 +16,7 @@ mod copiar;
 mod config_avancada;
 mod dialogos;
 mod dica_bandeja;
+mod diagnostico_interface;
 mod estado;
 mod estado_paginas;
 mod estado_paginas_novo;
@@ -137,10 +138,6 @@ fn executar(
     config_avancada::registrar(&ui, &estado);
     callbacks_dialogos::registrar_callbacks_dialogos(&ui, &estado);
     notas::registrar(&ui, &estado);
-    // Captura diagnostica: GT_ABRIR_NOTAS abre a janela de notas ao iniciar.
-    if std::env::var_os("GT_ABRIR_NOTAS").is_some() {
-        ui.global::<Dados>().invoke_abrir_notas_atualizacao();
-    }
     let (tema_config, sempre_visivel, pagina_inicial, barra_recolhida) = {
         let est = estado.borrow();
         (
@@ -169,6 +166,8 @@ fn executar(
             }
         }
     });
+
+    diagnostico_interface::preparar_janela(&ui);
 
     let estado_barra = Rc::clone(&estado);
     ui.on_barra_mudou(move |recolhida| {
@@ -341,6 +340,7 @@ fn executar(
     }
     ui.show()?;
     marcas::marcar("janela_mostrada");
+    diagnostico_interface::iniciar_atualizacao(&ui, &estado);
     // Captura diagnostica para testes visuais: GT_CAPTURA=<arquivo.ppm> e
     // GT_CAPTURA_MS=<atraso> salvam um instantaneo e fecham o aplicativo.
     let timer_captura = Timer::default();

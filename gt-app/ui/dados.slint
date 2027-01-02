@@ -281,6 +281,8 @@ export global Dados {
     in-out property <string> atualizacao-status: "";
     in-out property <bool> atualizacao-disponivel: false;
     in-out property <bool> atualizacao-baixando: false;
+    in-out property <bool> atualizacao-banner-visivel: false;
+    in-out property <string> atualizacao-banner-texto: "";
     in-out property <[NotaAtualizacao]> notas-atualizacao: [];
     in-out property <bool> notas-carregando: false;
     in-out property <string> notas-erro: "";
@@ -310,6 +312,7 @@ export global Dados {
     callback exportar-historico();
     callback verificar-atualizacao();
     callback instalar-atualizacao();
+    callback fechar-aviso-atualizacao();
     callback abrir-notas-atualizacao();
     callback acao-cabecalho(string);
     callback menu-contexto(string, int, length, length);

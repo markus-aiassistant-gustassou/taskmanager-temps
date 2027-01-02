@@ -255,3 +255,23 @@ fn larguras_de_colunas_ida_e_volta() {
     assert!(texto.contains("\"LargurasDasColunas\""));
     assert!(texto.contains("\"processos.nome\""));
 }
+
+// A versao com banner fechado e guardada e arquivo antigo carrega vazio.
+#[test]
+fn atualizacao_dispensada_ida_e_volta() {
+    let antiga: Configuracao =
+        serde_json::from_str("{\"Tema\":\"Claro\"}").expect("carregar sem a chave");
+    assert_eq!(antiga.atualizacao_dispensada, "");
+    let mut caminho = std::env::temp_dir();
+    caminho.push(format!("gt-config-dispensada-{}.json", std::process::id()));
+    let cfg = Configuracao {
+        atualizacao_dispensada: "0.21.4".to_string(),
+        ..Default::default()
+    };
+    cfg.salvar_em(&caminho).expect("salvar");
+    let lida = Configuracao::carregar_de(&caminho).expect("carregar");
+    let _ = std::fs::remove_file(&caminho);
+    assert_eq!(lida.atualizacao_dispensada, "0.21.4");
+    let texto = serde_json::to_string(&lida).expect("serializar");
+    assert!(texto.contains("\"AtualizacaoDispensada\""));
+}

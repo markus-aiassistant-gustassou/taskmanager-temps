@@ -1,0 +1,66 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { BotaoCabecalho } from "componentes.slint";
+import { BotaoAcao } from "config_componentes.slint";
+
+// Banner no topo das Configurações, com versão disponível, ação e fechamento.
+export component BannerAtualizacao inherits Rectangle {
+    height: conteudo.preferred-height + 28px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Tema.atualizacao-borda;
+    background: Tema.atualizacao-fundo;
+
+    conteudo := VerticalLayout {
+        x: 16px;
+        y: 14px;
+        width: parent.width - 32px;
+        height: self.preferred-height;
+        spacing: 10px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            cross-axis-alignment: start;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+
+                Text {
+                    text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACAO_DISPONIVEL_TITULO");
+                    wrap: word-wrap;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Tema.atualizacao-texto;
+                }
+
+                Text {
+                    text: Dados.atualizacao-banner-texto;
+                    wrap: word-wrap;
+                    font-size: 12px;
+                    color: Tema.atualizacao-texto;
+                }
+            }
+
+            BotaoCabecalho {
+                width: 36px;
+                height: 32px;
+                icone: "\u{E8BB}";
+                rotulo-acessivel: Dados.traduzir(Dados.idioma, "CONFIG_FECHAR_AVISO_ATUALIZACAO");
+                clicou => { Dados.fechar-aviso-atualizacao(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+
+            BotaoAcao {
+                texto: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZAR");
+                largura-minima: 110px;
+                destaque: true;
+                clicou => { Dados.instalar-atualizacao(); }
+            }
+        }
+    }
+}

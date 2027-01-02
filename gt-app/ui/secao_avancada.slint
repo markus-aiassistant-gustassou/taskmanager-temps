@@ -1,61 +1,77 @@
 import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { BotaoCabecalho } from "componentes.slint";
+import { TituloSecao, BotaoAcao } from "config_componentes.slint";
 
-export component SecaoAvancada inherits Rectangle {
-    height: 690px;
-    background: transparent;
+// Configurações avançadas: cada texto e botão ocupa seu próprio espaço no fluxo.
+export component SecaoAvancada inherits VerticalLayout {
+    spacing: 8px;
 
-    Text { x: 8px; y: 0; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+    TituloSecao { text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO"); }
 
     Rectangle {
-        x: 0;
-        y: 26px;
-        width: parent.width;
-        height: 300px;
+        height: corpo-substituicao.preferred-height + 28px;
         border-radius: 6px;
         border-width: 1px;
         border-color: Tema.borda;
         background: Tema.cartao;
 
-        Text { x: 16px; y: 12px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_TITULO"); font-size: 13px; color: Tema.texto-primario; }
-        Text { x: 16px; y: 34px; width: parent.width - 32px; text: Dados.avancado-substituicao-estado; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        Text { x: 16px; y: 72px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        Text { x: 16px; y: 128px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_PASSOS"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        Text { x: 16px; y: 200px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_AVISO"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        BotaoCabecalho {
+        corpo-substituicao := VerticalLayout {
             x: 16px;
-            y: 256px;
-            width: 240px;
-            texto: Dados.avancado-substituicao-botao;
-            rotulo-acessivel: Dados.avancado-substituicao-botao;
-            habilitado: Dados.avancado-substituicao-habilitado;
-            clicou => { Dados.avancado-substituicao-alternar(); }
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_TITULO"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.avancado-substituicao-estado; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_PASSOS"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_SUBSTITUIR_AVISO"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                BotaoAcao {
+                    texto: Dados.avancado-substituicao-botao;
+                    rotulo-acessivel: Dados.avancado-substituicao-botao;
+                    largura-minima: 240px;
+                    habilitado: Dados.avancado-substituicao-habilitado;
+                    clicou => { Dados.avancado-substituicao-alternar(); }
+                }
+            }
         }
     }
 
     Rectangle {
-        x: 0;
-        y: 338px;
-        width: parent.width;
-        height: 340px;
+        height: corpo-abertura.preferred-height + 28px;
         border-radius: 6px;
         border-width: 1px;
         border-color: Tema.borda;
         background: Tema.cartao;
 
-        Text { x: 16px; y: 12px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_TITULO"); font-size: 13px; color: Tema.texto-primario; }
-        Text { x: 16px; y: 34px; width: parent.width - 32px; text: Dados.avancado-abertura-estado; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        Text { x: 16px; y: 72px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        Text { x: 16px; y: 166px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_PASSOS"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-        BotaoCabecalho {
+        corpo-abertura := VerticalLayout {
             x: 16px;
-            y: 292px;
-            width: 180px;
-            texto: Dados.avancado-abertura-botao;
-            rotulo-acessivel: Dados.avancado-abertura-botao;
-            habilitado: Dados.avancado-abertura-habilitado;
-            clicou => { Dados.avancado-abertura-alternar(); }
+            y: 14px;
+            width: parent.width - 32px;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_TITULO"); wrap: word-wrap; font-size: 13px; color: Tema.texto-primario; }
+            Text { width: parent.width; text: Dados.avancado-abertura-estado; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_DESC"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+            Text { width: parent.width; text: Dados.traduzir(Dados.idioma, "CONFIG_AVANCADO_ABERTURA_PASSOS"); wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                BotaoAcao {
+                    texto: Dados.avancado-abertura-botao;
+                    rotulo-acessivel: Dados.avancado-abertura-botao;
+                    largura-minima: 180px;
+                    habilitado: Dados.avancado-abertura-habilitado;
+                    clicou => { Dados.avancado-abertura-alternar(); }
+                }
+            }
         }
     }
 }

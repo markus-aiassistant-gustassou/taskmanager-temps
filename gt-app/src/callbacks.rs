@@ -8,8 +8,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks_atualizacao::salvar_config;
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{AcaoPendente, PedidoAtualizacao, StatusAtualizacao};
-use crate::idioma_app;
+use crate::estado_paginas::AcaoPendente;
 use crate::modelos_desempenho_cartoes;
 use crate::modelos_listas;
 use crate::paginas::aplicar_config_dados;
@@ -292,17 +291,27 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
             return;
         };
         let mut est = estado_cb.borrow_mut();
-        if est.paginas.atual_pendente || est.paginas.atual_baixando {
+        crate::callbacks_atualizacao::iniciar_verificacao(&ui, &mut est, true);
+    });
+
+    let ui_fraca = ui.as_weak();
+    let estado_cb = Rc::clone(estado);
+    dados.on_fechar_aviso_atualizacao(move || {
+        let Some(ui) = ui_fraca.upgrade() else {
             return;
-        }
-        est.paginas.atual_pendente = true;
-        est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
-        let dados_ui = ui.global::<Dados>();
-        idioma_app::aplicar_status(&dados_ui, est.idioma, &est.paginas.atualizacao_status);
-        dados_ui.set_atualizacao_disponivel(false);
-        est.paginas
-            .atual_worker
-            .pedir(PedidoAtualizacao::Verificar(env!("CARGO_PKG_VERSION").to_string()));
+        };
+        let mut est = estado_cb.borrow_mut();
+        let Some(versao) = est
+            .paginas
+            .atual_info
+            .as_ref()
+            .map(|info| info.versao.clone())
+        else {
+            return;
+        };
+        est.config.atualizacao_dispensada = versao;
+        crate::callbacks_atualizacao::salvar_config(&mut est);
+        crate::idioma_app::aplicar_aviso_atualizacao(&ui.global::<Dados>(), &est);
     });
 
     let ui_fraca = ui.as_weak();

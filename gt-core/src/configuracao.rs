@@ -120,6 +120,9 @@ pub struct Configuracao {
     /// Abrir sem pedir permissão de administrador, usando tarefa agendada.
     #[serde(rename = "AbrirSemPedirAdministrador")]
     pub abrir_sem_pedir_admin: bool,
+    /// Versão cujo banner de atualização foi fechado pelo usuário.
+    #[serde(rename = "AtualizacaoDispensada")]
+    pub atualizacao_dispensada: String,
     /// Larguras personalizadas das colunas, em pixels lógicos, por chave "pagina.coluna".
     #[serde(rename = "LargurasDasColunas")]
     pub larguras_colunas: BTreeMap<String, i32>,
@@ -158,6 +161,7 @@ impl Default for Configuracao {
             limite_alerta_temperatura_c: 85,
             iniciar_com_windows: false,
             abrir_sem_pedir_admin: true,
+            atualizacao_dispensada: String::new(),
             larguras_colunas: BTreeMap::new(),
         }
     }

@@ -17,6 +17,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 - **Idiomas**: interface em português (Brasil), inglês, espanhol e chinês simplificado, com troca imediata em Configurações, seção Idioma. Por padrão o app segue o idioma de exibição do Windows e usa inglês quando o idioma do sistema não é um dos quatro. O instalador também oferece os quatro idiomas.
 - **Ícone próprio**: marca do aplicativo (quadrado azul com pulso branco) no executável, na janela, na bandeja e nos atalhos.
 - **Notas de atualização**: botão ao lado de Verificar atualizações que mostra o histórico de versões com as notas de cada release, das mais novas para as mais antigas.
+- **Aviso de atualização**: ao abrir, o app instalado consulta o GitHub uma vez. Se houver versão nova para instalar, uma bolinha azul aparece na engrenagem de Configurações e um banner azul no topo da página oferece Atualizar. Fechar o banner esconde o aviso só daquela versão; a bolinha continua até a atualização. A cópia portátil mantém o aviso apenas no cartão de Atualizações.
 
 - **Histórico de aplicativos**: uso dos últimos 30 dias por aplicativo (tempo de CPU, rede e notificações), lido do banco SRUM do Windows pela `srumapi.dll`, a mesma fonte do Gerenciador de Tarefas. Mostra o usuário atual e as contas de sistema quando o programa roda como administrador; a opção "Mostrar histórico de todos os processos" nas Configurações alterna entre todos os aplicativos e somente pacotes, como no original. A leitura depende do serviço de Política de Diagnóstico (DPS) do Windows estar em execução; sem ele, a página mostra um aviso e o restante do programa continua funcionando.
 
@@ -24,7 +25,7 @@ Gerenciador de tarefas alternativo para Windows 11, com a aparência do Gerencia
 
 Baixe `taskmanager-temps-setup.exe` da release mais recente e instale. O programa entra em `C:\Program Files\Gerenciador de Temperaturas`, com atalhos na Área de Trabalho e no Menu Iniciar, e aparece em Aplicativos instalados, de onde pode ser desinstalado. A release também traz o `taskmanager-temps.exe` portátil, para quem prefere não instalar, e o arquivo `taskmanager-temps-licencas.zip` com os avisos e as licenças dos drivers de terceiros usados pelo executável.
 
-Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar baixa o instalador pelo app com nome temporário aleatório, confere tamanho e SHA-256 enquanto o arquivo fica travado e instala fechando e reabrindo o programa. Se a instalação registrada for por usuário, a atualização usa `/CURRENTUSER`. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
+Com o programa instalado, dá para atualizar por ele mesmo: página Configurações, cartão Atualizações, botão Verificar atualizações. Se houver versão nova, o botão Baixar e instalar ou o banner no topo baixa o instalador pelo app com nome temporário aleatório, confere tamanho e SHA-256 enquanto o arquivo fica travado e instala fechando e reabrindo o programa. Se a instalação registrada for por usuário, a atualização usa `/CURRENTUSER`. Ao lado de Verificar atualizações, o botão Notas de atualização abre o histórico de versões com as notas publicadas em cada release, das mais novas para as mais antigas.
 
 Nomes, descrições e outras informações fornecidas pelo Windows (processos, serviços, arquivos e hardware) aparecem no idioma do sistema operacional. O texto das notas de atualização continua vindo do GitHub no idioma em que foi publicado, normalmente português; os botões e títulos da janela de notas são traduzidos.
 
@@ -39,7 +40,7 @@ Nomes, descrições e outras informações fornecidas pelo Windows (processos, s
 
 - Sensores: leitura direta feita pelo programa, sem biblioteca de terceiros de sensor: PawnIO/MSR para processador Intel e PawnIO/SMN para processador AMD Ryzen, chip ITE via HAWK para a placa-mãe, NVAPI e nvidia-smi para a GPU e NVMe/SMART para os discos.
 - Configurações: `%LOCALAPPDATA%\GerenciadorTemperaturas\configuracoes.json`.
-- Nenhum dado pessoal sai do computador. Ao clicar em Verificar atualizações ou Notas de atualização, o programa consulta a página de releases no GitHub; o instalador só é baixado quando você confirma em Baixar e instalar.
+- Nenhum dado pessoal sai do computador. Ao abrir, ao clicar em Verificar atualizações ou em Notas de atualização, o programa consulta a página de releases no GitHub; o instalador só é baixado quando você confirma em Atualizar ou Baixar e instalar.
 
 ## Compilar
 
@@ -69,7 +70,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.21.3 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.21.4 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.

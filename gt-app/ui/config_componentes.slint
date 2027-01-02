@@ -1,0 +1,112 @@
+import { Tema } from "tema.slint";
+
+// Titulo de secao que acompanha a largura e cresce quando o texto quebra.
+export component TituloSecao inherits Text {
+    wrap: word-wrap;
+    font-size: 16px;
+    font-weight: 600;
+    color: Tema.texto-primario;
+}
+
+// Opcao curta em formato de pilula.
+export component Chip inherits Rectangle {
+    in property <string> texto;
+    in property <bool> selecionado: false;
+    callback clicou();
+
+    height: 30px;
+    width: rotulo.width + 24px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.selecionado ? Tema.destaque : Tema.controle-borda;
+    background: root.selecionado ? Tema.destaque : Tema.controle-fundo;
+    accessible-role: button;
+    accessible-label: root.texto;
+
+    rotulo := Text {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: root.selecionado ? Tema.destaque-texto : Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}
+
+// Botao de acao com largura conforme o rotulo e destaque azul quando pedido.
+export component BotaoAcao inherits Rectangle {
+    in property <string> texto;
+    in property <string> rotulo-acessivel: "";
+    in property <bool> destaque: false;
+    in property <bool> habilitado: true;
+    in property <length> largura-minima: 160px;
+    callback clicou();
+
+    height: 32px;
+    width: max(root.largura-minima, rotulo.width + 28px);
+    border-radius: 4px;
+    background: !root.habilitado ? Tema.controle-fundo
+        : root.destaque
+            ? (toque.pressed ? Tema.primario-pressionado : (toque.has-hover ? Tema.primario-hover : Tema.destaque))
+            : (toque.pressed ? Tema.selecionado : (toque.has-hover ? Tema.hover : transparent));
+    accessible-role: button;
+    accessible-label: root.rotulo-acessivel == "" ? root.texto : root.rotulo-acessivel;
+
+    rotulo := Text {
+        x: 14px;
+        y: (parent.height - self.height) / 2;
+        text: root.texto;
+        font-size: 13px;
+        color: !root.habilitado ? Tema.desabilitado : (root.destaque ? Tema.destaque-texto : Tema.texto-primario);
+    }
+
+    toque := TouchArea {
+        enabled: root.habilitado;
+        clicked => { root.clicou(); }
+    }
+}
+
+// Caixa de selecao cujo rotulo pode ocupar mais de uma linha.
+export component Caixa inherits Rectangle {
+    in property <string> texto;
+    in property <bool> marcado: false;
+    callback clicou();
+
+    height: max(26px, rotulo.preferred-height + 4px);
+    accessible-role: checkbox;
+    accessible-label: root.texto;
+
+    Rectangle {
+        x: 0;
+        y: 2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border-width: 1px;
+        border-color: Tema.controle-borda;
+        background: root.marcado ? Tema.destaque : Tema.controle-fundo;
+
+        if root.marcado: Text {
+            text: "✓";
+            color: Tema.destaque-texto;
+            font-size: 12px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    rotulo := Text {
+        x: 28px;
+        y: 0;
+        width: parent.width - 28px;
+        text: root.texto;
+        wrap: word-wrap;
+        font-size: 13px;
+        color: Tema.texto-primario;
+    }
+
+    toque := TouchArea { clicked => { root.clicou(); } }
+}

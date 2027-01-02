@@ -13,6 +13,7 @@ catalogo! {
     PAGINA_DETALHES: "Detalhes" | "Details" | "Detalles" | "详细信息",
     PAGINA_SERVICOS: "Serviços" | "Services" | "Servicios" | "服务",
     PAGINA_CONFIGURACOES: "Configurações" | "Settings" | "Configuración" | "设置",
+    PAGINA_CONFIGURACOES_AVISO: "Configurações, atualização disponível" | "Settings, update available" | "Configuración, actualización disponible" | "设置，有可用更新",
     BASE_MENU: "Menu" | "Menu" | "Menú" | "菜单",
     BASE_PESQUISAR: "Pesquisar" | "Search" | "Buscar" | "搜索",
     BASE_BUSCA_DICA: "Digite um nome, editor ou PID para pesquisar" | "Type a name, publisher, or PID to search" | "Escriba un nombre, editor o PID para buscar" | "输入名称、发布者或 PID 进行搜索",

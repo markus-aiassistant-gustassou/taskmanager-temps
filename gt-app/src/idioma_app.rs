@@ -72,6 +72,31 @@ pub fn aplicar_status(dados: &Dados, idioma: Idioma, status: &StatusAtualizacao)
     dados.set_atualizacao_status(texto(status_texto(idioma, status)));
 }
 
+/// Texto do banner quando existe uma versao nova disponivel.
+pub fn texto_aviso_atualizacao(idioma: Idioma, versao: &str) -> String {
+    idioma::formatar(idioma, erros::ATUALIZACAO_DISPONIVEL, &[versao])
+}
+
+/// Atualiza o banner de atualizacao conforme disponibilidade, download e dispensa.
+pub(crate) fn aplicar_aviso_atualizacao(dados: &Dados, est: &EstadoApp) {
+    let versao = est.paginas.atual_info.as_ref().map(|info| info.versao.as_str());
+    let visivel = crate::callbacks_atualizacao::aviso_deve_aparecer(
+        est.paginas.atual_disponivel,
+        est.paginas.atual_baixando,
+        versao,
+        &est.config.atualizacao_dispensada,
+    );
+    dados.set_atualizacao_banner_visivel(visivel);
+    let aviso = if visivel {
+        versao
+            .map(|versao| texto_aviso_atualizacao(est.idioma, versao))
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
+    dados.set_atualizacao_banner_texto(texto(aviso));
+}
+
 /// Atualiza os textos do menu e da dica da bandeja.
 pub fn textos_bandeja(est: &EstadoApp) {
     if let Some(bandeja) = est.bandeja.as_ref() {
@@ -139,6 +164,7 @@ pub fn aplicar_textos_gerais(ui: &MainWindow, est: &EstadoApp) {
     );
     dados.set_versao_instalada(texto(versao));
     aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+    aplicar_aviso_atualizacao(&dados, est);
     textos_bandeja(est);
 }
 

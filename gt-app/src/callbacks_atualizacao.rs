@@ -3,12 +3,12 @@
 use std::sync::atomic::Ordering;
 
 use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
-use gt_platform::atualizador;
+use gt_platform::atualizador::{self, ErroAtualizacao};
 use gt_platform::diagnostico;
 use slint::ComponentHandle;
 
 use crate::estado::EstadoApp;
-use crate::estado_paginas::{RespostaAtualizacao, StatusAtualizacao};
+use crate::estado_paginas::{PedidoAtualizacao, RespostaAtualizacao, StatusAtualizacao};
 use crate::idioma_app;
 use crate::{Dados, MainWindow};
 
@@ -19,6 +19,73 @@ pub(crate) fn salvar_config(est: &mut EstadoApp) {
     }
 }
 
+/// Diz se o banner de atualizacao deve aparecer.
+pub(crate) fn aviso_deve_aparecer(
+    disponivel: bool,
+    baixando: bool,
+    versao: Option<&str>,
+    dispensada: &str,
+) -> bool {
+    disponivel
+        && !baixando
+        && versao.is_some_and(|valor| !valor.is_empty() && valor != dispensada)
+}
+
+/// Decide o status e a disponibilidade quando a verificacao falha.
+pub(crate) fn efeito_falha_verificacao(
+    manual: bool,
+    disponivel_anterior: bool,
+    status_anterior: &StatusAtualizacao,
+    erro: ErroAtualizacao,
+) -> (bool, StatusAtualizacao) {
+    let status = if manual {
+        StatusAtualizacao::Erro(erro)
+    } else {
+        status_anterior.clone()
+    };
+    (disponivel_anterior, status)
+}
+
+/// Pede uma verificacao no trabalhador, manual pelo botao ou automatica na abertura.
+pub(crate) fn iniciar_verificacao(ui: &MainWindow, est: &mut EstadoApp, manual: bool) {
+    if est.paginas.atual_pendente || est.paginas.atual_baixando {
+        return;
+    }
+    est.paginas.atual_pendente = true;
+    est.paginas.atual_manual = manual;
+    if manual {
+        est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
+        let dados = ui.global::<Dados>();
+        idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+    }
+    est.paginas
+        .atual_worker
+        .pedir(PedidoAtualizacao::Verificar(env!("CARGO_PKG_VERSION").to_string()));
+}
+
+/// Preenche o estado de atualizacao com uma versao simulada para capturas diagnosticas.
+pub(crate) fn simular_atualizacao_disponivel(ui: &MainWindow, est: &mut EstadoApp, versao: &str) {
+    let versao = versao.trim();
+    if versao.is_empty() {
+        return;
+    }
+    est.paginas.atual_info = Some(InfoAtualizacao {
+        tag: format!("v{versao}"),
+        versao: versao.to_string(),
+        ..Default::default()
+    });
+    est.paginas.atual_instalado = true;
+    est.paginas.atual_disponivel = true;
+    est.paginas.atualizacao_status = StatusAtualizacao::Disponivel {
+        versao: versao.to_string(),
+        instalado: true,
+    };
+    let dados = ui.global::<Dados>();
+    idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+    dados.set_atualizacao_disponivel(true);
+    idioma_app::aplicar_aviso_atualizacao(&dados, est);
+}
+
 /// Aplica a resposta do trabalhador de atualização e o progresso do download.
 pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
     let dados = ui.global::<Dados>();
@@ -26,6 +93,8 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
         match resposta {
             RespostaAtualizacao::Verificado(resultado) => {
                 est.paginas.atual_pendente = false;
+                let manual = est.paginas.atual_manual;
+                est.paginas.atual_manual = false;
                 match resultado {
                     Ok((verificacao, instalado, instalacao)) => {
                         est.paginas.atual_instalado = instalado;
@@ -39,17 +108,29 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
                             est.idioma,
                             &est.paginas.atualizacao_status,
                         );
+                        est.paginas.atual_disponivel = disponivel;
                         dados.set_atualizacao_disponivel(disponivel);
                     }
                     Err(erro) => {
                         diagnostico::registrar("Atualizacao.Verificar", &erro.to_string());
-                        est.paginas.atualizacao_status = StatusAtualizacao::Erro(erro);
-                        idioma_app::aplicar_status(
-                            &dados,
-                            est.idioma,
-                            &est.paginas.atualizacao_status,
+                        let anterior = est.paginas.atualizacao_status.clone();
+                        let disponivel_anterior = est.paginas.atual_disponivel;
+                        let (disponivel, status) = efeito_falha_verificacao(
+                            manual,
+                            disponivel_anterior,
+                            &anterior,
+                            erro,
                         );
-                        dados.set_atualizacao_disponivel(false);
+                        est.paginas.atual_disponivel = disponivel;
+                        est.paginas.atualizacao_status = status;
+                        dados.set_atualizacao_disponivel(disponivel);
+                        if manual {
+                            idioma_app::aplicar_status(
+                                &dados,
+                                est.idioma,
+                                &est.paginas.atualizacao_status,
+                            );
+                        }
                     }
                 }
             }
@@ -91,9 +172,10 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
                             est.idioma,
                             &est.paginas.atualizacao_status,
                         );
-                        dados.set_atualizacao_disponivel(
-                            est.paginas.atual_info.is_some() && est.paginas.atual_instalado,
-                        );
+                        let disponivel =
+                            est.paginas.atual_info.is_some() && est.paginas.atual_instalado;
+                        est.paginas.atual_disponivel = disponivel;
+                        dados.set_atualizacao_disponivel(disponivel);
                     }
                 }
             }
@@ -114,6 +196,7 @@ pub(crate) fn receber_atualizacao(ui: &MainWindow, est: &mut EstadoApp) {
             idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
         }
     }
+    idioma_app::aplicar_aviso_atualizacao(&dados, est);
 }
 
 /// Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia.
@@ -192,5 +275,33 @@ mod test {
             }
         );
         assert!(disponivel);
+    }
+
+    // O banner aparece para versao nova, mas nao durante o download nem para versao dispensada.
+    #[test]
+    fn banner_obedece_disponibilidade_download_e_dispensa() {
+        assert!(aviso_deve_aparecer(true, false, Some("0.21.4"), ""));
+        assert!(!aviso_deve_aparecer(false, false, Some("0.21.4"), ""));
+        assert!(!aviso_deve_aparecer(true, true, Some("0.21.4"), ""));
+        assert!(!aviso_deve_aparecer(true, false, Some("0.21.4"), "0.21.4"));
+        assert!(!aviso_deve_aparecer(true, false, None, ""));
+        assert!(aviso_deve_aparecer(true, false, Some("0.21.5"), "0.21.4"));
+    }
+
+    // Falha manual mostra erro sem apagar a atualizacao conhecida; automatica fica silenciosa.
+    #[test]
+    fn falha_da_verificacao_preserva_aviso_e_respeita_modo() {
+        let anterior = StatusAtualizacao::Disponivel {
+            versao: "0.21.4".to_string(),
+            instalado: true,
+        };
+        let erro = ErroAtualizacao::VerificarConexao;
+        let (disponivel, status) =
+            efeito_falha_verificacao(true, true, &anterior, erro.clone());
+        assert!(disponivel);
+        assert_eq!(status, StatusAtualizacao::Erro(erro.clone()));
+        let (disponivel, status) = efeito_falha_verificacao(false, true, &anterior, erro);
+        assert!(disponivel);
+        assert_eq!(status, anterior);
     }
 }

@@ -21,10 +21,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `iniciar_download` | 24-44 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
-| `executar_acao` | 47-174 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
-| `atualizar_botoes` | 177-257 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
-| `acao_cabecalho` | 260-315 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
+| `iniciar_download` | 24-45 | `ui: &MainWindow, est: &mut EstadoApp` | Inicia o download da atualizacao ja confirmada. |
+| `executar_acao` | 48-175 | `ui: &MainWindow, est: &mut EstadoApp, acao: AcaoPendente` | Executa a acao guardada de um menu, botao ou confirmacao. |
+| `atualizar_botoes` | 178-258 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a habilitacao dos botoes de acao do cabecalho. |
+| `acao_cabecalho` | 261-316 | `ui: &MainWindow, est: &mut EstadoApp, nome: &str` | Despacha o clique de um botao de acao do cabecalho pelo nome. |
 
 ### `acoes_processos.rs`
 
@@ -75,11 +75,17 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `salvar_config` | 16-20 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
-| `receber_atualizacao` | 23-117 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
-| `estado_verificacao` | 120-146 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
-| `test.verificacao_com_nova_versao` | 153-165 | none | Resultado sintetico com versao nova disponivel. |
-| `test.portatil_nao_oferece_instalacao` | 169-181 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
-| `test.instalada_oferece_instalacao` | 185-195 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
+| `aviso_deve_aparecer` | 23-32 | `disponivel: bool, baixando: bool, versao: Option<&str>, dispensada: &str` | Diz se o banner de atualizacao deve aparecer. |
+| `efeito_falha_verificacao` | 35-47 | `manual: bool, disponivel_anterior: bool, status_anterior: &StatusAtualizacao, erro: ErroAtualizacao` | Decide o status e a disponibilidade quando a verificacao falha. |
+| `iniciar_verificacao` | 50-64 | `ui: &MainWindow, est: &mut EstadoApp, manual: bool` | Pede uma verificacao no trabalhador, manual pelo botao ou automatica na abertura. |
+| `simular_atualizacao_disponivel` | 67-87 | `ui: &MainWindow, est: &mut EstadoApp, versao: &str` | Preenche o estado de atualizacao com uma versao simulada para capturas diagnosticas. |
+| `receber_atualizacao` | 90-200 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
+| `estado_verificacao` | 203-229 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
+| `test.verificacao_com_nova_versao` | 236-248 | none | Resultado sintetico com versao nova disponivel. |
+| `test.portatil_nao_oferece_instalacao` | 252-264 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
+| `test.instalada_oferece_instalacao` | 268-278 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
+| `test.banner_obedece_disponibilidade_download_e_dispensa` | 282-289 | none | O banner aparece para versao nova, mas nao durante o download nem para versao dispensada. |
+| `test.falha_da_verificacao_preserva_aviso_e_respeita_modo` | 293-306 | none | Falha manual mostra erro sem apagar a atualizacao conhecida; automatica fica silenciosa. |
 
 ### `callbacks_dialogos.rs`
 
@@ -108,7 +114,7 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `registrar_callbacks` | 18-340 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
+| `registrar_callbacks` | 17-349 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga os callbacks do modelo global de dados. |
 
 ### `colunas_testes.rs`
 
@@ -155,6 +161,13 @@
 | `test.texto_processo_contem_dados_principais` | 178-184 | none | Texto copiado do processo traz nome, PID, caminho e usuário. |
 | `test.texto_processo_omite_caminho_vazio` | 188-194 | none | Processo sem caminho copiado omite a linha do caminho. |
 
+### `diagnostico_interface.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `preparar_janela` | 13-32 | `ui: &MainWindow` | Abre a pagina e a barra laterais pedidas pelas variaveis de captura. |
+| `iniciar_atualizacao` | 35-44 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Usa a versao simulada da captura ou dispara a consulta automatica de atualizacao. |
+
 ### `dialogos.rs`
 
 | Function | Lines | Parameters | Description |
@@ -196,10 +209,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-219 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 222-228 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 231-242 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
-| `test.troca_de_pagina_preserva_prazo_do_historico` | 251-259 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
+| `EstadoPaginas.novo` | 27-221 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 224-230 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 233-244 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 253-261 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 
@@ -257,16 +270,18 @@
 | `registrar` | 16-22 | `ui: &MainWindow` | Registra o callback puro que traduz textos fixos do Slint. |
 | `status_texto` | 25-68 | `idioma: Idioma, status: &StatusAtualizacao` | Texto do estado atual da atualizacao no idioma pedido. |
 | `aplicar_status` | 71-73 | `dados: &Dados, idioma: Idioma, status: &StatusAtualizacao` | Atualiza a linha de status de atualizacao na tela. |
-| `textos_bandeja` | 76-85 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
-| `atualizar_dica_bandeja` | 88-97 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
-| `verificar_alerta_bandeja` | 100-120 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
-| `aplicar_textos_gerais` | 123-143 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
-| `reaplicar_pagina` | 146-158 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
-| `resolver_e_aplicar_idioma` | 162-168 | `est: &mut EstadoApp, tag_sistema: &str` | Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja e devolve se o idioma efetivo mudou. |
-| `definir_idioma` | 171-186 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
-| `test.status_em_cada_idioma` | 195-221 | none | Status usa texto traduzido e valores formatados. |
-| `test.chaves_da_interface_existem` | 225-250 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
-| `test.troca_de_idioma_atualiza_dica_guardada` | 254-278 | none | Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores. |
+| `texto_aviso_atualizacao` | 76-78 | `idioma: Idioma, versao: &str` | Texto do banner quando existe uma versao nova disponivel. |
+| `aplicar_aviso_atualizacao` | 81-98 | `dados: &Dados, est: &EstadoApp` | Atualiza o banner de atualizacao conforme disponibilidade, download e dispensa. |
+| `textos_bandeja` | 101-110 | `est: &EstadoApp` | Atualiza os textos do menu e da dica da bandeja. |
+| `atualizar_dica_bandeja` | 113-122 | `est: &mut EstadoApp` | Atualiza a dica da bandeja quando o texto com CPU e sensor muda. |
+| `verificar_alerta_bandeja` | 125-145 | `est: &mut EstadoApp` | Avalia o sensor mais quente e avisa uma vez por cruzamento do limite. |
+| `aplicar_textos_gerais` | 148-169 | `ui: &MainWindow, est: &EstadoApp` | Aplica o idioma efetivo e os textos fixos que o app controla. |
+| `reaplicar_pagina` | 172-184 | `ui: &MainWindow, est: &mut EstadoApp` | Refaz os textos da pagina visivel depois de trocar o idioma. |
+| `resolver_e_aplicar_idioma` | 188-194 | `est: &mut EstadoApp, tag_sistema: &str` | Resolve o idioma configurado, guarda no estado, atualiza a dica da bandeja e devolve se o idioma efetivo mudou. |
+| `definir_idioma` | 197-212 | `ui: &MainWindow, est: &mut EstadoApp, preferencia: &str` | Salva a preferencia e aplica o novo idioma sem reiniciar. |
+| `test.status_em_cada_idioma` | 221-247 | none | Status usa texto traduzido e valores formatados. |
+| `test.chaves_da_interface_existem` | 251-276 | none | Toda chave usada nos arquivos .slint precisa existir no catalogo. |
+| `test.troca_de_idioma_atualiza_dica_guardada` | 280-304 | none | Trocar o idioma atualiza a dica guardada mesmo sem nova leitura de sensores. |
 
 ### `janela_app.rs`
 
@@ -283,8 +298,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 70-107 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 115-397 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 71-108 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 116-397 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -589,14 +604,14 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `alto_contraste` | 121-159 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
-| `cor` | 162-168 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
-| `aplicar` | 171-216 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
-| `escuro_pela_configuracao` | 219-225 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
-| `test.luminancia` | 232-242 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
-| `test.contraste` | 245-249 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
-| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 253-272 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
-| `test.texto_selecionado_tem_contraste` | 276-286 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
+| `alto_contraste` | 130-171 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
+| `cor` | 174-180 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
+| `aplicar` | 183-231 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
+| `escuro_pela_configuracao` | 234-240 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
+| `test.luminancia` | 247-257 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
+| `test.contraste` | 260-264 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
+| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 268-293 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
+| `test.texto_selecionado_tem_contraste` | 297-307 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
 
 ### `textos.rs`
 

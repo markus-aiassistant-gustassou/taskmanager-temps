@@ -1,74 +1,10 @@
-import { Tema } from "tema.slint";
 import { Dados } from "dados.slint";
-import { BotaoCabecalho } from "componentes.slint";
+import { BannerAtualizacao } from "banner_atualizacao.slint";
+import { SecaoAparencia, SecaoIdioma, SecaoGeral, SecaoOutrasOpcoes } from "config_secoes_superiores.slint";
+import { SecaoTemperaturas, SecaoAtualizacoes } from "config_secoes_inferiores.slint";
 import { SecaoAvancada } from "secao_avancada.slint";
 
-component Chip inherits Rectangle {
-    in property <string> texto;
-    in property <bool> selecionado: false;
-    callback clicou();
-
-    height: 30px;
-    width: rotulo.width + 24px;
-    border-radius: 4px;
-    border-width: 1px;
-    border-color: root.selecionado ? Tema.destaque : Tema.controle-borda;
-    background: root.selecionado ? Tema.destaque : Tema.controle-fundo;
-    accessible-role: button;
-    accessible-label: root.texto;
-
-    rotulo := Text {
-        x: 12px;
-        y: (parent.height - self.height) / 2;
-        text: root.texto;
-        font-size: 13px;
-        color: root.selecionado ? Tema.destaque-texto : Tema.texto-primario;
-    }
-
-    toque := TouchArea { clicked => { root.clicou(); } }
-}
-
-component Caixa inherits Rectangle {
-    in property <string> texto;
-    in property <bool> marcado: false;
-    callback clicou();
-
-    height: 28px;
-    accessible-role: checkbox;
-    accessible-label: root.texto;
-
-    Rectangle {
-        x: 0;
-        y: 5px;
-        width: 18px;
-        height: 18px;
-        border-radius: 3px;
-        border-width: 1px;
-        border-color: Tema.controle-borda;
-        background: root.marcado ? Tema.destaque : Tema.controle-fundo;
-
-        if root.marcado: Text {
-            text: "✓";
-            color: Tema.destaque-texto;
-            font-size: 12px;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            width: 100%;
-            height: 100%;
-        }
-    }
-
-    Text {
-        x: 28px;
-        y: (parent.height - self.height) / 2;
-        text: root.texto;
-        font-size: 13px;
-        color: Tema.texto-primario;
-    }
-
-    toque := TouchArea { clicked => { root.clicou(); } }
-}
-
+// Página de Configurações inteira em fluxo vertical, com altura guiada pelo conteúdo.
 export component PaginaConfiguracoes inherits Rectangle {
     background: transparent;
 
@@ -78,241 +14,24 @@ export component PaginaConfiguracoes inherits Rectangle {
         width: parent.width - 40px;
         height: parent.height;
         content-width: self.width;
-        content-height: secao-avancada.y + secao-avancada.height;
+        content-height: conteudo.height + 16px;
 
-        conteudo := Rectangle {
+        conteudo := VerticalLayout {
+            x: 0;
+            y: 8px;
             width: rolagem.width;
-            height: rolagem.content-height;
-            background: transparent;
+            height: self.preferred-height;
+            spacing: 16px;
 
-            titulo-aparencia := Text { x: 8px; y: 8px; text: Dados.traduzir(Dados.idioma, "CONFIG_APARENCIA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
+            if Dados.atualizacao-banner-visivel: BannerAtualizacao { }
 
-            cartao-aparencia := Rectangle {
-                x: 0;
-                y: titulo-aparencia.y + titulo-aparencia.height + 6px;
-                width: parent.width;
-                height: 92px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_APP"); font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 50px;
-                    width: parent.width - 32px;
-                    height: 30px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_SISTEMA"); selecionado: Dados.config-tema == "Sistema"; clicou => { Dados.config-tema-mudou("Sistema"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_CLARO"); selecionado: Dados.config-tema == "Claro"; clicou => { Dados.config-tema-mudou("Claro"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_TEMA_ESCURO"); selecionado: Dados.config-tema == "Escuro"; clicou => { Dados.config-tema-mudou("Escuro"); } }
-                }
-            }
-
-            titulo-idioma := Text { x: 8px; y: cartao-aparencia.y + cartao-aparencia.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
-
-            cartao-idioma := Rectangle {
-                x: 0;
-                y: titulo-idioma.y + titulo-idioma.height + 6px;
-                width: parent.width;
-                height: 128px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_APP"); font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_IDIOMA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 50px;
-                    width: parent.width - 32px;
-                    height: 30px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_WINDOWS"); selecionado: Dados.config-idioma == "Sistema"; clicou => { Dados.config-idioma-mudou("Sistema"); } }
-                }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 86px;
-                    width: parent.width - 32px;
-                    height: 30px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_PORTUGUES"); selecionado: Dados.config-idioma == "pt-BR"; clicou => { Dados.config-idioma-mudou("pt-BR"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_INGLES"); selecionado: Dados.config-idioma == "en"; clicou => { Dados.config-idioma-mudou("en"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_ESPANHOL"); selecionado: Dados.config-idioma == "es"; clicou => { Dados.config-idioma-mudou("es"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "IDIOMA_CHINES"); selecionado: Dados.config-idioma == "zh-CN"; clicou => { Dados.config-idioma-mudou("zh-CN"); } }
-                }
-            }
-
-            titulo-geral := Text { x: 8px; y: cartao-idioma.y + cartao-idioma.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_GERAL"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
-
-            cartao-pagina := Rectangle {
-                x: 0;
-                y: titulo-geral.y + titulo-geral.height + 6px;
-                width: parent.width;
-                height: 92px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_INICIAL"); font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_PAGINA_DESC"); font-size: 12px; color: Tema.texto-secundario; }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 52px;
-                    width: parent.width - 32px;
-                    height: 32px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_PROCESSOS"); selecionado: Dados.config-pagina-inicial == "Processos"; clicou => { Dados.config-pagina-mudou("Processos"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DESEMPENHO"); selecionado: Dados.config-pagina-inicial == "Desempenho"; clicou => { Dados.config-pagina-mudou("Desempenho"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_TEMPERATURAS"); selecionado: Dados.config-pagina-inicial == "Temperaturas"; clicou => { Dados.config-pagina-mudou("Temperaturas"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "PAGINA_DETALHES"); selecionado: Dados.config-pagina-inicial == "Detalhes"; clicou => { Dados.config-pagina-mudou("Detalhes"); } }
-                }
-            }
-
-            cartao-velocidade := Rectangle {
-                x: 0;
-                y: cartao-pagina.y + cartao-pagina.height + 8px;
-                width: parent.width;
-                height: 92px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 10px; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE"); font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 28px; width: parent.width - 32px; text: Dados.traduzir(Dados.idioma, "CONFIG_VELOCIDADE_DESC"); font-size: 12px; color: Tema.texto-secundario; }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 52px;
-                    width: parent.width - 32px;
-                    height: 32px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_NORMAL"); selecionado: Dados.config-velocidade == "Normal"; clicou => { Dados.config-velocidade-mudou("Normal"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_RAPIDA"); selecionado: Dados.config-velocidade == "Rápida"; clicou => { Dados.config-velocidade-mudou("Rápida"); } }
-                    Chip { texto: Dados.traduzir(Dados.idioma, "CONFIG_VEL_LENTA"); selecionado: Dados.config-velocidade == "Lenta"; clicou => { Dados.config-velocidade-mudou("Lenta"); } }
-                }
-            }
-
-            cartao-janelas := Rectangle {
-                x: 0;
-                y: cartao-velocidade.y + cartao-velocidade.height + 8px;
-                width: parent.width;
-                height: 138px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 12px; text: Dados.traduzir(Dados.idioma, "CONFIG_JANELAS"); font-size: 13px; color: Tema.texto-primario; }
-                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_SEMPRE_VISIVEL"); marcado: Dados.config-sempre-visivel; clicou => { Dados.config-opcao-mudou("SempreVisivel", !Dados.config-sempre-visivel); } }
-                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_MINIMIZAR_EM_USO"); marcado: Dados.config-minimizar-em-uso; clicou => { Dados.config-opcao-mudou("MinimizarEmUso", !Dados.config-minimizar-em-uso); } }
-                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_OCULTAR_AO_MINIMIZAR"); marcado: Dados.config-ocultar-ao-minimizar; clicou => { Dados.config-opcao-mudou("OcultarAoMinimizar", !Dados.config-ocultar-ao-minimizar); } }
-            }
-
-            titulo-outras := Text { x: 8px; y: cartao-janelas.y + cartao-janelas.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_OUTRAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
-
-            cartao-outras := Rectangle {
-                x: 0;
-                y: titulo-outras.y + titulo-outras.height + 6px;
-                width: parent.width;
-                height: 180px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Caixa { x: 16px; y: 14px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_NOME_COMPLETO"); marcado: Dados.config-nome-completo; clicou => { Dados.config-opcao-mudou("MostrarNomeCompletoDaConta", !Dados.config-nome-completo); } }
-                Caixa { x: 16px; y: 42px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_HISTORICO_TODOS"); marcado: Dados.config-historico-todos; clicou => { Dados.config-opcao-mudou("MostrarHistoricoDeTodosOsProcessos", !Dados.config-historico-todos); } }
-                Caixa { x: 16px; y: 70px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_PERGUNTAR_EFICIENCIA"); marcado: Dados.config-perguntar-eficiencia; clicou => { Dados.config-opcao-mudou("PerguntarAntesDoModoDeEficiencia", !Dados.config-perguntar-eficiencia); } }
-                Caixa { x: 16px; y: 98px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_SEGUIR_SELECIONADO"); marcado: Dados.config-seguir-selecionado; clicou => { Dados.config-opcao-mudou("SeguirSelecionado", !Dados.config-seguir-selecionado); } }
-                Caixa { x: 16px; y: 126px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_INICIAR_WINDOWS"); marcado: Dados.config-iniciar-windows; clicou => { Dados.config-opcao-mudou("IniciarComWindows", !Dados.config-iniciar-windows); } }
-            }
-
-            titulo-temperaturas := Text { x: 8px; y: cartao-outras.y + cartao-outras.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_TEMPERATURAS"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
-
-            cartao-temperaturas := Rectangle {
-                x: 0;
-                y: titulo-temperaturas.y + titulo-temperaturas.height + 6px;
-                width: parent.width;
-                height: 118px;
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Caixa { x: 16px; y: 14px; width: parent.width - 32px; texto: Dados.traduzir(Dados.idioma, "CONFIG_ALERTAR_TEMPERATURA"); marcado: Dados.config-alertar-temperatura; clicou => { Dados.config-opcao-mudou("AlertarTemperatura", !Dados.config-alertar-temperatura); } }
-                Text { x: 16px; y: 46px; text: Dados.traduzir(Dados.idioma, "CONFIG_LIMITE_ALERTA"); font-size: 13px; color: Tema.texto-primario; }
-                HorizontalLayout {
-                    x: 16px;
-                    y: 68px;
-                    width: parent.width - 32px;
-                    height: 30px;
-                    spacing: 8px;
-                    alignment: start;
-                    Chip { texto: "70 °C"; selecionado: Dados.config-limite-alerta == 70; clicou => { Dados.config-limite-alerta-mudou(70); } }
-                    Chip { texto: "75 °C"; selecionado: Dados.config-limite-alerta == 75; clicou => { Dados.config-limite-alerta-mudou(75); } }
-                    Chip { texto: "80 °C"; selecionado: Dados.config-limite-alerta == 80; clicou => { Dados.config-limite-alerta-mudou(80); } }
-                    Chip { texto: "85 °C"; selecionado: Dados.config-limite-alerta == 85; clicou => { Dados.config-limite-alerta-mudou(85); } }
-                    Chip { texto: "90 °C"; selecionado: Dados.config-limite-alerta == 90; clicou => { Dados.config-limite-alerta-mudou(90); } }
-                    Chip { texto: "95 °C"; selecionado: Dados.config-limite-alerta == 95; clicou => { Dados.config-limite-alerta-mudou(95); } }
-                }
-            }
-
-            titulo-atualizacoes := Text { x: 8px; y: cartao-temperaturas.y + cartao-temperaturas.height + 16px; text: Dados.traduzir(Dados.idioma, "CONFIG_ATUALIZACOES"); font-size: 16px; font-weight: 600; color: Tema.texto-primario; }
-
-            cartao-atualizacoes := Rectangle {
-                property <bool> empilhar-baixar: Dados.atualizacao-disponivel && !Dados.atualizacao-baixando && self.width < 552px;
-                x: 0;
-                y: titulo-atualizacoes.y + titulo-atualizacoes.height + 6px;
-                width: parent.width;
-                height: 132px + (self.empilhar-baixar ? 42px : 0px);
-                border-radius: 6px;
-                border-width: 1px;
-                border-color: Tema.borda;
-                background: Tema.cartao;
-
-                Text { x: 16px; y: 12px; text: Dados.versao-instalada; font-size: 13px; color: Tema.texto-primario; }
-                Text { x: 16px; y: 34px; width: parent.width - 32px; text: Dados.atualizacao-status; wrap: word-wrap; font-size: 12px; color: Tema.texto-secundario; }
-                BotaoCabecalho {
-                    x: 16px;
-                    y: 88px;
-                    width: 170px;
-                    texto: Dados.traduzir(Dados.idioma, "CONFIG_VERIFICAR");
-                    habilitado: !Dados.atualizacao-baixando;
-                    clicou => { Dados.verificar-atualizacao(); }
-                }
-                BotaoCabecalho {
-                    x: 196px;
-                    y: 88px;
-                    width: 180px;
-                    texto: Dados.traduzir(Dados.idioma, "CONFIG_NOTAS");
-                    rotulo-acessivel: Dados.traduzir(Dados.idioma, "CONFIG_NOTAS");
-                    clicou => { Dados.abrir-notas-atualizacao(); }
-                }
-                if Dados.atualizacao-disponivel && !Dados.atualizacao-baixando: Rectangle {
-                    x: cartao-atualizacoes.empilhar-baixar ? 16px : 386px;
-                    y: cartao-atualizacoes.empilhar-baixar ? 130px : 88px;
-                    width: 150px;
-                    height: 32px;
-                    border-radius: 4px;
-                    background: Tema.destaque;
-                    accessible-role: button;
-                    accessible-label: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR_ACESSIVEL");
-                    Text { text: Dados.traduzir(Dados.idioma, "CONFIG_BAIXAR_INSTALAR"); font-size: 13px; color: Tema.destaque-texto; horizontal-alignment: center; vertical-alignment: center; width: 100%; height: 100%; }
-                    toque := TouchArea { clicked => { Dados.instalar-atualizacao(); } }
-                }
-            }
-
-            secao-avancada := SecaoAvancada { x: 0; y: cartao-atualizacoes.y + cartao-atualizacoes.height + 16px; width: parent.width; }
+            SecaoAparencia { }
+            SecaoIdioma { }
+            SecaoGeral { }
+            SecaoOutrasOpcoes { }
+            SecaoTemperaturas { }
+            SecaoAtualizacoes { }
+            SecaoAvancada { }
         }
     }
 }

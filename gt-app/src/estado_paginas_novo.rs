@@ -197,6 +197,8 @@ impl EstadoPaginas {
             atual_baixando: false,
             atual_progresso: None,
             atualizacao_status: StatusAtualizacao::Inicial,
+            atual_disponivel: false,
+            atual_manual: false,
             notas_worker,
             notas_pendente: false,
             pawn_worker,
