@@ -20,6 +20,7 @@ pub mod idioma;
 pub mod modulos;
 pub mod modulos_catalogo;
 pub mod paginas;
+pub mod perfis_modulos;
 pub mod politica;
 pub mod processo;
 pub mod sensores;

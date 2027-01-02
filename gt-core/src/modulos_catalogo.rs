@@ -228,6 +228,16 @@ pub const SECOES: &[Secao] = &[
         ],
     },
     Secao {
+        id: "perfis",
+        titulo_chave: "PERFIL_SECAO_TITULO",
+        mestre: None,
+        linhas: &[
+            a("salvar-perfil", "PERFIL_SALVAR_TITULO", "PERFIL_SALVAR_RESUMO", None),
+            a("perfil-padrao", "PERFIL_PADRAO_TITULO", "PERFIL_PADRAO_RESUMO", None),
+            a("restaurar-modulos", "PERFIL_RESTAURAR_TITULO", "PERFIL_RESTAURAR_RESUMO", None),
+        ],
+    },
+    Secao {
         id: "diagnostico",
         titulo_chave: "CONFIG_SECAO_DIAGNOSTICO",
         mestre: None,

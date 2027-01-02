@@ -183,11 +183,17 @@ pub(crate) fn montar_modelo(ui: &MainWindow, est: &EstadoApp) {
     let secoes: Vec<crate::SecaoConfiguracao> = SECOES
         .iter()
         .map(|secao| {
+            let extras = if secao.id == "perfis" {
+                est.config.perfis_modulos.len() as f32 * 84.0
+            } else {
+                0.0
+            };
             let altura_cartao: f32 = secao
                 .linhas
                 .iter()
                 .map(|linha| if linha.tipo == TipoLinha::Acao { 84.0 } else { 64.0 })
                 .sum::<f32>()
+                + extras
                 + 12.0;
             altura_total += altura_cartao + 34.0;
             if secao.id == "atualizacoes" {
@@ -215,11 +221,28 @@ pub(crate) fn montar_modelo(ui: &MainWindow, est: &EstadoApp) {
                 mestre_valor,
                 altura_cartao,
                 linhas: {
-                    let linhas_vec: Vec<crate::LinhaConfiguracao> = secao
+                    let mut linhas_vec: Vec<crate::LinhaConfiguracao> = secao
                         .linhas
                         .iter()
                         .map(|linha| montar_linha(ui, est, linha))
                         .collect();
+                    if secao.id == "perfis" {
+                        for perfil in &est.config.perfis_modulos {
+                            linhas_vec.push(crate::LinhaConfiguracao {
+                                tipo: slint::SharedString::from("acao"),
+                                titulo: slint::SharedString::from(perfil.nome.clone()),
+                                resumo: slint::SharedString::from(txt(est, "PERFIL_APLICAR_RESUMO")),
+                                campo: slint::SharedString::from(format!("perfil:{}", perfil.nome)),
+                                modulo: slint::SharedString::default(),
+                                valor: false,
+                                habilitado: true,
+                                texto_valor: slint::SharedString::from(txt(
+                                    est,
+                                    "PERFIL_APLICAR_BOTAO",
+                                )),
+                            });
+                        }
+                    }
                     slint::ModelRc::new(slint::VecModel::from(linhas_vec))
                 },
             }
@@ -332,6 +355,33 @@ pub(crate) fn registrar(ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell
     let estado_cb = std::rc::Rc::clone(estado);
     dados.on_config_acao_clicou(move |campo| {
         let Some(ui) = ui_fraca.upgrade() else { return };
+        let dados = ui.global::<Dados>();
+        match campo.as_str() {
+            "salvar-perfil" => {
+                dados.set_perfil_nome_texto(slint::SharedString::default());
+                dados.set_perfil_dialogo_visivel(true);
+                return;
+            }
+            "perfil-padrao" | "restaurar-modulos" => {
+                let mut est = estado_cb.borrow_mut();
+                est.config.restaurar_modulos_padrao();
+                crate::callbacks_atualizacao::salvar_config(&mut est);
+                crate::modulos_ui::recarregar(&ui, &mut est);
+                montar_modelo(&ui, &est);
+                return;
+            }
+            _ if campo.as_str().starts_with("perfil:") => {
+                let nome = campo.as_str()[7..].to_string();
+                let mut est = estado_cb.borrow_mut();
+                if est.config.aplicar_perfil_modulos(&nome) {
+                    crate::callbacks_atualizacao::salvar_config(&mut est);
+                    crate::modulos_ui::recarregar(&ui, &mut est);
+                }
+                montar_modelo(&ui, &est);
+                return;
+            }
+            _ => {}
+        }
         let permitido = {
             let est = estado_cb.borrow();
             match campo.as_str() {
@@ -346,7 +396,6 @@ pub(crate) fn registrar(ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell
         if !permitido {
             return;
         }
-        let dados = ui.global::<Dados>();
         match campo.as_str() {
             "verificar" => dados.invoke_verificar_atualizacao(),
             "notas" => dados.invoke_abrir_notas_atualizacao(),
@@ -357,6 +406,40 @@ pub(crate) fn registrar(ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell
         }
         let est = estado_cb.borrow();
         montar_modelo(&ui, &est);
+    });
+    let ui_fraca = ui.as_weak();
+    let estado_cb = std::rc::Rc::clone(estado);
+    dados.on_perfil_salvar_confirmado(move || {
+        let Some(ui) = ui_fraca.upgrade() else { return };
+        let dados = ui.global::<Dados>();
+        let nome = dados.get_perfil_nome_texto().to_string();
+        let mut est = estado_cb.borrow_mut();
+        match est.config.salvar_perfil_modulos(&nome) {
+            Ok(()) => {
+                crate::callbacks_atualizacao::salvar_config(&mut est);
+                dados.set_perfil_dialogo_visivel(false);
+                montar_modelo(&ui, &est);
+            }
+            Err(erro) => {
+                use gt_core::perfis_modulos::ErroPerfilModulos;
+                let chave = match erro {
+                    ErroPerfilModulos::NomeInvalido => "PERFIL_ERRO_NOME",
+                    ErroPerfilModulos::NomeRepetido => "PERFIL_ERRO_REPETIDO",
+                    ErroPerfilModulos::LimiteExcedido => "PERFIL_ERRO_MAXIMO",
+                    ErroPerfilModulos::ConjuntoIdentico => "PERFIL_ERRO_IDENTICO",
+                };
+                let titulo = txt(&est, "PERFIL_SALVAR_TITULO");
+                let mensagem = txt(&est, chave);
+                dados.set_perfil_dialogo_visivel(false);
+                crate::dialogos::abrir_aviso(&ui, &mut est, &titulo, &mensagem);
+            }
+        }
+    });
+    let ui_fraca = ui.as_weak();
+    dados.on_perfil_cancelar(move || {
+        if let Some(ui) = ui_fraca.upgrade() {
+            ui.global::<Dados>().set_perfil_dialogo_visivel(false);
+        }
     });
 }
 

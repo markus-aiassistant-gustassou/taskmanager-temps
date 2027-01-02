@@ -319,6 +319,8 @@ export global Dados {
     in-out property <string> notas-erro: "";
     in-out property <[SecaoConfiguracao]> config-secoes: [];
     in-out property <length> config-conteudo-altura: 0px;
+    in-out property <bool> perfil-dialogo-visivel: false;
+    in-out property <string> perfil-nome-texto: "";
 
     callback processo-clicado(int);
     callback processo-duplo-clique(int);
@@ -345,6 +347,8 @@ export global Dados {
     callback config-modulo-mudou(string, bool);
     callback config-escolha-ciclo(string);
     callback config-acao-clicou(string);
+    callback perfil-salvar-confirmado();
+    callback perfil-cancelar();
     callback exportar-historico();
     callback verificar-atualizacao();
     callback instalar-atualizacao();

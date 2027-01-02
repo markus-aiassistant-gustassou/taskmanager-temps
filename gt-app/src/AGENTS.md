@@ -487,10 +487,10 @@
 | `texto_escolha` | 24-69 | `est: &EstadoApp, campo: &str` | Valor atual de uma escolha, já traduzido para a linha. |
 | `valor_preferencia` | 72-85 | `est: &EstadoApp, campo: &str` | Valor cru de um campo fino de preferência. |
 | `montar_linha` | 88-176 | `ui: &MainWindow, est: &EstadoApp, linha: &gt_core::modulos_catalogo::Linha` | Monta uma linha do modelo a partir da linha do catálogo. |
-| `montar_modelo` | 180-231 | `ui: &MainWindow, est: &EstadoApp` | Monta o modelo completo da página Configurações a partir do catálogo. |
-| `ciclar_escolha` | 234-309 | `ui: &MainWindow, est: &mut EstadoApp, campo: &str` | Cicla uma escolha para o próximo valor, salvando na hora. |
-| `ciclar_escolha.proximo` | 236-239 | `atual: &str, opcoes: &[&'a str]` | Próximo valor da lista, voltando ao primeiro no fim. |
-| `registrar` | 312-361 | `ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell<EstadoApp>>` | Liga os callbacks da tela gerada de Configurações. |
+| `montar_modelo` | 180-254 | `ui: &MainWindow, est: &EstadoApp` | Monta o modelo completo da página Configurações a partir do catálogo. |
+| `ciclar_escolha` | 257-332 | `ui: &MainWindow, est: &mut EstadoApp, campo: &str` | Cicla uma escolha para o próximo valor, salvando na hora. |
+| `ciclar_escolha.proximo` | 259-262 | `atual: &str, opcoes: &[&'a str]` | Próximo valor da lista, voltando ao primeiro no fim. |
+| `registrar` | 335-444 | `ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell<EstadoApp>>` | Liga os callbacks da tela gerada de Configurações. |
 
 ### `modulos_ui.rs`
 

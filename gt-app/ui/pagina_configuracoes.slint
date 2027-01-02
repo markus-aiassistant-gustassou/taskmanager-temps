@@ -285,4 +285,67 @@ export component PaginaConfiguracoes inherits Rectangle {
             }
         }
     }
+
+    if Dados.perfil-dialogo-visivel: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #80000000;
+
+        cartao-nome := Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 420px;
+            height: 170px;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: Tema.borda;
+            background: Tema.cartao;
+
+            Text {
+                x: 16px;
+                y: 14px;
+                text: Dados.traduzir(Dados.idioma, "PERFIL_NOME_TITULO");
+                font-size: 14px;
+                font-weight: 600;
+                color: Tema.texto-primario;
+            }
+
+            campo-nome := Rectangle {
+                x: 16px;
+                y: 48px;
+                width: parent.width - 32px;
+                height: 34px;
+                border-radius: 4px;
+                border-width: 1px;
+                border-color: Tema.busca-borda;
+                background: Tema.busca-fundo;
+
+                TextInput {
+                    x: 10px;
+                    y: 0;
+                    width: parent.width - 20px;
+                    height: parent.height;
+                    text <=> Dados.perfil-nome-texto;
+                    font-size: 14px;
+                    color: Tema.texto-primario;
+                }
+            }
+
+            BotaoCabecalho {
+                x: 16px;
+                y: 104px;
+                width: 150px;
+                texto: Dados.traduzir(Dados.idioma, "PERFIL_SALVAR_BOTAO");
+                clicou => { Dados.perfil-salvar-confirmado(); }
+            }
+
+            BotaoCabecalho {
+                x: 176px;
+                y: 104px;
+                width: 120px;
+                texto: Dados.traduzir(Dados.idioma, "BASE_CANCELAR");
+                clicou => { Dados.perfil-cancelar(); }
+            }
+        }
+    }
 }

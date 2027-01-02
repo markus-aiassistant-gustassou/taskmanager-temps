@@ -130,6 +130,9 @@ pub struct Configuracao {
         deserialize_with = "crate::modulos::desserializar_mapa"
     )]
     pub modulos: BTreeMap<String, bool>,
+    /// Perfis nomeados do conjunto cru de módulos.
+    #[serde(rename = "PerfisModulos")]
+    pub perfis_modulos: Vec<crate::perfis_modulos::PerfilModulos>,
 }
 
 /// Menor largura restaurável da janela salva.
@@ -167,6 +170,7 @@ impl Default for Configuracao {
             abrir_sem_pedir_admin: true,
             larguras_colunas: BTreeMap::new(),
             modulos: BTreeMap::new(),
+            perfis_modulos: Vec::new(),
         }
     }
 }
@@ -201,6 +205,34 @@ impl Configuracao {
     /// Grava só a chave crua do módulo alterado.
     pub fn definir_modulo(&mut self, id: crate::modulos::ModuloId, ligado: bool) {
         self.modulos.insert(id.chave().to_string(), ligado);
+    }
+
+    /// Salva o conjunto cru atual como perfil nomeado.
+    ///
+    /// # Errors
+    ///
+    /// Retorna o motivo da recusa do salvamento.
+    pub fn salvar_perfil_modulos(
+        &mut self,
+        nome: &str,
+    ) -> Result<(), crate::perfis_modulos::ErroPerfilModulos> {
+        self.perfis_modulos =
+            crate::perfis_modulos::salvar_perfil(&self.perfis_modulos, nome, &self.modulos)?;
+        Ok(())
+    }
+
+    /// Aplica o perfil nomeado gravando só as chaves presentes nele.
+    pub fn aplicar_perfil_modulos(&mut self, nome: &str) -> bool {
+        let Some(perfil) = self.perfis_modulos.iter().find(|p| p.nome == nome) else {
+            return false;
+        };
+        crate::perfis_modulos::aplicar_perfil(&mut self.modulos, perfil);
+        true
+    }
+
+    /// Apaga só o mapa cru de módulos, voltando ao padrão de fábrica.
+    pub fn restaurar_modulos_padrao(&mut self) {
+        self.modulos.clear();
     }
 
     /// Limite efetivo do alerta de temperatura, quando ligado e valido.

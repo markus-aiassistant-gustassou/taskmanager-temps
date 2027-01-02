@@ -94,17 +94,20 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `criar_temporario` | 14-40 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 144-171 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 176-182 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.retangulo_janela` | 185-194 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
-| `Configuracao.modulos_efetivos` | 197-199 | `&self` | Retrato efetivo dos módulos a partir do mapa cru gravado. |
-| `Configuracao.definir_modulo` | 202-204 | `&mut self, id: crate::modulos::ModuloId, ligado: bool` | Grava só a chave crua do módulo alterado. |
-| `Configuracao.limite_alerta_efetivo` | 207-215 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
-| `Configuracao.caminho_padrao` | 218-224 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 231-233 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 240-247 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 254-256 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 267-288 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `Configuracao.default` | 147-175 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 180-186 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 189-198 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.modulos_efetivos` | 201-203 | `&self` | Retrato efetivo dos módulos a partir do mapa cru gravado. |
+| `Configuracao.definir_modulo` | 206-208 | `&mut self, id: crate::modulos::ModuloId, ligado: bool` | Grava só a chave crua do módulo alterado. |
+| `Configuracao.salvar_perfil_modulos` | 215-222 | `&mut self, nome: &str` | Salva o conjunto cru atual como perfil nomeado. |
+| `Configuracao.aplicar_perfil_modulos` | 225-231 | `&mut self, nome: &str` | Aplica o perfil nomeado gravando só as chaves presentes nele. |
+| `Configuracao.restaurar_modulos_padrao` | 234-236 | `&mut self` | Apaga só o mapa cru de módulos, voltando ao padrão de fábrica. |
+| `Configuracao.limite_alerta_efetivo` | 239-247 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
+| `Configuracao.caminho_padrao` | 250-256 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 263-265 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 272-279 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 286-288 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 299-320 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 
@@ -297,7 +300,7 @@
 | `p` | 67-81 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de interruptor de campo fino, com pai opcional só para desabilitar. |
 | `e` | 84-98 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de escolha cíclica de valor existente. |
 | `a` | 101-115 | `campo: &'static str, titulo: &'static str, resumo: &'static str, pai: Option<ModuloId>` | Linha de ação, desabilitada quando o pai está desligado. |
-| `test.catalogo_completo_e_sem_modulo_repetido` | 250-267 | none | Toda linha do catálogo tem textos nos quatro idiomas e módulo único. |
+| `test.catalogo_completo_e_sem_modulo_repetido` | 260-277 | none | Toda linha do catálogo tem textos nos quatro idiomas e módulo único. |
 
 ### `modulos_testes.rs`
 
@@ -347,6 +350,18 @@
 | `test.contas` | 230-243 | none | Traducoes de conta de servico seguem o C#. |
 | `test.estados` | 247-252 | none | Estados de sessao e de servico seguem o C#. |
 | `test.usuario_exibido` | 256-261 | none | Nome de usuario curto capitaliza a primeira letra. |
+
+### `perfis_modulos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `salvar_perfil` | 38-64 | `lista: &[PerfilModulos], nome: &str, atual: &BTreeMap<String, bool>` | Valida e acrescenta um perfil com o retrato atual. |
+| `aplicar_perfil` | 67-71 | `atual: &mut BTreeMap<String, bool>, perfil: &PerfilModulos` | Grava no mapa atual só as chaves presentes no perfil. |
+| `test.mapa` | 80-82 | `pares: &[(&str, bool)]` | Mapa cru rápido para os casos. |
+| `test.salvar_e_aplicar_so_o_presente` | 86-97 | none | Salvar e aplicar devolvem o conjunto, sem apagar chaves ausentes. |
+| `test.recusas_de_salvamento` | 101-130 | none | Nome inválido, repetido, limite e conjunto idêntico são recusados. |
+| `test.restaurar_limpa_so_modulos` | 134-142 | none | Restaurar padrões limpa só o mapa de módulos. |
+| `test.perfis_ida_e_volta_no_json` | 146-158 | none | O campo de perfis volta na gravacao com nome e mapa. |
 
 ### `politica.rs`
 
