@@ -32,6 +32,9 @@ export component MainWindow inherits Window {
 
     in-out property <int> pagina-atual: 0;
     in-out property <bool> colapsada: false;
+    in-out property <bool> barra-escolha-manual: false;
+    // Recolhida efetiva: sem clique manual nesta abertura, janela estreita recolhe sozinha; depois do clique, vale a escolha do usuario.
+    property <bool> barra-recolhida: barra-escolha-manual ? colapsada : (colapsada || root.width < 940px);
     in-out property <string> busca: "";
     in-out property <bool> pausado: false;
     in-out property <bool> sempre-visivel: false;
@@ -228,16 +231,16 @@ export component MainWindow inherits Window {
                 BarraLateral {
                     x: 0;
                     y: 0;
-                    width: root.colapsada || root.width < 940px ? 56px : 232px;
+                    width: root.barra-recolhida ? 56px : 232px;
                     height: parent.height;
                     pagina-atual: root.pagina-atual;
-                    colapsada: root.colapsada || root.width < 940px;
-                    menu-clicou => { root.colapsada = !root.colapsada; root.barra-mudou(root.colapsada); }
+                    colapsada: root.barra-recolhida;
+                    menu-clicou => { root.colapsada = !root.barra-recolhida; root.barra-escolha-manual = true; root.barra-mudou(root.colapsada); }
                     navegou(i) => { root.ir-para(i); }
                 }
 
                 Rectangle {
-                    x: root.colapsada || root.width < 940px ? 56px : 232px;
+                    x: root.barra-recolhida ? 56px : 232px;
                     y: 0;
                     width: parent.width - self.x;
                     height: parent.height;
