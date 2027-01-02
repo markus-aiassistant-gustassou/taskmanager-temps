@@ -1,6 +1,6 @@
 # Gerenciador de Tarefas com Temperaturas
 
-Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.21.0).
+Aplicativo Windows de tarefas e temperaturas do hardware, em Rust com Slint. A versão é o campo `version` de `gt-app/Cargo.toml` (0.21.1).
 
 ## Layout
 

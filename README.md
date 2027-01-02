@@ -69,7 +69,7 @@ Requer o Inno Setup (`winget install --id JRSoftware.InnoSetup --exact`). A vers
 
 ```
 copy target\release\gt-app.exe installer\app\taskmanager-temps.exe
-iscc.exe /DMyAppVersion=0.21.0 installer\taskmanager-temps.iss
+iscc.exe /DMyAppVersion=0.21.1 installer\taskmanager-temps.iss
 ```
 
 A saída é `installer\dist\taskmanager-temps-setup.exe`. Publicar esse arquivo e o `taskmanager-temps.exe` portátil (o mesmo executável da build de release, com outro nome) como assets da release. Detalhes em `docs/instalacao-atualizacao.md`.
