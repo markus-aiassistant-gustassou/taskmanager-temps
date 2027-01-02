@@ -94,15 +94,17 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `criar_temporario` | 14-40 | `caminho: &Path` | Cria um arquivo temporario unico ao lado do destino, sem tocar no destino. |
-| `Configuracao.default` | 137-163 | none | Padroes iguais aos da versao anterior. |
-| `Configuracao.intervalo_ms` | 168-174 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
-| `Configuracao.retangulo_janela` | 177-186 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
-| `Configuracao.limite_alerta_efetivo` | 189-197 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
-| `Configuracao.caminho_padrao` | 200-206 | none | Caminho padrão do arquivo de configuração. |
-| `Configuracao.carregar` | 213-215 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
-| `Configuracao.carregar_de` | 222-229 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
-| `Configuracao.salvar` | 236-238 | `&self` | Grava a configuração no caminho padrão. |
-| `Configuracao.salvar_em` | 249-270 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
+| `Configuracao.default` | 144-171 | none | Padroes iguais aos da versao anterior. |
+| `Configuracao.intervalo_ms` | 176-182 | `&self` | Intervalo de atualização em milissegundos conforme a velocidade. |
+| `Configuracao.retangulo_janela` | 185-194 | `&self` | Retangulo salvo da janela como (x, y, largura, altura), quando restauravel. |
+| `Configuracao.modulos_efetivos` | 197-199 | `&self` | Retrato efetivo dos módulos a partir do mapa cru gravado. |
+| `Configuracao.definir_modulo` | 202-204 | `&mut self, id: crate::modulos::ModuloId, ligado: bool` | Grava só a chave crua do módulo alterado. |
+| `Configuracao.limite_alerta_efetivo` | 207-215 | `&self` | Limite efetivo do alerta de temperatura, quando ligado e valido. |
+| `Configuracao.caminho_padrao` | 218-224 | none | Caminho padrão do arquivo de configuração. |
+| `Configuracao.carregar` | 231-233 | none | Carrega a configuração do caminho padrão, ou os padrões quando o arquivo não existe. |
+| `Configuracao.carregar_de` | 240-247 | `caminho: &Path` | Carrega a configuração de um caminho informado. |
+| `Configuracao.salvar` | 254-256 | `&self` | Grava a configuração no caminho padrão. |
+| `Configuracao.salvar_em` | 267-288 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
 ### `desempenho.rs`
 
@@ -286,6 +288,39 @@
 | `test.preenche_marcadores` | 293-299 | none | A substituicao de marcadores aceita ordem trocada e ignora texto solto. |
 | `test.chave_desconhecida` | 303-307 | none | Chave existente e conhecida; chave inventada fica visivel para detectar erro. |
 | `test.plural_seleciona_forma` | 311-336 | none | Plural usa singular apenas para uma unidade. |
+
+### `modulos_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `mapa` | 8-10 | `pares: &[(&str, bool)]` | Monta um mapa cru com os pares informados. |
+| `padrao_vazio_usa_padrao_de_cada_modulo` | 14-22 | none | Mapa vazio liga tudo no padrão de fábrica. |
+| `pai_desligado_preserva_valor_cru_do_filho` | 26-42 | none | Pai desligado desliga o filho efetivo sem apagar o valor cru guardado. |
+| `nucleo_exige_uma_lista_de_processos` | 46-60 | none | Pelo menos uma das duas listas de processos fica efetiva. |
+| `json_com_chave_desconhecida_e_valor_invalido_carrega` | 64-75 | none | Chave desconhecida e valor nao booleano no JSON nao derrubam a leitura. |
+| `modulos_ida_e_volta_no_json` | 79-89 | none | O campo Modulos volta na gravacao com a chave crua de cada modulo. |
+| `pagina_reserva_segue_a_ordem_de_fallback` | 93-115 | none | Pagina salva desligada cai para a primeira efetiva na ordem de reserva. |
+| `chaves_sao_unicas_e_roundtrip` | 119-130 | none | Cada modulo tem chave estavel unica e indice proprio no retrato. |
+
+### `modulos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `ModuloId.chave` | 157-204 | `self` | Chave estável persistida no mapa de módulos; nunca renomear. |
+| `ModuloId.padrao` | 207-209 | `self` | Comportamento de fábrica: ligado, salvo as colunas de GPU. |
+| `ModuloId.pai` | 212-234 | `self` | Pai do qual este módulo depende, quando existe. |
+| `ModuloId.indice` | 237-239 | `self` | Posição do módulo na ordem de leitura, usada como índice do retrato. |
+| `ModuloId.de_chave` | 242-244 | `chave: &str` | Módulo da chave informada, quando a chave é conhecida. |
+| `valor_cru` | 251-253 | `mapa: &BTreeMap<String, bool>, id: ModuloId` | Valor cru guardado para o módulo, ou o padrão quando a chave não existe. |
+| `efetivo` | 256-258 | `mapa: &BTreeMap<String, bool>, id: ModuloId` | Estado efetivo: valor cru ligado e todos os pais efetivamente ligados. |
+| `nucleo_ok` | 261-263 | `mapa: &BTreeMap<String, bool>` | Verdadeiro quando ao menos uma lista de processos fica efetiva. |
+| `nome_da_pagina` | 266-278 | `id: ModuloId` | Nome da página correspondente ao módulo, quando o módulo é uma página. |
+| `pagina_reserva` | 282-301 | `retrato: &ModulosEfetivos, nome: &str` | Página pedida quando efetiva; senão a primeira efetiva na ordem de reserva (Processos, Detalhes, Desempenho, Configurações). |
+| `desserializar_mapa` | 305-319 | `deserializer: D` | Desserializa o mapa de módulos ignorando valores que não são booleanos. |
+| `ModulosEfetivos.montar` | 330-336 | `mapa: &BTreeMap<String, bool>` | Calcula o retrato efetivo a partir do mapa cru persistido. |
+| `ModulosEfetivos.padrao` | 339-341 | none | Retrato com tudo no padrão de fábrica. |
+| `ModulosEfetivos.ligado` | 344-346 | `&self, id: ModuloId` | Verdadeiro quando o módulo está efetivamente ligado. |
+| `ModulosEfetivos.default` | 351-353 | none | Retrato padrão de fábrica. |
 
 ### `paginas.rs`
 

@@ -123,6 +123,13 @@ pub struct Configuracao {
     /// Larguras personalizadas das colunas, em pixels lógicos, por chave "pagina.coluna".
     #[serde(rename = "LargurasDasColunas")]
     pub larguras_colunas: BTreeMap<String, i32>,
+    /// Valores crus dos módulos opt-out, por chave estável de ModuloId.
+    /// Mapa vazio significa tudo no padrão de fábrica.
+    #[serde(
+        rename = "Modulos",
+        deserialize_with = "crate::modulos::desserializar_mapa"
+    )]
+    pub modulos: BTreeMap<String, bool>,
 }
 
 /// Menor largura restaurável da janela salva.
@@ -159,6 +166,7 @@ impl Default for Configuracao {
             iniciar_com_windows: false,
             abrir_sem_pedir_admin: true,
             larguras_colunas: BTreeMap::new(),
+            modulos: BTreeMap::new(),
         }
     }
 }
@@ -183,6 +191,16 @@ impl Configuracao {
         } else {
             None
         }
+    }
+
+    /// Retrato efetivo dos módulos a partir do mapa cru gravado.
+    pub fn modulos_efetivos(&self) -> crate::modulos::ModulosEfetivos {
+        crate::modulos::ModulosEfetivos::montar(&self.modulos)
+    }
+
+    /// Grava só a chave crua do módulo alterado.
+    pub fn definir_modulo(&mut self, id: crate::modulos::ModuloId, ligado: bool) {
+        self.modulos.insert(id.chave().to_string(), ligado);
     }
 
     /// Limite efetivo do alerta de temperatura, quando ligado e valido.
