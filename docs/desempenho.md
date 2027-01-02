@@ -524,3 +524,40 @@ candidatas futuras, a revisitar se alguma dessas medições piorar.
 O que continuou sem observação: a página exata do Gerenciador do Windows
 durante a medição dele (foi a da abertura padrão, sem clique nas abas) e
 a repetição desta comparação no i5-9400F, que segue pendente.
+
+## Base da modularização com opt-out (02/01/2027, antes da Fase 1)
+
+Método repetido 3 vezes por medida, mediana abaixo. Máquina Windows de
+desenvolvimento acessada pelos canais habituais, executável compilado do
+código da branch `modulos-opt-out` sem embutir recursos (`--somente-compilar`
+de `taskmanager-rust-test.mjs`), configuração de fábrica (página inicial
+Processos).
+
+Abertura até a janela com título exato ficar visível (3 corridas):
+91 ms, 79 ms, 78 ms. Mediana: 79 ms. Marcos internos
+`GT_DIAGNOSTICO_TEMPO`: `janela_mostrada` em 15,9 ms, 15,2 ms e 29,4 ms.
+Mediana: 15,9 ms.
+
+CPU do processo inteiro (mesma conta de `tools/medir-cpu.ps1`, 10 s por
+medida, janela aberta): 2,0%, 0,9% e 1,4% de um núcleo. Mediana: 1,4% de
+um núcleo (0,1% a 0,2% da máquina), 21 threads, cerca de 57,4 MB de RAM.
+
+Sonda por coletor (`cargo run --release -p gt-probe -- tempos` no Windows,
+3 corridas, mediana de cada linha):
+
+| Coletor | Mediana (ms) |
+|---|---:|
+| ProcessoSampler rápida | 51,5 |
+| ProcessoSampler complemento | 38,8 |
+| Desempenho primeira | 73,6 |
+| Serviços | 126,5 |
+| Inicialização | 18,6 |
+| Sessões | 2,8 |
+| Histórico SRUM | 1.482,5 |
+| Sensores completos | 33,0 |
+| Sensores CPU+GPU | 1,0 |
+
+Critério para o depois: nenhuma mediana regredir mais de 10% contra esta
+base com a configuração de fábrica; com módulos desligados, consumo menor
+ou igual ao da base. A tabela do depois entra nesta seção ao fechar a
+Fase 6, com o mesmo método.
