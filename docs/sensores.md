@@ -51,7 +51,7 @@ Carga curta nos seis núcleos por 20 segundos, com leitura a cada 5 segundos:
    por palpite.
 3. Se o PawnIO estiver ausente, a página mostra GPU e discos normalmente e
    explica que processador e placa mãe dependem do driver, com botão de ajuda.
-4. A versão Rust (0.20.0) lê os sensores diretamente, sem biblioteca de
+4. A versão Rust (0.21.0) lê os sensores diretamente, sem biblioteca de
    terceiros: processador Intel por PawnIO/MSR, processador AMD Ryzen das
    famílias 17h, 19h e 1Ah por PawnIO/SMN com o módulo assinado
    `AMDFamily17.bin`, placa-mãe pelo chip ITE via HAWK, GPU por NVAPI (com
