@@ -196,10 +196,17 @@ fn medir_listas() {
     let mut sensores = SensorSampler::new();
     cpu = cpu_ms();
     let inicio = Instant::now();
-    let _ = sensores.ler(false);
+    let _ = sensores.ler(gt_core::politica::ModoSensores::Completo(
+        gt_core::politica::GruposSensores {
+            placa: true,
+            video: true,
+            discos: true,
+            ventoinhas: true,
+        },
+    ));
     println!("SENSORES_COMPLETOS ms={} cpu_ms={:.1}", ms(inicio), cpu_ms() - cpu);
     cpu = cpu_ms();
     let inicio = Instant::now();
-    let _ = sensores.ler(true);
+    let _ = sensores.ler(gt_core::politica::ModoSensores::Restrito);
     println!("SENSORES_CPU_GPU ms={} cpu_ms={:.1}", ms(inicio), cpu_ms() - cpu);
 }

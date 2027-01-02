@@ -49,11 +49,11 @@ fn recarga_pendente_pede_recarregar() {
     let agora = Instant::now();
     est.paginas.sen_proxima = agora;
 
-    assert!(pedir_sensores(&mut est, agora, true));
+    assert!(pedir_sensores(&mut est, agora, ModoSensores::Restrito));
     let pedido = recebimento
         .recv_timeout(Duration::from_secs(2))
         .expect("trabalhador falso recebeu");
-    assert!(matches!(pedido, PedidoSensores::Recarregar));
+    assert!(matches!(pedido, PedidoSensores::Recarregar(_)));
     assert!(est.paginas.sen_pendente);
     assert!(!est.paginas.sen_recarregar);
     assert!(!est.paginas.sen_restrita);

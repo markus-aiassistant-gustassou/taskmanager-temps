@@ -60,8 +60,13 @@ pub fn definir_processos(ui: &MainWindow, est: &mut EstadoApp) {
         &est.paginas.ordenacao_processos,
     );
     let mut icones = Vec::with_capacity(filtrados.len());
+    let quer_icones = est.modulos.ligado(gt_core::modulos::ModuloId::IconesProcessos);
     for item in &filtrados {
-        icones.push(est.paginas.icones_proc.icone(&item.caminho));
+        if quer_icones {
+            icones.push(est.paginas.icones_proc.icone(&item.caminho));
+        } else {
+            icones.push(slint::Image::default());
+        }
     }
     est.paginas.icones_proc.enviar_pedidos();
     let linhas: Vec<LinhaProcesso> = filtrados

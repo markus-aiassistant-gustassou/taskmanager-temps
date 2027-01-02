@@ -162,7 +162,12 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
                         agora >= est.paginas.sen_proxima
                     };
                     if !est.paginas.sen_pendente && est.paginas.sen_worker.vivo() && vencido {
-                        precarga::pedir_sensores(est, agora, !pedidos.sensores_completos);
+                        let modo = if pedidos.sensores_completos {
+                            precarga::modo_completo(est)
+                        } else {
+                            gt_core::politica::ModoSensores::Restrito
+                        };
+                        precarga::pedir_sensores(est, agora, modo);
                     }
                 }
             }
@@ -193,7 +198,9 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
             _ => {}
         }
     }
-    let quer_rede = est.ativa && !est.pausado && matches!(pagina, 0 | 5 | 6);
+    let nucleo = est.modulos.ligado(gt_core::modulos::ModuloId::PaginaProcessos)
+        || est.modulos.ligado(gt_core::modulos::ModuloId::PaginaDetalhes);
+    let quer_rede = nucleo && est.ativa && !est.pausado && matches!(pagina, 0 | 5 | 6);
     if !quer_rede && !est.paginas.rede_pausada {
         est.paginas.rede_pausada = true;
         if est.paginas.proc_worker.iniciado()

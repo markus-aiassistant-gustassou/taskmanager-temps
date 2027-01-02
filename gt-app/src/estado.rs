@@ -31,6 +31,8 @@ pub struct EstadoApp {
     pub pausado: bool,
     /// Pede uma coleta unica, mesmo pausado.
     pub forcar: bool,
+    /// Retrato efetivo dos módulos, recalculado só quando a configuração muda.
+    pub modulos: gt_core::modulos::ModulosEfetivos,
     /// Estado das paginas e dos trabalhadores.
     pub paginas: EstadoPaginas,
     /// Modelos persistentes das listas grandes.
@@ -59,8 +61,10 @@ pub fn indice_pagina(nome: &str) -> usize {
 /// Cria o estado com a pagina inicial e a bandeja ja preparada.
 pub fn novo(config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma) -> Estado {
     let pagina = indice_pagina(&config.pagina_inicial);
+    let modulos = config.modulos_efetivos();
     Rc::new(RefCell::new(EstadoApp {
         config,
+        modulos,
         idioma,
         pagina,
         oculto_bandeja: false,
@@ -70,7 +74,7 @@ pub fn novo(config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma) -> E
         busca: String::new(),
         pausado: false,
         forcar: false,
-        paginas: crate::estado_paginas::EstadoPaginas::novo(),
+        paginas: crate::estado_paginas::EstadoPaginas::novo(modulos),
         modelos: crate::modelos_estado::ModelosListas::novo(),
     }))
 }

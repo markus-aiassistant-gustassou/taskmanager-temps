@@ -24,7 +24,10 @@ use crate::trabalhadores::Trabalhador;
 
 impl EstadoPaginas {
     /// Sobe os trabalhadores e prepara os campos de controle.
-    pub fn novo() -> Self {
+    /// O retrato decide se o driver HAWK é garantido em disco na subida.
+    pub fn novo(
+        modulos: gt_core::modulos::ModulosEfetivos,
+    ) -> Self {
         let proc_worker = Trabalhador::novo(
             || ProcessoSampler::new(),
             |sampler, pedido: PedidoProcessos| match pedido {
@@ -61,20 +64,24 @@ impl EstadoPaginas {
                 (sampler.amostrar(), info.clone())
             },
         );
+        let usa_hawk = modulos.ligado(gt_core::modulos::ModuloId::SensoresPlacaMae)
+            || modulos.ligado(gt_core::modulos::ModuloId::SensoresVentoinhas);
         let sen_worker = Trabalhador::novo(
-            || {
-                if let Err(erro) = gt_platform::hawk_instalador::garantir_driver(
-                    crate::hawk_embutido::HAWK_SYS,
-                ) {
-                    gt_platform::diagnostico::registrar("HAWK", &erro.to_string());
+            move || {
+                if usa_hawk {
+                    if let Err(erro) = gt_platform::hawk_instalador::garantir_driver(
+                        crate::hawk_embutido::HAWK_SYS,
+                    ) {
+                        gt_platform::diagnostico::registrar("HAWK", &erro.to_string());
+                    }
                 }
                 SensorSampler::new()
             },
             |sampler, pedido: PedidoSensores| match pedido {
-                PedidoSensores::Ler(restrito) => sampler.ler(restrito),
-                PedidoSensores::Recarregar => {
+                PedidoSensores::Ler(modo) => sampler.ler(modo),
+                PedidoSensores::Recarregar(modo) => {
                     sampler.recarregar();
-                    sampler.ler(false)
+                    sampler.ler(modo)
                 }
             },
         );
@@ -249,7 +256,8 @@ mod test {
     // Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico.
     #[test]
     fn troca_de_pagina_preserva_prazo_do_historico() {
-        let mut paginas = EstadoPaginas::novo();
+        let mut paginas =
+            EstadoPaginas::novo(gt_core::modulos::ModulosEfetivos::padrao());
         let base = Instant::now();
         let futuro = base + Duration::from_secs(60);
         paginas.hist_proxima = futuro;

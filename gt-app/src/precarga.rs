@@ -2,9 +2,31 @@
 
 use std::time::{Duration, Instant};
 
+use gt_core::modulos::ModuloId;
+use gt_core::politica::ModoSensores;
+
 use crate::estado::EstadoApp;
 use crate::estado_paginas::{EtapaProc, PedidoProcessos, PedidoSensores};
 use crate::marcas;
+
+/// Modo completo de sensores com os grupos efetivos do retrato.
+pub(crate) fn modo_completo(est: &EstadoApp) -> ModoSensores {
+    ModoSensores::Completo(
+        gt_core::politica::para(
+            gt_core::politica::PaginaColeta::Temperaturas,
+            true,
+            false,
+            &est.modulos,
+        )
+        .grupos_sensores,
+    )
+}
+
+/// Verdadeiro quando alguma lista de processos pode coletar.
+fn nucleo_ligado(est: &EstadoApp) -> bool {
+    est.modulos.ligado(ModuloId::PaginaProcessos)
+        || est.modulos.ligado(ModuloId::PaginaDetalhes)
+}
 
 /// Quantos passos tem a fila de pre-carga.
 const TOTAL_PASSOS: usize = 7;
@@ -39,6 +61,9 @@ pub(crate) fn pedir_processos(
     gpu: bool,
     pdh: bool,
 ) -> bool {
+    if !nucleo_ligado(est) {
+        return false;
+    }
     if est.paginas.proc_pendente || !est.paginas.proc_worker.vivo() {
         return false;
     }
@@ -65,15 +90,23 @@ pub(crate) fn pedir_processos(
 }
 
 /// Pede uma leitura de sensores, reabrindo os drivers quando ha recarga pendente.
-pub(crate) fn pedir_sensores(est: &mut EstadoApp, agora: Instant, restrito: bool) -> bool {
+pub(crate) fn pedir_sensores(est: &mut EstadoApp, agora: Instant, modo: ModoSensores) -> bool {
+    let pagina = if modo.restrito() {
+        ModuloId::PaginaDesempenho
+    } else {
+        ModuloId::PaginaTemperaturas
+    };
+    if !est.modulos.ligado(pagina) {
+        return false;
+    }
     if est.paginas.sen_pendente || !est.paginas.sen_worker.vivo() {
         return false;
     }
     let recarregar = est.paginas.sen_recarregar;
     let pedido = if recarregar {
-        PedidoSensores::Recarregar
+        PedidoSensores::Recarregar(modo)
     } else {
-        PedidoSensores::Ler(restrito)
+        PedidoSensores::Ler(modo)
     };
     if !est
         .paginas
@@ -83,7 +116,7 @@ pub(crate) fn pedir_sensores(est: &mut EstadoApp, agora: Instant, restrito: bool
         return false;
     }
     est.paginas.sen_pendente = true;
-    est.paginas.sen_restrita = !recarregar && restrito;
+    est.paginas.sen_restrita = !recarregar && modo.restrito();
     est.paginas.sen_recarregar = false;
     est.paginas.sen_proxima = agora + intervalo(est);
     true
@@ -91,6 +124,9 @@ pub(crate) fn pedir_sensores(est: &mut EstadoApp, agora: Instant, restrito: bool
 
 /// Pede uma amostra de desempenho.
 pub(crate) fn pedir_desempenho(est: &mut EstadoApp, agora: Instant) -> bool {
+    if !est.modulos.ligado(ModuloId::PaginaDesempenho) {
+        return false;
+    }
     if est.paginas.des_pendente || !est.paginas.des_worker.vivo() {
         return false;
     }
@@ -104,6 +140,9 @@ pub(crate) fn pedir_desempenho(est: &mut EstadoApp, agora: Instant) -> bool {
 
 /// Pede a lista de inicializacao.
 pub(crate) fn pedir_inicializacao(est: &mut EstadoApp, _agora: Instant) -> bool {
+    if !est.modulos.ligado(ModuloId::PaginaInicializacao) {
+        return false;
+    }
     if est.paginas.ini_pendente || !est.paginas.ini_worker.vivo() {
         return false;
     }
@@ -116,6 +155,9 @@ pub(crate) fn pedir_inicializacao(est: &mut EstadoApp, _agora: Instant) -> bool 
 
 /// Pede a lista de servicos.
 pub(crate) fn pedir_servicos(est: &mut EstadoApp, agora: Instant) -> bool {
+    if !est.modulos.ligado(ModuloId::PaginaServicos) {
+        return false;
+    }
     if est.paginas.srv_pendente || !est.paginas.srv_worker.vivo() {
         return false;
     }
@@ -129,6 +171,9 @@ pub(crate) fn pedir_servicos(est: &mut EstadoApp, agora: Instant) -> bool {
 
 /// Pede a lista de sessoes de usuario.
 pub(crate) fn pedir_sessoes(est: &mut EstadoApp, agora: Instant) -> bool {
+    if !est.modulos.ligado(ModuloId::PaginaUsuarios) {
+        return false;
+    }
     if est.paginas.ses_pendente || !est.paginas.ses_worker.vivo() {
         return false;
     }
@@ -146,6 +191,9 @@ pub(crate) fn pedir_sessoes(est: &mut EstadoApp, agora: Instant) -> bool {
 
 /// Pede o historico de aplicativos do SRUM.
 pub(crate) fn pedir_historico(est: &mut EstadoApp, agora: Instant) -> bool {
+    if !est.modulos.ligado(ModuloId::PaginaHistorico) {
+        return false;
+    }
     if est.paginas.hist_pendente || !est.paginas.hist_worker.vivo() {
         return false;
     }
@@ -172,10 +220,11 @@ pub fn preparar_inicio(est: &mut EstadoApp) {
         }
         1 => {
             pedir_desempenho(est, agora);
-            pedir_sensores(est, agora, true);
+            pedir_sensores(est, agora, ModoSensores::Restrito);
         }
         2 => {
-            pedir_sensores(est, agora, false);
+            let modo = modo_completo(est);
+            pedir_sensores(est, agora, modo);
         }
         3 => {
             pedir_historico(est, agora);
@@ -220,6 +269,9 @@ pub(crate) fn verificar_primeiro_conteudo(est: &mut EstadoApp) {
 
 /// Avanca um passo da fila, quando chega a vez e a janela esta ativa.
 pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
+    if !est.modulos.ligado(ModuloId::PrecargaAutomatica) {
+        return;
+    }
     if !est.paginas.precarga_liberada || est.paginas.precarga_passo >= TOTAL_PASSOS {
         return;
     }
@@ -253,7 +305,8 @@ pub(crate) fn avancar_precarga(est: &mut EstadoApp, agora: Instant) {
                     avancar = false;
                 }
             } else {
-                pedir_sensores(est, agora, false);
+                let modo = modo_completo(est);
+                pedir_sensores(est, agora, modo);
             }
         }
         4 => {

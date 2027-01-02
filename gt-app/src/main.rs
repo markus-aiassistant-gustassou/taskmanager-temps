@@ -14,6 +14,7 @@ mod callbacks_dialogos;
 mod colunas;
 mod copiar;
 mod config_avancada;
+mod diagnostico_tela;
 mod dialogos;
 mod dica_bandeja;
 mod estado;
@@ -62,7 +63,7 @@ use std::time::Duration;
 use gt_core::configuracao::{Configuracao, JANELA_ALTURA_MINIMA, JANELA_LARGURA_MINIMA};
 use gt_platform::bandeja::{Bandeja, ComandoBandeja};
 use gt_platform::{diagnostico, janela, janela_geometria};
-use slint::{ComponentHandle, SharedString, Timer, TimerMode};
+use slint::{ComponentHandle, Timer, TimerMode};
 
 slint::include_modules!();
 
@@ -87,6 +88,11 @@ fn main() {
             Configuracao::default()
         }
     };
+    gt_platform::diagnostico::definir_ativo(
+        config
+            .modulos_efetivos()
+            .ligado(gt_core::modulos::ModuloId::DiagnosticoLog),
+    );
     if let Ok(valor) = std::env::var("GT_IDIOMA") {
         if !valor.trim().is_empty() {
             config.idioma = gt_core::idioma::normalizar_preferencia(&valor);
@@ -341,54 +347,10 @@ fn executar(
     }
     ui.show()?;
     marcas::marcar("janela_mostrada");
-    // Captura diagnostica para testes visuais: GT_CAPTURA=<arquivo.ppm> e
-    // GT_CAPTURA_MS=<atraso> salvam um instantaneo e fecham o aplicativo.
-    let timer_captura = Timer::default();
-    if let Ok(caminho) = std::env::var("GT_CAPTURA") {
-        if !caminho.trim().is_empty() {
-            let atraso = std::env::var("GT_CAPTURA_MS")
-                .ok()
-                .and_then(|valor| valor.parse::<u64>().ok())
-                .unwrap_or(1500);
-            let ui_captura = ui.as_weak();
-            timer_captura.start(
-                TimerMode::SingleShot,
-                Duration::from_millis(atraso),
-                move || {
-                    let Some(ui) = ui_captura.upgrade() else {
-                        return;
-                    };
-                    let Ok(quadro) = ui.window().take_snapshot() else {
-                        janela_app::fechar(&ui);
-                        return;
-                    };
-                    let mut ppm =
-                        format!("P6\n{} {}\n255\n", quadro.width(), quadro.height()).into_bytes();
-                    for pixel in quadro.as_slice() {
-                        ppm.extend_from_slice(&[pixel.r, pixel.g, pixel.b]);
-                    }
-                    let _ = std::fs::write(&caminho, ppm);
-                    janela_app::fechar(&ui);
-                },
-            );
-        }
-    }
+    let (_timer_captura, _timer_troca) = diagnostico_tela::registrar(&ui);
     if let Some(alca) = janela_app::alca_da_janela(&ui) {
         let _ = janela::aplicar_icone_na_janela(alca);
         let _ = janela::aplicar_modo_escuro_na_moldura(alca, escuro);
-    }
-    // Captura diagnostica: GT_TROCAR_IDIOMA troca o idioma depois de abrir.
-    let timer_troca = Timer::default();
-    if let Ok(destino) = std::env::var("GT_TROCAR_IDIOMA") {
-        if !destino.trim().is_empty() {
-            let ui_troca = ui.as_weak();
-                    timer_troca.start(TimerMode::SingleShot, Duration::from_millis(1000), move || {
-                if let Some(ui) = ui_troca.upgrade() {
-                    ui.global::<Dados>()
-                        .invoke_config_idioma_mudou(SharedString::from(destino.clone()));
-                }
-            });
-        }
     }
     let resultado = slint::run_event_loop_until_quit();
     estado.borrow_mut().paginas.encerrar();

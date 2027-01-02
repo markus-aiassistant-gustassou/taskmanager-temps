@@ -342,9 +342,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `para` | 49-86 | `pagina: PaginaColeta, janela_visivel: bool, pausado: bool` | Calcula a politica de coleta para a pagina, a visibilidade e a pausa. |
-| `test.paginas_visiveis_coletam_o_que_mostram` | 95-107 | none | Cada pagina visivel coleta apenas o que a propria tela mostra. |
-| `test.escondido_pausado_ou_configuracoes_nao_coleta` | 111-120 | none | Minimizado, pausado ou em Configuracoes, nada e coletado. |
+| `ModoSensores.restrito` | 54-56 | `self` | Verdadeiro quando a leitura é restrita a CPU e GPU. |
+| `ModoSensores.grupos` | 59-64 | `self` | Grupos da leitura completa; nenhum grupo na restrita. |
+| `modulo_da_pagina` | 91-103 | `pagina: PaginaColeta` | Módulo da página, quando a página pode ser desligada. |
+| `para` | 107-162 | `pagina: PaginaColeta, janela_visivel: bool, pausado: bool, modulos: &ModulosEfetivos` | Calcula a politica de coleta para a pagina, a visibilidade, a pausa e o retrato de módulos. |
+| `test.padrao` | 172-174 | none | Retrato de fábrica para os casos sem desligamento. |
+| `test.desligando` | 177-181 | `pares: &[ModuloId]` | Retrato com os pares desligados informados. |
+| `test.paginas_visiveis_coletam_o_que_mostram` | 185-201 | none | Cada pagina visivel coleta apenas o que a propria tela mostra. |
+| `test.escondido_pausado_ou_configuracoes_nao_coleta` | 205-214 | none | Minimizado, pausado ou em Configuracoes, nada e coletado. |
+| `test.pagina_desligada_nao_coleta` | 218-229 | none | Pagina desligada devolve politica vazia, igual a janela escondida. |
+| `test.grupo_desligado_zera_o_grupo` | 233-241 | none | Grupo de sensor desligado zera so o pedido daquele grupo. |
+| `test.desempenho_mantem_restrito_com_video_desligado` | 245-249 | none | Desempenho mantem a coleta restrita mesmo com SensoresVideo desligado. |
+| `test.usuarios_sem_nucleo_nao_pede_processos` | 253-257 | none | Usuarios sem nenhuma lista de processos nao pede processos. |
 
 ### `processo.rs`
 

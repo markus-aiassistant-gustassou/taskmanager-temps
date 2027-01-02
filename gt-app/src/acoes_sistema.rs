@@ -50,6 +50,15 @@ pub(crate) fn servico_controlar(
 
 /// Despacha o controle do servico ao trabalhador, sem esperar a resposta.
 fn despachar_controle_servico(est: &mut EstadoApp, nome: String, acao: String) -> bool {
+    let modulo = match acao.as_str() {
+        "iniciar" => gt_core::modulos::ModuloId::ServicoIniciar,
+        "parar" => gt_core::modulos::ModuloId::ServicoParar,
+        "reiniciar" => gt_core::modulos::ModuloId::ServicoReiniciar,
+        _ => return false,
+    };
+    if !est.modulos.ligado(modulo) {
+        return false;
+    }
     if est.paginas.srv_controle_pendente.is_some() {
         return false;
     }

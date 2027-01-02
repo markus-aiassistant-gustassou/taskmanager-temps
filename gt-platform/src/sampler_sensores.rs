@@ -237,8 +237,8 @@ impl SensorSampler {
         hardware
     }
 
-    /// Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU.
-    pub fn ler(&mut self, somente_cpu_e_gpu: bool) -> SensoresLeitura {
+    /// Leitura restrita (CPU e GPU) ou completa com os grupos ligados.
+    pub fn ler(&mut self, modo: gt_core::politica::ModoSensores) -> SensoresLeitura {
         let mut leitura = SensoresLeitura {
             ultima_atualizacao_unix: agora_unix(),
             ..Default::default()
@@ -249,12 +249,15 @@ impl SensorSampler {
         leitura.pid_valido = deteccao.servico_em_execucao;
         leitura.cpu_percentual_sistema = self.cpu_sistema.medir();
 
+        let grupos = modo.grupos();
         self.ler_cpu(&mut leitura);
-        if !somente_cpu_e_gpu {
-            self.ler_placa(&mut leitura);
+        if grupos.placa || grupos.ventoinhas {
+            self.ler_placa(&mut leitura, grupos.placa, grupos.ventoinhas);
         }
-        self.ler_gpu(&mut leitura);
-        if !somente_cpu_e_gpu {
+        if modo.restrito() || grupos.video {
+            self.ler_gpu(&mut leitura);
+        }
+        if !modo.restrito() && grupos.discos {
             self.ler_discos(&mut leitura);
         }
 
@@ -324,12 +327,22 @@ mod test {
         assert_eq!(falhas.placa(), "");
     }
 
+    /// Leitura completa com todos os grupos, para os testes reais.
+    fn completa_tudo() -> gt_core::politica::ModoSensores {
+        gt_core::politica::ModoSensores::Completo(gt_core::politica::GruposSensores {
+            placa: true,
+            video: true,
+            discos: true,
+            ventoinhas: true,
+        })
+    }
+
     // O aviso de reparo continua presente nas leituras seguintes.
     #[test]
     fn reparo_pawnio_persiste_na_leitura() {
         let mut sampler = SensorSampler::new();
         sampler.pawnio_precisa_reparo = true;
-        let leitura = sampler.ler(true);
+        let leitura = sampler.ler(gt_core::politica::ModoSensores::Restrito);
         assert!(leitura.pawnio_precisa_reparo);
         sampler.recarregar();
         assert!(!sampler.pawnio_precisa_reparo);
@@ -339,7 +352,7 @@ mod test {
     #[test]
     fn leitura_real_completa_e_restrita() {
         let mut sampler = SensorSampler::new();
-        let completa = sampler.ler(false);
+        let completa = sampler.ler(completa_tudo());
         eprintln!(
             "driver={} pawnio={} versao={} msg={:?} cpu={} gpu={} proc={} placa={} gpuSens={} disco={} vent={}",
             completa.driver_disponivel,
@@ -364,7 +377,7 @@ mod test {
         assert!(!completa.armazenamento.is_empty());
         assert!(!completa.ventoinhas.is_empty());
 
-        let restrita = sampler.ler(true);
+        let restrita = sampler.ler(gt_core::politica::ModoSensores::Restrito);
         assert!(restrita.placa_mae.is_empty());
         assert!(restrita.armazenamento.is_empty());
         assert!(restrita.ventoinhas.is_empty());

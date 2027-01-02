@@ -81,7 +81,13 @@ impl SensorSampler {
     }
 
     /// Temperaturas e ventoinhas da placa mae pelo driver Hawk.
-    pub(crate) fn ler_placa(&mut self, leitura: &mut SensoresLeitura) {
+    /// Grupo desligado não entra na leitura; sem nenhum dos dois, sem driver.
+    pub(crate) fn ler_placa(
+        &mut self,
+        leitura: &mut SensoresLeitura,
+        incluir_placa: bool,
+        incluir_ventoinhas: bool,
+    ) {
         if !self.placa_tentada {
             self.placa_tentada = true;
             let caminho = crate::hawk_instalador::caminho_driver();
@@ -99,6 +105,7 @@ impl SensorSampler {
         let lido = placa.ler();
         let hardware = self.hardware_placa();
         for (i, valor) in lido.temperaturas.iter().enumerate() {
+            if !incluir_placa { break; }
             if let Some(v) = valor {
                 if *v > 0.0 && *v <= 105.0 {
                     let nome = format!("Temperature #{}", i + 1);
@@ -109,6 +116,7 @@ impl SensorSampler {
             }
         }
         for (i, valor) in lido.ventoinhas_rpm.iter().enumerate() {
+            if !incluir_ventoinhas { break; }
             if let Some(v) = valor {
                 if *v >= 100.0 {
                     let nome = format!("Ventoinha {}", i + 1);

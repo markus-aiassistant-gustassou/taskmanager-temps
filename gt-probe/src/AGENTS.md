@@ -51,7 +51,7 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `imprimir_grupo` | 7-24 | `titulo: &str, sensores: &[LeituraSensor]` | Imprime um grupo de sensores. |
-| `sondar` | 27-61 | none | Roda a sonda de sensores unificados e imprime as leituras. |
+| `sondar` | 27-68 | none | Roda a sonda de sensores unificados e imprime as leituras. |
 
 ### `sensores.rs`
 
@@ -69,5 +69,5 @@
 | `sondar` | 66-71 | none | Roda a bateria de tempos e imprime uma linha por fonte. |
 | `medir_processos` | 74-155 | none | Processos: amostra rapida, complemento, GPU em bloco e uma coleta fria. |
 | `medir_desempenho` | 158-176 | none | Desempenho: informacao estatica do sistema e primeira amostra. |
-| `medir_listas` | 179-205 | none | Listas das outras abas e leitura completa de sensores. |
+| `medir_listas` | 179-212 | none | Listas das outras abas e leitura completa de sensores. |
 <!-- agents-index:end -->

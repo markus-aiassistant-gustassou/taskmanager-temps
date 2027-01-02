@@ -3,10 +3,24 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 const TAMANHO_MAXIMO: u64 = 1_000_000;
 static CADEADO: Mutex<()> = Mutex::new(());
+/// Portão do módulo DiagnosticoLog: ajustado na abertura e na mudança de
+/// configuração pelo aplicativo; desligado, nenhuma escrita acontece.
+static ATIVO: AtomicBool = AtomicBool::new(true);
+
+/// Liga ou desliga a escrita do diagnóstico neste processo.
+pub fn definir_ativo(ativo: bool) {
+    ATIVO.store(ativo, Ordering::Relaxed);
+}
+
+/// Verdadeiro quando a escrita do diagnóstico está ligada.
+pub fn ativo() -> bool {
+    ATIVO.load(Ordering::Relaxed)
+}
 
 #[repr(C)]
 struct HoraLocal {
@@ -57,6 +71,9 @@ pub fn caminho_padrao() -> PathBuf {
 
 /// Rotaciona o log quando passou do limite e acrescenta uma linha.
 fn registrar_em(caminho: &Path, contexto: &str, mensagem: &str) {
+    if !ativo() {
+        return;
+    }
     let _trava = CADEADO.lock().unwrap_or_else(|erro| erro.into_inner());
     let resultado = (|| -> std::io::Result<()> {
         if let Some(pasta) = caminho.parent() {
@@ -129,6 +146,18 @@ mod test {
         let texto = fs::read_to_string(&caminho).expect("log novo");
         assert!(texto.contains("depois da rotacao"), "{texto}");
         assert!(texto.len() < 200, "{texto}");
+        let _ = fs::remove_dir_all(&pasta);
+    }
+
+    // Com o portão desligado, registrar nao escreve nada.
+    #[test]
+    fn desligado_nao_escreve() {
+        let pasta = pasta_temporaria("desligado");
+        let caminho = pasta.join("diagnostico.log");
+        definir_ativo(false);
+        registrar_em(&caminho, "Teste", "nao deve gravar");
+        definir_ativo(true);
+        assert!(!caminho.exists(), "log nao deveria existir");
         let _ = fs::remove_dir_all(&pasta);
     }
 }

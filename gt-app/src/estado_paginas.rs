@@ -130,10 +130,10 @@ pub enum StatusAtualizacao {
 
 /// Pedido feito ao trabalhador de sensores.
 pub enum PedidoSensores {
-    /// Le sensores, restrito a CPU e GPU quando verdadeiro.
-    Ler(bool),
-    /// Recarrega a deteccao do PawnIO e le tudo de novo.
-    Recarregar,
+    /// Le sensores no modo pedido, restrito ou completo por grupos.
+    Ler(gt_core::politica::ModoSensores),
+    /// Recarrega a deteccao do PawnIO e le de novo no mesmo modo.
+    Recarregar(gt_core::politica::ModoSensores),
 }
 
 /// Acao guardada para executar depois da confirmacao ou do menu.

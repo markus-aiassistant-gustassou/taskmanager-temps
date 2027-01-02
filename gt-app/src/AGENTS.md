@@ -46,15 +46,15 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `servico_controlar` | 14-49 | `ui: &MainWindow, est: &mut EstadoApp, exibicao: String, nome: String, acao: String` | Controla o servico, confirmando parar e reiniciar como no C#. |
-| `despachar_controle_servico` | 52-62 | `est: &mut EstadoApp, nome: String, acao: String` | Despacha o controle do servico ao trabalhador, sem esperar a resposta. |
-| `servico_controlar_agora` | 65-74 | `ui: &MainWindow, est: &mut EstadoApp, nome: String, acao: String` | Controla o servico sem perguntar; a resposta chega pelo ciclo da pagina. |
-| `aplicar_resposta_controle` | 77-92 | `est: &mut EstadoApp, sucesso: bool` | Aplica a resposta do controle: limpa a pendencia e recarrega a lista no sucesso. |
-| `usuario_acao` | 95-138 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, desconectar: bool` | Desconecta ou faz logoff da sessao, confirmando antes como no C#. |
-| `usuario_confirmado` | 141-183 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool` | Desconecta ou faz logoff depois da confirmacao, com aviso de falha. |
-| `inicializacao_alternar` | 186-209 | `ui: &MainWindow, est: &mut EstadoApp, chave: &str` | Alterna o item de inicializacao e pede a lista de novo. |
-| `test.despacha_controle_sem_esperar_resposta` | 222-258 | none | Despacho marca pendente, envia ao trabalhador e evita pedido duplicado. |
-| `test.resposta_do_controle_limpa_pendente_e_recarrega_lista` | 262-281 | none | A resposta de sucesso limpa a pendencia e pede a lista de servicos de novo. |
-| `test.resposta_de_falha_limpa_pendente_sem_recarregar` | 285-294 | none | A resposta de falha limpa a pendencia sem pedir a lista. |
+| `despachar_controle_servico` | 52-71 | `est: &mut EstadoApp, nome: String, acao: String` | Despacha o controle do servico ao trabalhador, sem esperar a resposta. |
+| `servico_controlar_agora` | 74-83 | `ui: &MainWindow, est: &mut EstadoApp, nome: String, acao: String` | Controla o servico sem perguntar; a resposta chega pelo ciclo da pagina. |
+| `aplicar_resposta_controle` | 86-101 | `est: &mut EstadoApp, sucesso: bool` | Aplica a resposta do controle: limpa a pendencia e recarrega a lista no sucesso. |
+| `usuario_acao` | 104-147 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, desconectar: bool` | Desconecta ou faz logoff da sessao, confirmando antes como no C#. |
+| `usuario_confirmado` | 150-192 | `ui: &MainWindow, est: &mut EstadoApp, sessao_id: u32, usuario: String, desconectar: bool` | Desconecta ou faz logoff depois da confirmacao, com aviso de falha. |
+| `inicializacao_alternar` | 195-218 | `ui: &MainWindow, est: &mut EstadoApp, chave: &str` | Alterna o item de inicializacao e pede a lista de novo. |
+| `test.despacha_controle_sem_esperar_resposta` | 231-267 | none | Despacho marca pendente, envia ao trabalhador e evita pedido duplicado. |
+| `test.resposta_do_controle_limpa_pendente_e_recarrega_lista` | 271-290 | none | A resposta de sucesso limpa a pendencia e pede a lista de servicos de novo. |
+| `test.resposta_de_falha_limpa_pendente_sem_recarregar` | 294-303 | none | A resposta de falha limpa a pendencia sem pedir a lista. |
 
 ### `alerta_temperatura.rs`
 
@@ -155,6 +155,12 @@
 | `test.texto_processo_contem_dados_principais` | 178-184 | none | Texto copiado do processo traz nome, PID, caminho e usuário. |
 | `test.texto_processo_omite_caminho_vazio` | 188-194 | none | Processo sem caminho copiado omite a linha do caminho. |
 
+### `diagnostico_tela.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `registrar` | 15-59 | `ui: &MainWindow` | Liga os temporizadores de captura e de troca de idioma. |
+
 ### `dialogos.rs`
 
 | Function | Lines | Parameters | Description |
@@ -196,18 +202,18 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-219 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 222-228 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 231-242 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
-| `test.troca_de_pagina_preserva_prazo_do_historico` | 251-259 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
+| `EstadoPaginas.novo` | 28-226 | `modulos: gt_core::modulos::ModulosEfetivos` | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 229-235 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 238-249 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 258-267 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `indice_pagina` | 44-57 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
-| `novo` | 60-76 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
-| `test.nomes_das_paginas` | 84-95 | none | Os nomes gravados na configuracao viram os indices das paginas. |
+| `indice_pagina` | 46-59 | `nome: &str` | Indice da pagina a partir do nome gravado na configuracao. |
+| `novo` | 62-80 | `config: Configuracao, bandeja: Option<Bandeja>, idioma: Idioma` | Cria o estado com a pagina inicial e a bandeja ja preparada. |
+| `test.nomes_das_paginas` | 88-99 | none | Os nomes gravados na configuracao viram os indices das paginas. |
 
 ### `exportar_csv.rs`
 
@@ -283,8 +289,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 70-107 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 115-397 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 71-113 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 121-359 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -407,9 +413,9 @@
 | --- | --- | --- | --- |
 | `rolagem_para_manter_visivel` | 15-26 | `indice: usize, rolagem: f32, altura_lista: f32` | Calcula a rolagem que mantem o item escolhido dentro da janela visivel. |
 | `seguir_selecao` | 29-50 | `ui: &MainWindow, est: &EstadoApp, indice: usize, detalhes: bool` | Mantem o item selecionado visivel na lista quando a opcao esta ligada. |
-| `definir_processos` | 53-135 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
-| `definir_detalhes` | 138-191 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
-| `definir_info_detalhe` | 194-366 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
+| `definir_processos` | 53-140 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de processos e os totais do cabecalho. |
+| `definir_detalhes` | 143-196 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a lista de detalhes e o painel lateral do processo escolhido. |
+| `definir_info_detalhe` | 199-371 | `ui: &MainWindow, est: &mut EstadoApp` | Monta as informacoes do painel lateral do processo selecionado. |
 
 ### `modelos_selecao.rs`
 
@@ -541,11 +547,11 @@
 | `texto` | 21-23 | `valor: impl Into<String>` | Converte um texto comum em texto compartilhado da interface. |
 | `aplicar_config_dados` | 26-41 | `dados: &Dados, config: &gt_core::configuracao::Configuracao` | Copia os valores da configuração para o modelo da página Configurações. |
 | `iniciar` | 44-53 | `ui: &MainWindow, est: &EstadoApp` | Preenche os textos iniciais da pagina de configuracoes. |
-| `ciclo` | 56-235 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
-| `pedidos_da_pagina` | 249-267 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
-| `test.temperaturas_nao_pede_desempenho` | 275-280 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
-| `test.desempenho_pede_sensores_restritos` | 284-289 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
-| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 293-299 | none | As demais paginas nao pedem desempenho nem sensores. |
+| `ciclo` | 56-242 | `ui: &MainWindow, est: &mut EstadoApp` | Processa respostas, prazos e pedidos de coleta. |
+| `pedidos_da_pagina` | 256-274 | `pagina: usize` | Temperaturas nao pede desempenho; Desempenho pede sensores so de CPU e GPU. |
+| `test.temperaturas_nao_pede_desempenho` | 282-287 | none | Temperaturas pede so sensores completos, nunca o desempenho. |
+| `test.desempenho_pede_sensores_restritos` | 291-296 | none | Desempenho pede a amostra e os sensores restritos de CPU e GPU. |
+| `test.demais_paginas_nao_pedem_desempenho_nem_sensores` | 300-306 | none | As demais paginas nao pedem desempenho nem sensores. |
 
 ### `precarga_testes.rs`
 
@@ -561,20 +567,22 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `passo_liberado` | 16-22 | `passo: usize, desde_inicio: Duration` | Verdadeiro quando o passo da fila pode disparar neste instante da abertura. |
-| `intervalo` | 25-27 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
-| `incluir_gpu` | 30-32 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
-| `pedir_processos` | 35-65 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
-| `pedir_sensores` | 68-90 | `est: &mut EstadoApp, agora: Instant, restrito: bool` | Pede uma leitura de sensores, reabrindo os drivers quando ha recarga pendente. |
-| `pedir_desempenho` | 93-103 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
-| `pedir_inicializacao` | 106-115 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
-| `pedir_servicos` | 118-128 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
-| `pedir_sessoes` | 131-145 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
-| `pedir_historico` | 148-159 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
-| `preparar_inicio` | 162-195 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
-| `pagina_pronta` | 198-209 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
-| `verificar_primeiro_conteudo` | 212-219 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
-| `avancar_precarga` | 222-284 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
+| `modo_completo` | 13-23 | `est: &EstadoApp` | Modo completo de sensores com os grupos efetivos do retrato. |
+| `nucleo_ligado` | 26-29 | `est: &EstadoApp` | Verdadeiro quando alguma lista de processos pode coletar. |
+| `passo_liberado` | 38-44 | `passo: usize, desde_inicio: Duration` | Verdadeiro quando o passo da fila pode disparar neste instante da abertura. |
+| `intervalo` | 47-49 | `est: &EstadoApp` | Intervalo configurado de atualizacao, em duracao. |
+| `incluir_gpu` | 52-54 | `est: &EstadoApp` | Diz se as colunas de GPU da pagina Processos estao ligadas. |
+| `pedir_processos` | 57-90 | `est: &mut EstadoApp, agora: Instant, completa: bool, gpu: bool, pdh: bool` | Pede uma amostra de processos, se nao houver pedido em andamento. |
+| `pedir_sensores` | 93-123 | `est: &mut EstadoApp, agora: Instant, modo: ModoSensores` | Pede uma leitura de sensores, reabrindo os drivers quando ha recarga pendente. |
+| `pedir_desempenho` | 126-139 | `est: &mut EstadoApp, agora: Instant` | Pede uma amostra de desempenho. |
+| `pedir_inicializacao` | 142-154 | `est: &mut EstadoApp, _agora: Instant` | Pede a lista de inicializacao. |
+| `pedir_servicos` | 157-170 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de servicos. |
+| `pedir_sessoes` | 173-190 | `est: &mut EstadoApp, agora: Instant` | Pede a lista de sessoes de usuario. |
+| `pedir_historico` | 193-207 | `est: &mut EstadoApp, agora: Instant` | Pede o historico de aplicativos do SRUM. |
+| `preparar_inicio` | 210-244 | `est: &mut EstadoApp` | Dispara os pedidos da pagina inicial, antes de a janela aparecer. |
+| `pagina_pronta` | 247-258 | `est: &EstadoApp` | Verdadeiro quando a pagina inicial ja tem dados para mostrar. |
+| `verificar_primeiro_conteudo` | 261-268 | `est: &mut EstadoApp` | Libera a fila de pre-carga depois que a primeira pagina mostrou conteudo. |
+| `avancar_precarga` | 271-337 | `est: &mut EstadoApp, agora: Instant` | Avanca um passo da fila, quando chega a vez e a janela esta ativa. |
 
 ### `teclas.rs`
 

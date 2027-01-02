@@ -369,13 +369,16 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `agora_formatado` | 29-48 | none | Data e hora local no formato do C#, como `2026-12-30 20:15:03`. |
-| `caminho_padrao` | 51-56 | none | Caminho padrao do log dentro da pasta de configuracoes do aplicativo. |
-| `registrar_em` | 59-85 | `caminho: &Path, contexto: &str, mensagem: &str` | Rotaciona o log quando passou do limite e acrescenta uma linha. |
-| `registrar` | 88-90 | `contexto: &str, mensagem: &str` | Registra uma falha; nunca lanca excecao nem derruba o aplicativo. |
-| `test.pasta_temporaria` | 98-104 | `nome: &str` | Pasta temporaria unica para cada teste. |
-| `test.registra_linha_com_contexto` | 108-116 | none | Registrar cria pasta e arquivo com data, contexto e mensagem. |
-| `test.rotaciona_log_grande` | 120-133 | none | Arquivo acima do limite vira .antigo e o novo comeca pequeno. |
+| `definir_ativo` | 16-18 | `ativo: bool` | Liga ou desliga a escrita do diagnóstico neste processo. |
+| `ativo` | 21-23 | none | Verdadeiro quando a escrita do diagnóstico está ligada. |
+| `agora_formatado` | 43-62 | none | Data e hora local no formato do C#, como `2026-12-30 20:15:03`. |
+| `caminho_padrao` | 65-70 | none | Caminho padrao do log dentro da pasta de configuracoes do aplicativo. |
+| `registrar_em` | 73-102 | `caminho: &Path, contexto: &str, mensagem: &str` | Rotaciona o log quando passou do limite e acrescenta uma linha. |
+| `registrar` | 105-107 | `contexto: &str, mensagem: &str` | Registra uma falha; nunca lanca excecao nem derruba o aplicativo. |
+| `test.pasta_temporaria` | 115-121 | `nome: &str` | Pasta temporaria unica para cada teste. |
+| `test.registra_linha_com_contexto` | 125-133 | none | Registrar cria pasta e arquivo com data, contexto e mensagem. |
+| `test.rotaciona_log_grande` | 137-150 | none | Arquivo acima do limite vira .antigo e o novo comeca pequeno. |
+| `test.desligado_nao_escreve` | 154-162 | none | Com o portão desligado, registrar nao escreve nada. |
 
 ### `discos.rs`
 
@@ -869,9 +872,9 @@
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `SensorSampler.ler_cpu` | 13-81 | `&mut self, leitura: &mut SensoresLeitura` | Sensores de temperatura, potencia e frequencia da CPU. |
-| `SensorSampler.ler_placa` | 84-121 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
-| `SensorSampler.ler_gpu` | 124-213 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
-| `SensorSampler.ler_discos` | 216-235 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
+| `SensorSampler.ler_placa` | 85-129 | `&mut self, leitura: &mut SensoresLeitura, incluir_placa: bool, incluir_ventoinhas: bool` | Temperaturas e ventoinhas da placa mae pelo driver Hawk. |
+| `SensorSampler.ler_gpu` | 132-221 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas, clocks e potencia da GPU pelo NVAPI e nvidia-smi. |
+| `SensorSampler.ler_discos` | 224-243 | `&mut self, leitura: &mut SensoresLeitura` | Temperaturas dos discos NVMe e SATA. |
 
 ### `sampler_sensores.rs`
 
@@ -892,14 +895,15 @@
 | `SensorSampler.criar_sensor` | 173-208 | `&mut self, id: &str, grupo: GrupoSensor, nome: &str, hardware: &str, valor: f64, unidade: &str, fonte: &str` | Monta uma leitura de sensor atualizando minimos e maximos. |
 | `SensorSampler.cpu_curta` | 211-223 | `&mut self` | Nome curto da CPU lido uma vez do registro. |
 | `SensorSampler.hardware_placa` | 226-238 | `&mut self` | Nome do hardware da placa mae para os sensores SuperIO. |
-| `SensorSampler.ler` | 241-266 | `&mut self, somente_cpu_e_gpu: bool` | Leitura completa ou, com `somente_cpu_e_gpu`, apenas CPU e GPU. |
-| `SensorSampler.default` | 271-273 | none | Amostrador novo, como `new`. |
-| `test.nome_cpu` | 282-287 | none | Nome curto da CPU tira marcas e frequencia. |
-| `test.falha_da_placa_nao_vira_mensagem_publica` | 291-305 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
-| `test.pawnio_ausente_continua_na_mensagem_publica` | 309-314 | none | PawnIO ausente continua sendo a mensagem publica principal. |
-| `test.cpu_nao_suportada_nao_vira_erro_obrigatorio` | 318-325 | none | Processador sem leitura compativel nao vira falha obrigatoria nem reparo. |
-| `test.reparo_pawnio_persiste_na_leitura` | 329-336 | none | O aviso de reparo continua presente nas leituras seguintes. |
-| `test.leitura_real_completa_e_restrita` | 340-373 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
+| `SensorSampler.ler` | 241-269 | `&mut self, modo: gt_core::politica::ModoSensores` | Leitura restrita (CPU e GPU) ou completa com os grupos ligados. |
+| `SensorSampler.default` | 274-276 | none | Amostrador novo, como `new`. |
+| `test.nome_cpu` | 285-290 | none | Nome curto da CPU tira marcas e frequencia. |
+| `test.falha_da_placa_nao_vira_mensagem_publica` | 294-308 | none | Falha opcional da placa mae nao aparece na mensagem publica. |
+| `test.pawnio_ausente_continua_na_mensagem_publica` | 312-317 | none | PawnIO ausente continua sendo a mensagem publica principal. |
+| `test.cpu_nao_suportada_nao_vira_erro_obrigatorio` | 321-328 | none | Processador sem leitura compativel nao vira falha obrigatoria nem reparo. |
+| `test.completa_tudo` | 331-338 | none | Leitura completa com todos os grupos, para os testes reais. |
+| `test.reparo_pawnio_persiste_na_leitura` | 342-349 | none | O aviso de reparo continua presente nas leituras seguintes. |
+| `test.leitura_real_completa_e_restrita` | 353-386 | none | Leitura real completa e leitura restrita deixam grupos de fora. |
 
 ### `sensores_cpu_amd_calculos.rs`
 

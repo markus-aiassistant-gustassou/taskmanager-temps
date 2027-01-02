@@ -27,7 +27,14 @@ fn imprimir_grupo(titulo: &str, sensores: &[LeituraSensor]) {
 pub fn sondar() {
     println!("===== SENSORES UNIFICADOS =====");
     let mut sampler = SensorSampler::new();
-    let leitura: SensoresLeitura = sampler.ler(false);
+    let leitura: SensoresLeitura = sampler.ler(gt_core::politica::ModoSensores::Completo(
+        gt_core::politica::GruposSensores {
+            placa: true,
+            video: true,
+            discos: true,
+            ventoinhas: true,
+        },
+    ));
     println!(
         "Driver={} PawnIO={} versao={} CPU={:.0} ({}) GPU={:.0} ({}) Freq={:?} PotCPU={:?} PotGPU={:?} ClockGPU={:?} Msg={:?}",
         leitura.driver_disponivel,
@@ -48,7 +55,7 @@ pub fn sondar() {
     imprimir_grupo("GPU", &leitura.placa_de_video);
     imprimir_grupo("ARMAZENAMENTO", &leitura.armazenamento);
     imprimir_grupo("VENTOINHAS", &leitura.ventoinhas);
-    let restrita = sampler.ler(true);
+    let restrita = sampler.ler(gt_core::politica::ModoSensores::Restrito);
     println!(
         "restrito placa={} disco={} vent={} cpu={} gpu={}",
         restrita.placa_mae.len(),
