@@ -48,19 +48,57 @@ pub(crate) fn efeito_falha_verificacao(
 
 /// Pede uma verificacao no trabalhador, manual pelo botao ou automatica na abertura.
 pub(crate) fn iniciar_verificacao(ui: &MainWindow, est: &mut EstadoApp, manual: bool) {
-    if est.paginas.atual_pendente || est.paginas.atual_baixando {
-        return;
+    match acao_verificacao(est.paginas.atual_pendente, est.paginas.atual_baixando, manual) {
+        AcaoVerificacao::Ignorar => {}
+        AcaoVerificacao::PromoverManual => {
+            est.paginas.atual_manual = true;
+            est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
+            let dados = ui.global::<Dados>();
+            idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+        }
+        AcaoVerificacao::Iniciar { manual } => {
+            est.paginas.atual_pendente = true;
+            est.paginas.atual_manual = manual;
+            if manual {
+                est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
+                let dados = ui.global::<Dados>();
+                idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+            }
+            est.paginas
+                .atual_worker
+                .pedir(PedidoAtualizacao::Verificar(env!("CARGO_PKG_VERSION").to_string()));
+        }
     }
-    est.paginas.atual_pendente = true;
-    est.paginas.atual_manual = manual;
-    if manual {
-        est.paginas.atualizacao_status = StatusAtualizacao::Verificando;
-        let dados = ui.global::<Dados>();
-        idioma_app::aplicar_status(&dados, est.idioma, &est.paginas.atualizacao_status);
+}
+
+/// O que fazer quando chega um pedido de verificacao.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AcaoVerificacao {
+    /// Ja existe uma verificacao em andamento e o pedido nao muda nada.
+    Ignorar,
+    /// Comeca uma nova verificacao, manual ou automatica.
+    Iniciar { manual: bool },
+    /// Aproveita a verificacao automatica pendente e a trata como manual.
+    PromoverManual,
+}
+
+/// Decide a acao de um pedido de verificacao conforme o estado atual.
+pub(crate) fn acao_verificacao(
+    pendente: bool,
+    baixando: bool,
+    manual: bool,
+) -> AcaoVerificacao {
+    if baixando {
+        return AcaoVerificacao::Ignorar;
     }
-    est.paginas
-        .atual_worker
-        .pedir(PedidoAtualizacao::Verificar(env!("CARGO_PKG_VERSION").to_string()));
+    if pendente {
+        return if manual {
+            AcaoVerificacao::PromoverManual
+        } else {
+            AcaoVerificacao::Ignorar
+        };
+    }
+    AcaoVerificacao::Iniciar { manual }
 }
 
 /// Preenche o estado de atualizacao com uma versao simulada para capturas diagnosticas.
@@ -303,5 +341,34 @@ mod test {
         let (disponivel, status) = efeito_falha_verificacao(false, true, &anterior, erro);
         assert!(disponivel);
         assert_eq!(status, anterior);
+    }
+
+    // Clicar em verificar durante a consulta automatica promove o pedido para manual.
+    #[test]
+    fn manual_durante_verificacao_automatica_promove_pedido() {
+        assert_eq!(
+            acao_verificacao(false, false, false),
+            AcaoVerificacao::Iniciar { manual: false }
+        );
+        assert_eq!(
+            acao_verificacao(false, false, true),
+            AcaoVerificacao::Iniciar { manual: true }
+        );
+        assert_eq!(
+            acao_verificacao(true, false, false),
+            AcaoVerificacao::Ignorar
+        );
+        assert_eq!(
+            acao_verificacao(true, false, true),
+            AcaoVerificacao::PromoverManual
+        );
+        assert_eq!(
+            acao_verificacao(false, true, true),
+            AcaoVerificacao::Ignorar
+        );
+        assert_eq!(
+            acao_verificacao(true, true, true),
+            AcaoVerificacao::Ignorar
+        );
     }
 }

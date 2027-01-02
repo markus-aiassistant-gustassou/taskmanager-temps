@@ -77,15 +77,17 @@
 | `salvar_config` | 16-20 | `est: &mut EstadoApp` | Grava a configuração atual e registra a falha no diagnóstico. |
 | `aviso_deve_aparecer` | 23-32 | `disponivel: bool, baixando: bool, versao: Option<&str>, dispensada: &str` | Diz se o banner de atualizacao deve aparecer. |
 | `efeito_falha_verificacao` | 35-47 | `manual: bool, disponivel_anterior: bool, status_anterior: &StatusAtualizacao, erro: ErroAtualizacao` | Decide o status e a disponibilidade quando a verificacao falha. |
-| `iniciar_verificacao` | 50-64 | `ui: &MainWindow, est: &mut EstadoApp, manual: bool` | Pede uma verificacao no trabalhador, manual pelo botao ou automatica na abertura. |
-| `simular_atualizacao_disponivel` | 67-87 | `ui: &MainWindow, est: &mut EstadoApp, versao: &str` | Preenche o estado de atualizacao com uma versao simulada para capturas diagnosticas. |
-| `receber_atualizacao` | 90-200 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
-| `estado_verificacao` | 203-229 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
-| `test.verificacao_com_nova_versao` | 236-248 | none | Resultado sintetico com versao nova disponivel. |
-| `test.portatil_nao_oferece_instalacao` | 252-264 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
-| `test.instalada_oferece_instalacao` | 268-278 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
-| `test.banner_obedece_disponibilidade_download_e_dispensa` | 282-289 | none | O banner aparece para versao nova, mas nao durante o download nem para versao dispensada. |
-| `test.falha_da_verificacao_preserva_aviso_e_respeita_modo` | 293-306 | none | Falha manual mostra erro sem apagar a atualizacao conhecida; automatica fica silenciosa. |
+| `iniciar_verificacao` | 50-72 | `ui: &MainWindow, est: &mut EstadoApp, manual: bool` | Pede uma verificacao no trabalhador, manual pelo botao ou automatica na abertura. |
+| `acao_verificacao` | 86-102 | `pendente: bool, baixando: bool, manual: bool` | Decide a acao de um pedido de verificacao conforme o estado atual. |
+| `simular_atualizacao_disponivel` | 105-125 | `ui: &MainWindow, est: &mut EstadoApp, versao: &str` | Preenche o estado de atualizacao com uma versao simulada para capturas diagnosticas. |
+| `receber_atualizacao` | 128-238 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de atualização e o progresso do download. |
+| `estado_verificacao` | 241-267 | `verificacao: &ResultadoVerificacao, instalado: bool` | Decide o status e a disponibilidade do botao a partir da verificacao e do modo da copia. |
+| `test.verificacao_com_nova_versao` | 274-286 | none | Resultado sintetico com versao nova disponivel. |
+| `test.portatil_nao_oferece_instalacao` | 290-302 | none | A copia portatil recebe o status de portatil e nao ganha botao de instalar. |
+| `test.instalada_oferece_instalacao` | 306-316 | none | A copia instalada pode oferecer o botao quando ha versao nova. |
+| `test.banner_obedece_disponibilidade_download_e_dispensa` | 320-327 | none | O banner aparece para versao nova, mas nao durante o download nem para versao dispensada. |
+| `test.falha_da_verificacao_preserva_aviso_e_respeita_modo` | 331-344 | none | Falha manual mostra erro sem apagar a atualizacao conhecida; automatica fica silenciosa. |
+| `test.manual_durante_verificacao_automatica_promove_pedido` | 348-373 | none | Clicar em verificar durante a consulta automatica promove o pedido para manual. |
 
 ### `callbacks_dialogos.rs`
 
