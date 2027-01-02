@@ -561,3 +561,41 @@ Critério para o depois: nenhuma mediana regredir mais de 10% contra esta
 base com a configuração de fábrica; com módulos desligados, consumo menor
 ou igual ao da base. A tabela do depois entra nesta seção ao fechar a
 Fase 6, com o mesmo método.
+
+## Depois da modularização (02/01/2027, Fase 6)
+
+Mesmo método da base, executável compilado do código final (build de
+release com PawnIO, HAWK e recursos embutidos conferida à parte).
+
+Abertura até a janela visível (3 corridas): 356 ms, 77 ms, 61 ms.
+Mediana: 77 ms (base: 79 ms). `janela_mostrada`: 24,6 ms, 15,6 ms e
+15,7 ms. Mediana: 15,7 ms (base: 15,9 ms). A primeira corrida é atípica
+da primeira abertura do executável novo.
+
+CPU do processo inteiro (10 s por medida): 1,9%, 1,6% e 1,1% de um
+núcleo. Mediana: 1,6% (base: 1,4%; faixas sobrepostas, diferença menor
+que o ruído entre corridas).
+
+Sonda por coletor (mediana de 3 corridas antes/depois):
+
+| Coletor | Base (ms) | Depois (ms) |
+|---|---:|---:|
+| ProcessoSampler rápida | 51,5 | 50,0 |
+| Desempenho primeira | 73,6 | 89,2 |
+| Serviços | 126,5 | 130,7 |
+| Histórico SRUM | 1.482,5 | 1.477,8 |
+| Sensores completos | 33,0 | 28,6 |
+| Sensores CPU+GPU | 1,0 | 0,9 |
+
+A linha Desempenho chamou atenção na primeira repetição (89,2 contra
+73,6). Para separar regressão de variação da máquina, a sonda rodou em
+comparação direta na mesma sessão, compilando a versão da base
+(25cd5f8) e a atual em sequência: base 88,1 / 99,7 / 107,2 ms (mediana
+99,7 ms); atual 89,2 / 94,0 / 89,1 ms (mediana 89,2 ms). Na mesma
+sessão, o atual foi mais rápido; a diferença contra a base antiga é
+carga da máquina no momento da medida, não custo dos módulos. O caminho
+de Desempenho não mudou nesta tarefa.
+
+Com módulos desligados, o consumo não foi medido nesta sessão: o
+desenho pula a fonte inteira por leitura de bool do retrato, mas o
+número "desligado" fica pendente de medição direta.

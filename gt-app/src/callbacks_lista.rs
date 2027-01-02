@@ -1,8 +1,5 @@
 //! Callbacks de ordenação pelo cabeçalho e de navegação por teclado das listas.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use slint::ComponentHandle;
 
 use crate::estado::EstadoApp;
@@ -19,7 +16,7 @@ fn direcao_padrao(coluna: &str) -> bool {
 }
 
 // Publica no modelo as colunas ativas e as direções de cada lista, para as setas.
-fn publicar_ordens(dados: &Dados, est: &EstadoApp) {
+pub(crate) fn publicar_ordens(dados: &Dados, est: &EstadoApp) {
     let paginas = &est.paginas;
     dados.set_ord_processos_coluna(paginas.ordenacao_processos.coluna.clone().into());
     dados.set_ord_processos_desc(paginas.ordenacao_processos.decrescente);
@@ -36,7 +33,7 @@ fn publicar_ordens(dados: &Dados, est: &EstadoApp) {
 }
 
 // Alterna a ordenação da página pedida e reconstrói a lista na tela.
-fn aplicar_ordem(ui: &MainWindow, est: &mut EstadoApp, pagina: &str, coluna: &str) {
+pub(crate) fn aplicar_ordem(ui: &MainWindow, est: &mut EstadoApp, pagina: &str, coluna: &str) {
     let padrao = direcao_padrao(coluna);
     match pagina {
         "processos" => {
@@ -325,90 +322,3 @@ pub fn tratar_tecla(ui: &MainWindow, est: &mut EstadoApp, acao: &str) {
     }
 }
 
-/// Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas.
-pub fn registrar(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
-    let dados = ui.global::<Dados>();
-    let estado_digito = Rc::clone(estado);
-    dados.on_pagina_do_digito(move |texto| {
-        let est = estado_digito.borrow();
-        if !est.modulos.ligado(gt_core::modulos::ModuloId::AtalhosTeclado) {
-            return -1;
-        }
-        let Some(pagina) = teclas::pagina_do_digito(texto.as_str()) else {
-            return -1;
-        };
-        let modulo = [
-            gt_core::modulos::ModuloId::PaginaProcessos,
-            gt_core::modulos::ModuloId::PaginaDesempenho,
-            gt_core::modulos::ModuloId::PaginaTemperaturas,
-            gt_core::modulos::ModuloId::PaginaHistorico,
-            gt_core::modulos::ModuloId::PaginaInicializacao,
-            gt_core::modulos::ModuloId::PaginaUsuarios,
-            gt_core::modulos::ModuloId::PaginaDetalhes,
-            gt_core::modulos::ModuloId::PaginaServicos,
-        ]
-        .get(pagina)
-        .copied();
-        match modulo {
-            Some(id) if !est.modulos.ligado(id) => -1,
-            _ => pagina as i32,
-        }
-    });
-    publicar_ordens(&dados, &estado.borrow());
-
-    let ui_fraca = ui.as_weak();
-    let estado_cb = Rc::clone(estado);
-    dados.on_ordenar_cabecalho(move |pagina, coluna| {
-        let Some(ui) = ui_fraca.upgrade() else {
-            return;
-        };
-        let mut est = estado_cb.borrow_mut();
-        aplicar_ordem(&ui, &mut est, pagina.as_str(), coluna.as_str());
-    });
-
-    let ui_fraca = ui.as_weak();
-    let estado_cb = Rc::clone(estado);
-    dados.on_tecla_lista(move |acao| {
-        let Some(ui) = ui_fraca.upgrade() else {
-            return;
-        };
-        let mut est = estado_cb.borrow_mut();
-        tratar_tecla(&ui, &mut est, acao.as_str());
-    });
-
-    let ui_fraca = ui.as_weak();
-    let estado_cb = Rc::clone(estado);
-    dados.on_historico_clicado(move |indice| {
-        let mut est = estado_cb.borrow_mut();
-        let chave = if indice >= 0 {
-            modelos_selecao::historico_exibidos(&est)
-                .get(indice as usize)
-                .map(|item| item.chave.clone())
-        } else {
-            None
-        };
-        let valido = chave.is_some();
-        est.paginas.historico_selecionado = chave;
-        if let Some(ui) = ui_fraca.upgrade() {
-            ui.global::<Dados>()
-                .set_historico_selecionado(if valido { indice } else { -1 });
-        }
-    });
-
-    let ui_fraca = ui.as_weak();
-    let estado_cb = Rc::clone(estado);
-    dados.on_exportar_historico(move || {
-        let Some(ui) = ui_fraca.upgrade() else {
-            return;
-        };
-        let mut est = estado_cb.borrow_mut();
-        if !est.modulos.ligado(gt_core::modulos::ModuloId::ExportarHistoricoCsv)
-            || !est.modulos.ligado(gt_core::modulos::ModuloId::AcaoExportarCsv)
-        {
-            return;
-        }
-        crate::exportar_csv::executar(&ui, &mut est);
-    });
-
-    crate::colunas::registrar(&dados, estado);
-}

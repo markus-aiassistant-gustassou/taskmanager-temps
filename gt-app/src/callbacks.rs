@@ -339,5 +339,5 @@ pub fn registrar_callbacks(ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>) {
         );
     });
 
-    crate::callbacks_lista::registrar(ui, estado);
+    crate::callbacks_lista_registro::registrar(ui, estado);
 }

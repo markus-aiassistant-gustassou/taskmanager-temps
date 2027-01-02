@@ -90,20 +90,25 @@
 | `montar_filtro_arquivos` | 123-125 | `todos: &str, programas: &str` | Monta os pares descricao e padrao exigidos por `GetOpenFileNameW`. |
 | `test.filtro_tem_pares_de_descricao_e_padrao` | 133-139 | none | O filtro precisa alternar descricao e padrao, terminando com zero duplo. |
 
+### `callbacks_lista_registro.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `registrar` | 13-98 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
+
 ### `callbacks_lista.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `direcao_padrao` | 14-19 | `coluna: &str` | Direção inicial das colunas numéricas; as demais começam crescentes. |
-| `publicar_ordens` | 22-36 | `dados: &Dados, est: &EstadoApp` | Publica no modelo as colunas ativas e as direções de cada lista, para as setas. |
-| `aplicar_ordem` | 39-69 | `ui: &MainWindow, est: &mut EstadoApp, pagina: &str, coluna: &str` | Alterna a ordenação da página pedida e reconstrói a lista na tela. |
-| `altura_lista` | 72-76 | `ui: &MainWindow` | Altura visível aproximada de uma lista, para rolar até o item escolhido. |
-| `rolar_para` | 79-110 | `ui: &MainWindow, est: &EstadoApp, indice: usize` | Rola a lista da página atual até deixar o índice escolhido visível. |
-| `mover_processo` | 113-159 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool, detalhes: bool` | Move a seleção de processo para o próximo ou o anterior da lista exibida. |
-| `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
-| `copiar_selecionado` | 256-297 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
-| `tratar_tecla` | 300-326 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
-| `registrar` | 329-414 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
+| `direcao_padrao` | 11-16 | `coluna: &str` | Direção inicial das colunas numéricas; as demais começam crescentes. |
+| `publicar_ordens` | 19-33 | `dados: &Dados, est: &EstadoApp` | Publica no modelo as colunas ativas e as direções de cada lista, para as setas. |
+| `aplicar_ordem` | 36-66 | `ui: &MainWindow, est: &mut EstadoApp, pagina: &str, coluna: &str` | Alterna a ordenação da página pedida e reconstrói a lista na tela. |
+| `altura_lista` | 69-73 | `ui: &MainWindow` | Altura visível aproximada de uma lista, para rolar até o item escolhido. |
+| `rolar_para` | 76-107 | `ui: &MainWindow, est: &EstadoApp, indice: usize` | Rola a lista da página atual até deixar o índice escolhido visível. |
+| `mover_processo` | 110-156 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool, detalhes: bool` | Move a seleção de processo para o próximo ou o anterior da lista exibida. |
+| `mover_indice` | 159-250 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
+| `copiar_selecionado` | 253-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
+| `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
 
 ### `callbacks.rs`
 
@@ -291,8 +296,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 73-115 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 123-367 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 75-117 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 125-369 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -478,6 +483,12 @@
 | `aviso_temperatura` | 179-206 | `idioma: Idioma, leitura: &SensoresLeitura` | Decide o aviso e os botoes de PawnIO conforme a leitura atual. |
 | `definir_temperaturas` | 209-331 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza a pagina Temperaturas com as leituras unificadas. |
 
+### `modulos_tela_callbacks.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `registrar` | 14-123 | `ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell<EstadoApp>>` | Liga os callbacks da tela gerada de Configurações. |
+
 ### `modulos_tela.rs`
 
 | Function | Lines | Parameters | Description |
@@ -490,7 +501,6 @@
 | `montar_modelo` | 180-254 | `ui: &MainWindow, est: &EstadoApp` | Monta o modelo completo da página Configurações a partir do catálogo. |
 | `ciclar_escolha` | 257-332 | `ui: &MainWindow, est: &mut EstadoApp, campo: &str` | Cicla uma escolha para o próximo valor, salvando na hora. |
 | `ciclar_escolha.proximo` | 259-262 | `atual: &str, opcoes: &[&'a str]` | Próximo valor da lista, voltando ao primeiro no fim. |
-| `registrar` | 335-444 | `ui: &MainWindow, estado: &std::rc::Rc<std::cell::RefCell<EstadoApp>>` | Liga os callbacks da tela gerada de Configurações. |
 
 ### `modulos_ui.rs`
 
