@@ -1,0 +1,183 @@
+import { Tema } from "tema.slint";
+import { Dados } from "dados.slint";
+import { GraficoArea } from "desempenho_graficos.slint";
+import { ListaLinhas, BarraComposicao } from "desempenho_partes.slint";
+
+// Painel do recurso escolhido, com rolagem vertical quando o conteudo nao cabe.
+export component DetalheDesempenho inherits Rectangle {
+    background: Tema.cartao;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Tema.borda;
+
+    property <bool> lado-a-lado: self.width >= 590px;
+
+    rolagem := Flickable {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: conteudo.height + 28px;
+
+        conteudo := VerticalLayout {
+            x: 16px;
+            y: 14px;
+            width: rolagem.width - 32px;
+            height: self.preferred-height;
+            spacing: 12px;
+
+            VerticalLayout {
+                spacing: 2px;
+                width: parent.width;
+
+                Text {
+                    width: parent.width;
+                    height: 32px;
+                    text: Dados.desempenho-titulo;
+                    font-size: 24px;
+                    font-weight: 600;
+                    color: Tema.texto-primario;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                if Dados.desempenho-subtitulo != "": Text {
+                    width: parent.width;
+                    height: 18px;
+                    text: Dados.desempenho-subtitulo;
+                    font-size: 12px;
+                    color: Tema.texto-secundario;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+
+            if Dados.desempenho-estado != "": Text {
+                width: parent.width;
+                text: Dados.desempenho-estado;
+                font-size: 13px;
+                color: Tema.texto-secundario;
+                wrap: word-wrap;
+            }
+
+            if Dados.desempenho-estado == "": VerticalLayout {
+                spacing: 12px;
+                width: parent.width;
+
+                if root.lado-a-lado: HorizontalLayout {
+                    spacing: 16px;
+                    width: parent.width;
+
+                    GraficoArea {
+                        grafico: Dados.desempenho-principal;
+                        height: 224px;
+                        horizontal-stretch: 1;
+                    }
+                    if Dados.desempenho-estatisticas.length > 0: ListaLinhas {
+                        linhas: Dados.desempenho-estatisticas;
+                        width: 300px;
+                        padding-top: 8px;
+                    }
+                }
+
+                if !root.lado-a-lado: VerticalLayout {
+                    spacing: 10px;
+                    width: parent.width;
+
+                    GraficoArea {
+                        grafico: Dados.desempenho-principal;
+                        height: 224px;
+                        width: parent.width;
+                    }
+                    if Dados.desempenho-estatisticas.length > 0: ListaLinhas {
+                        linhas: Dados.desempenho-estatisticas;
+                        width: parent.width;
+                    }
+                }
+
+                if Dados.desempenho-mini.length > 0: VerticalLayout {
+                    spacing: 8px;
+                    width: parent.width;
+
+                    Text {
+                        width: parent.width;
+                        height: 20px;
+                        text: Dados.desempenho-mini-titulo;
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Tema.texto-primario;
+                        vertical-alignment: center;
+                    }
+
+                    FlexboxLayout {
+                        width: parent.width;
+                        spacing: 8px;
+                        alignment: stretch;
+
+                        for modelo in Dados.desempenho-mini : GraficoArea {
+                            grafico: modelo;
+                            compacto: true;
+                            height: 108px;
+                            preferred-width: 132px;
+                            min-width: 112px;
+                            max-width: 220px;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+
+                if Dados.desempenho-graficos.length > 0: FlexboxLayout {
+                    width: parent.width;
+                    spacing: 12px;
+                    alignment: stretch;
+
+                    for modelo in Dados.desempenho-graficos : GraficoArea {
+                        grafico: modelo;
+                        height: 190px;
+                        preferred-width: 280px;
+                        min-width: 230px;
+                        horizontal-stretch: 1;
+                    }
+                }
+
+                if Dados.desempenho-composicao.length > 0: VerticalLayout {
+                    spacing: 8px;
+                    width: parent.width;
+
+                    Text {
+                        width: parent.width;
+                        height: 20px;
+                        text: Dados.traduzir(Dados.idioma, "DESEMPENHO_COMPOSICAO_MEMORIA");
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Tema.texto-primario;
+                        vertical-alignment: center;
+                    }
+                    BarraComposicao {
+                        segmentos: Dados.desempenho-composicao;
+                        width: parent.width;
+                    }
+                }
+
+                if Dados.desempenho-info.length > 0: VerticalLayout {
+                    spacing: 6px;
+                    width: parent.width;
+
+                    Text {
+                        width: parent.width;
+                        height: 20px;
+                        text: Dados.traduzir(Dados.idioma, "DESEMPENHO_DETALHES");
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Tema.texto-primario;
+                        vertical-alignment: center;
+                    }
+                    ListaLinhas {
+                        linhas: Dados.desempenho-info;
+                        width: parent.width;
+                    }
+                }
+            }
+        }
+    }
+}

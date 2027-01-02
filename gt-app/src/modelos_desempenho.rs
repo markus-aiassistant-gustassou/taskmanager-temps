@@ -1,97 +1,56 @@
-//! Amostras e caminhos dos graficos da pagina Desempenho.
+//! Ponto de entrada da pagina Desempenho: historico, cartoes e painel.
 
-use std::collections::VecDeque;
-
-use gt_core::grafico::{
-    AmostraFrequencia, caminho_serie, clock_gpu_para_grafico, frequencia_cpu_para_grafico,
-    JANELA_GRAFICO_SEGUNDOS,
-};
+use gt_core::idioma::{self, telas};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
+use crate::modelos_comum::texto;
+use crate::modelos_desempenho_cartoes;
+use crate::modelos_desempenho_detalhe;
+use crate::{CartaoDesempenho, Dados, GraficoDesempenho, LinhaInfo, MainWindow, SegmentoMemoria};
 
-/// Formata um numero sem casas decimais, arredondando para inteiro.
-pub(crate) fn arredondar(valor: f64) -> String {
-    format!("{}", valor.round() as i64)
-}
-
-/// Registra uma amostra nas series de 60 segundos dos graficos.
-pub fn registrar_amostra(est: &mut EstadoApp) {
-    let (cpu, memoria, disco, rede, gpu) = match est.paginas.des_ultima.as_ref() {
-        Some(d) => (
-            d.cpu_percentual,
-            d.memoria_percentual,
-            d.disco_total_percentual,
-            d.rede_total_bytes_por_segundo,
-            d.gpu_percentual,
-        ),
-        None => return,
+/// Registra a leitura atual nas series de 60 segundos da pagina.
+pub(crate) fn registrar_amostra(est: &mut EstadoApp) {
+    let Some(leitura) = est.paginas.des_ultima.clone() else {
+        return;
     };
-    let frequencia_cpu = frequencia_cpu_para_grafico(
-        est.paginas.sen_ultima.as_ref(),
-        est.paginas.des_ultima.as_ref(),
-    );
-    let clock_gpu = clock_gpu_para_grafico(est.paginas.sen_ultima.as_ref());
-    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
-    let percentuais = [
-        (&mut est.paginas.hist_cpu, Some(cpu.max(0.0))),
-        (&mut est.paginas.hist_memoria, Some(memoria.max(0.0))),
-        (&mut est.paginas.hist_disco, Some(disco.max(0.0))),
-        (&mut est.paginas.hist_rede, Some(rede.max(0.0))),
-        (&mut est.paginas.hist_gpu, Some(gpu.max(0.0))),
-        (&mut est.paginas.hist_frequencia_cpu, frequencia_cpu),
-        (&mut est.paginas.hist_clock_gpu, clock_gpu),
-    ];
-    for (serie, valor) in percentuais {
-        serie.push_back(AmostraFrequencia {
-            instante: agora,
-            valor,
-        });
-        let inicio = agora - JANELA_GRAFICO_SEGUNDOS;
-        while serie
-            .front()
-            .is_some_and(|amostra| amostra.instante < inicio)
-        {
-            serie.pop_front();
-        }
-    }
+    let sensores = est.paginas.sen_ultima.clone();
+    let agora = est.paginas.historico.agora();
+    est.paginas
+        .historico
+        .registrar(&leitura, sensores.as_ref(), agora);
 }
 
-/// Monta o traco de um cartao usando o instante real de cada amostra.
-pub(crate) fn caminho_grafico(
-    serie: &VecDeque<AmostraFrequencia>,
-    agora: f64,
-    intervalo: f64,
-    maximo: f64,
-) -> String {
-    let dados: Vec<AmostraFrequencia> = serie
-        .iter()
-        .map(|amostra| AmostraFrequencia {
-            instante: amostra.instante,
-            valor: amostra.valor.map(|valor| valor.max(0.0)),
-        })
-        .collect();
-    let maximo = if maximo > 0.0 { maximo } else { 1.0 };
-    caminho_serie(&dados, agora, JANELA_GRAFICO_SEGUNDOS, intervalo, maximo)
+/// Deixa os modelos vazios com o aviso de leitura.
+fn limpar(dados: &Dados, idioma: idioma::Idioma) {
+    dados.set_cartoes(ModelRc::new(VecModel::from(Vec::<CartaoDesempenho>::new())));
+    dados.set_desempenho_titulo(texto(""));
+    dados.set_desempenho_subtitulo(texto(""));
+    dados.set_desempenho_cor(0);
+    dados.set_desempenho_principal(GraficoDesempenho::default());
+    dados.set_desempenho_graficos(ModelRc::new(VecModel::from(Vec::<GraficoDesempenho>::new())));
+    dados.set_desempenho_mini_titulo(texto(""));
+    dados.set_desempenho_mini(ModelRc::new(VecModel::from(Vec::<GraficoDesempenho>::new())));
+    dados.set_desempenho_estatisticas(ModelRc::new(VecModel::from(Vec::<LinhaInfo>::new())));
+    dados.set_desempenho_info(ModelRc::new(VecModel::from(Vec::<LinhaInfo>::new())));
+    dados.set_desempenho_composicao(ModelRc::new(VecModel::from(Vec::<SegmentoMemoria>::new())));
+    dados.set_desempenho_estado(texto(idioma::texto(idioma, telas::ESTADO_DESEMPENHO_LENDO)));
 }
 
-#[cfg(test)]
-mod test {
-    use super::caminho_grafico;
-    use gt_core::grafico::AmostraFrequencia;
-    use std::collections::VecDeque;
-
-    // Amostras separadas por mais de um intervalo nao viram linha continua.
-    #[test]
-    fn caminho_respeita_instantes_das_amostras() {
-        let mut serie = VecDeque::new();
-        serie.push_back(AmostraFrequencia { instante: 8.0, valor: Some(50.0) });
-        serie.push_back(AmostraFrequencia { instante: 9.0, valor: Some(50.0) });
-        let perto = caminho_grafico(&serie, 10.0, 1.0, 100.0);
-        assert!(perto.contains(" L "), "{perto}");
-        let mut longe = VecDeque::new();
-        longe.push_back(AmostraFrequencia { instante: 8.0, valor: Some(50.0) });
-        longe.push_back(AmostraFrequencia { instante: 10.0, valor: Some(50.0) });
-        let separado = caminho_grafico(&longe, 11.0, 0.5, 100.0);
-        assert!(!separado.contains(" L "), "{separado}");
+/// Monta cartoes e painel do recurso escolhido.
+pub(crate) fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
+    let idioma = est.idioma;
+    if est.paginas.des_ultima.is_none() {
+        let dados = ui.global::<Dados>();
+        limpar(&dados, idioma);
+        return;
     }
+    let selecionado = modelos_desempenho_cartoes::ajustar_selecao(est);
+    let cartoes = modelos_desempenho_cartoes::montar_cartoes(est, &selecionado);
+    {
+        let dados = ui.global::<Dados>();
+        dados.set_cartoes(ModelRc::new(VecModel::from(cartoes)));
+        dados.set_desempenho_estado(texto(""));
+    }
+    modelos_desempenho_detalhe::definir_detalhe(ui, est, &selecionado);
 }

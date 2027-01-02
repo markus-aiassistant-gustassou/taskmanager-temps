@@ -1,7 +1,6 @@
 //! Ponto de entrada do aplicativo e ligacao dos callbacks da janela Slint.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
 mod acoes_paginas;
 mod acoes_processos;
 mod acoes_sistema;
@@ -21,6 +20,7 @@ mod estado;
 mod estado_paginas;
 mod estado_paginas_novo;
 mod exportar_csv;
+mod historico_desempenho;
 mod idioma_app;
 mod icones_processos;
 mod janela_app;
@@ -30,7 +30,11 @@ mod menus_processos;
 mod modelos_comum;
 mod modelos_desempenho;
 mod modelos_desempenho_cartoes;
+mod modelos_desempenho_detalhe;
+mod modelos_desempenho_detalhe_outros;
+mod modelos_desempenho_graficos;
 mod modelos_desempenho_info;
+mod modelos_desempenho_info_outros;
 mod modelos_estado;
 mod modelos_listas;
 mod modelos_processos;
@@ -45,7 +49,6 @@ mod teclas;
 mod tema;
 mod textos;
 mod trabalhadores;
-
 /// Bytes do instalador do PawnIO embutido, gerados pelo script de compilacao.
 mod pawnio_embutido {
     include!(concat!(env!("OUT_DIR"), "/pawnio_setup.rs"));

@@ -5,8 +5,10 @@ use crate::sensores::SensoresLeitura;
 /// Leitura de um disco fisico na pagina Desempenho.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DiscoLeitura {
-    /// Chave estavel do cartao, como `disco:0 C:`.
+    /// Chave estavel do cartao, como `disco:0`, independente das letras de unidade.
     pub chave: String,
+    /// Numero do disco fisico, como o 0 de `Disco 0 (C:)`.
+    pub indice: u32,
     /// Modelo do disco.
     pub modelo: String,
     /// Letras de unidade, como `C:`.
@@ -48,6 +50,93 @@ pub struct AdaptadorRedeLeitura {
     pub recebimento_bytes_por_segundo: f64,
 }
 
+/// Leitura de um motor da GPU na pagina Desempenho.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MotorGpuLeitura {
+    /// Chave estavel do motor, como `3d`, `copy`, `encode`, `decode` ou o tipo bruto.
+    pub chave: String,
+    /// Nome do tipo como o Windows informou, usado quando nao ha traducao propria.
+    pub nome: String,
+    /// Uso do motor em percentual, de 0 a 100.
+    pub percentual: f64,
+}
+
+/// Partes da memoria fisica que formam a barra de composicao.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComposicaoMemoria {
+    /// Memoria em uso ativa.
+    pub em_uso_bytes: i64,
+    /// Paginas modificadas, ainda nao gravadas.
+    pub modificada_bytes: i64,
+    /// Memoria em espera, disponivel para reuso.
+    pub em_espera_bytes: i64,
+    /// Memoria livre e zerada.
+    pub livre_bytes: i64,
+}
+
+/// Monta a composicao da memoria a partir das leituras do Windows.
+///
+/// `disponivel` inclui memoria em espera e livre. A soma das quatro partes
+/// fecha com `total`; qualquer leitura fora do intervalo devolve `None`.
+pub fn composicao_memoria(
+    total_bytes: i64,
+    disponivel_bytes: i64,
+    modificada_bytes: i64,
+    livre_bytes: i64,
+) -> Option<ComposicaoMemoria> {
+    if total_bytes <= 0
+        || disponivel_bytes < 0
+        || modificada_bytes < 0
+        || livre_bytes < 0
+        || disponivel_bytes > total_bytes
+        || livre_bytes > disponivel_bytes
+        || modificada_bytes > total_bytes - disponivel_bytes
+    {
+        return None;
+    }
+    Some(ComposicaoMemoria {
+        em_uso_bytes: total_bytes - disponivel_bytes - modificada_bytes,
+        modificada_bytes,
+        em_espera_bytes: disponivel_bytes - livre_bytes,
+        livre_bytes,
+    })
+}
+
+/// Composicao da memoria da leitura, quando os contadores auxiliares responderam.
+pub fn composicao_da_leitura(leitura: &DesempenhoLeitura) -> Option<ComposicaoMemoria> {
+    let modificada = leitura.memoria_modificada_bytes?;
+    let livre = leitura.memoria_livre_bytes?;
+    composicao_memoria(
+        leitura.memoria_total_bytes,
+        leitura.memoria_disponivel_bytes,
+        modificada,
+        livre,
+    )
+}
+
+/// Memoria em uso exibida: a parte ativa quando ha composicao, senao a leitura direta.
+pub fn memoria_usada_bytes(leitura: &DesempenhoLeitura) -> i64 {
+    composicao_da_leitura(leitura)
+        .map(|composicao| composicao.em_uso_bytes)
+        .unwrap_or(leitura.memoria_em_uso_bytes)
+}
+
+/// Percentual de memoria em uso exibido no cartao e no grafico.
+pub fn percentual_memoria(leitura: &DesempenhoLeitura) -> f64 {
+    if leitura.memoria_total_bytes > 0 {
+        memoria_usada_bytes(leitura) as f64 * 100.0 / leitura.memoria_total_bytes as f64
+    } else {
+        0.0
+    }
+}
+
+/// Memoria em cache exibida: modificada mais em espera quando ha composicao.
+pub fn memoria_em_cache_efetiva(leitura: &DesempenhoLeitura) -> i64 {
+    composicao_da_leitura(leitura)
+        .map(|composicao| composicao.modificada_bytes + composicao.em_espera_bytes)
+        .unwrap_or(leitura.memoria_em_cache_bytes)
+}
+
 /// Leitura completa da pagina Desempenho em um instante.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DesempenhoLeitura {
@@ -59,6 +148,8 @@ pub struct DesempenhoLeitura {
     pub identificadores: i64,
     /// Uso total de processador em percentual.
     pub cpu_percentual: f64,
+    /// Uso de cada processador logico em percentual, na ordem dos numeros.
+    pub cpu_por_logico: Vec<f64>,
     /// Velocidade atual do processador em GHz.
     pub cpu_velocidade_ghz: f64,
     /// Percentual de memoria fisica em uso.
@@ -79,16 +170,14 @@ pub struct DesempenhoLeitura {
     pub memoria_reservada_nao_paginavel: i64,
     /// Memoria compactada em bytes, quando houver leitura confiavel.
     pub memoria_compactada_bytes: Option<i64>,
+    /// Paginas modificadas em bytes, quando o contador do Windows responder.
+    pub memoria_modificada_bytes: Option<i64>,
+    /// Memoria livre e zerada em bytes, quando o contador do Windows responder.
+    pub memoria_livre_bytes: Option<i64>,
     /// Uso total de GPU em percentual.
     pub gpu_percentual: f64,
-    /// Motor 3D da GPU em percentual.
-    pub gpu_motor_3d: f64,
-    /// Motor de copia da GPU em percentual.
-    pub gpu_motor_copy: f64,
-    /// Motor de codificacao da GPU em percentual.
-    pub gpu_motor_encode: f64,
-    /// Motor de decodificacao da GPU em percentual.
-    pub gpu_motor_decode: f64,
+    /// Uso de cada motor da GPU, sem somar motores diferentes.
+    pub gpu_motores: Vec<MotorGpuLeitura>,
     /// Memoria dedicada da GPU em bytes.
     pub gpu_dedicada_bytes: i64,
     /// Memoria compartilhada da GPU em bytes.
@@ -196,140 +285,5 @@ pub fn tipo_disco_de(media_type: &str, bus_type: &str, modelo: &str) -> String {
 }
 
 #[cfg(test)]
-mod test {
-    use super::*;
-    use crate::sensores::SensoresLeitura;
-
-    // Classificacao de disco segue as regras do C#.
-    #[test]
-    fn tipo_disco() {
-        assert_eq!(tipo_disco_de("SSD", "NVMe", "qualquer"), "SSD (NVMe)");
-        assert_eq!(tipo_disco_de("HDD", "SATA", "x"), "HDD");
-        assert_eq!(tipo_disco_de("SSD", "SATA", "x"), "SSD");
-        assert_eq!(tipo_disco_de("", "", "x"), "Desconhecido");
-        assert_eq!(tipo_disco_de("", "SCSI", "Samsung 980 NVMe"), "SSD (NVMe)");
-    }
-
-    // Leitura padrao comeca zerada e sem listas.
-    #[test]
-    fn leitura_padrao() {
-        let leitura = super::DesempenhoLeitura::default();
-        assert!(leitura.discos.is_empty());
-        assert!(leitura.redes.is_empty());
-        assert!(!leitura.gpu_tem_temperatura);
-        assert_eq!(leitura.memoria_confirmada_bytes, None);
-        assert_eq!(leitura.memoria_compactada_bytes, None);
-        assert_eq!(leitura.gpu_potencia_w, None);
-    }
-
-    // Temperatura da CPU usa o sensor e cai na leitura de desempenho.
-    #[test]
-    fn temperatura_cpu_usa_sensor_e_depois_reserva() {
-        let mut sensores = SensoresLeitura::default();
-        let mut desempenho = DesempenhoLeitura::default();
-        assert_eq!(temperatura_cpu_exibida(None, None), None);
-        assert_eq!(temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)), None);
-        sensores.cpu_tem_temperatura = true;
-        sensores.temperatura_cpu = 56.0;
-        desempenho.cpu_tem_temperatura = true;
-        desempenho.cpu_temperatura = 50.0;
-        assert_eq!(
-            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
-            Some(56.0)
-        );
-        sensores.cpu_tem_temperatura = false;
-        assert_eq!(
-            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
-            Some(50.0)
-        );
-        desempenho.cpu_tem_temperatura = false;
-        assert_eq!(temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)), None);
-    }
-
-    // Temperatura da GPU usa o sensor e cai na leitura de desempenho.
-    #[test]
-    fn temperatura_gpu_usa_sensor_e_depois_reserva() {
-        let mut sensores = SensoresLeitura::default();
-        let mut desempenho = DesempenhoLeitura::default();
-        sensores.gpu_tem_temperatura = true;
-        sensores.temperatura_gpu = 42.0;
-        desempenho.gpu_tem_temperatura = true;
-        desempenho.gpu_temperatura = 45.0;
-        assert_eq!(
-            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
-            Some(42.0)
-        );
-        sensores.gpu_tem_temperatura = false;
-        assert_eq!(
-            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
-            Some(45.0)
-        );
-        desempenho.gpu_tem_temperatura = false;
-        assert_eq!(temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)), None);
-    }
-
-    // Valor zero, negativo ou nao finito e tratado como leitura ausente.
-    #[test]
-    fn temperatura_ignora_valor_invalido() {
-        let mut sensores = SensoresLeitura::default();
-        let mut desempenho = DesempenhoLeitura::default();
-        sensores.cpu_tem_temperatura = true;
-        sensores.temperatura_cpu = f64::NAN;
-        desempenho.cpu_tem_temperatura = true;
-        desempenho.cpu_temperatura = 0.0;
-        assert_eq!(
-            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
-            None
-        );
-        desempenho.cpu_temperatura = -5.0;
-        assert_eq!(
-            temperatura_cpu_exibida(Some(&sensores), Some(&desempenho)),
-            None
-        );
-        sensores.gpu_tem_temperatura = true;
-        sensores.temperatura_gpu = 42.0;
-        assert_eq!(
-            temperatura_gpu_exibida(Some(&sensores), Some(&desempenho)),
-            Some(42.0)
-        );
-    }
-
-    // Niveis de cor seguem os limiares da versao C#.
-    #[test]
-    fn nivel_temperatura_por_faixa() {
-        assert_eq!(nivel_temperatura(69.9), 0);
-        assert_eq!(nivel_temperatura(70.0), 1);
-        assert_eq!(nivel_temperatura(84.9), 1);
-        assert_eq!(nivel_temperatura(85.0), 2);
-    }
-
-    // Maior temperatura de disco ignora discos sem leitura valida.
-    #[test]
-    fn maior_temperatura_dos_discos_considera_so_validos() {
-        let discos = vec![
-            DiscoLeitura {
-                temperatura_c: 36.0,
-                tem_temperatura: true,
-                ..Default::default()
-            },
-            DiscoLeitura {
-                temperatura_c: 99.0,
-                tem_temperatura: false,
-                ..Default::default()
-            },
-            DiscoLeitura {
-                temperatura_c: 41.0,
-                tem_temperatura: true,
-                ..Default::default()
-            },
-        ];
-        assert_eq!(maior_temperatura_dos_discos(&discos), Some(41.0));
-        assert_eq!(maior_temperatura_dos_discos(&[]), None);
-        let invalido = vec![DiscoLeitura {
-            temperatura_c: f64::NAN,
-            tem_temperatura: true,
-            ..Default::default()
-        }];
-        assert_eq!(maior_temperatura_dos_discos(&invalido), None);
-    }
-}
+#[path = "desempenho_testes.rs"]
+mod test;

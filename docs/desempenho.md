@@ -524,3 +524,73 @@ candidatas futuras, a revisitar se alguma dessas medições piorar.
 O que continuou sem observação: a página exata do Gerenciador do Windows
 durante a medição dele (foi a da abertura padrão, sem clique nas abas) e
 a repetição desta comparação no i5-9400F, que segue pendente.
+
+## Versão 0.22.0 (página Desempenho no estilo do Gerenciador de Tarefas)
+
+A página Desempenho passou a seguir a organização do Gerenciador de
+Tarefas do Windows 11: lista de recursos à esquerda, gráfico principal de
+uso com preenchimento, estatísticas ao lado e blocos próprios para cada
+recurso. Toda a leitura nova entra na mesma amostra que a página já pedia,
+sem temporizador nem trabalhador novo:
+
+- CPU por processador lógico: as instâncias numéricas do contador
+  `Processor`/`% Processor Time`, em ordem, limitadas entre 0 e 100%; o uso
+  total continua vindo de `_Total`, a mesma fonte das outras páginas.
+- GPU: as instâncias de `GPU Engine` passam a ser agrupadas pelo tipo de
+  motor informado pelo Windows (`engtype_...`). A soma de cada motor fica
+  limitada a 100% e o uso total da GPU é o motor mais ocupado, não a soma
+  de motores diferentes. O `nvidia-smi` só completa o uso quando o PDH não
+  devolve nenhum motor ou devolve zero na amostra; memória, temperatura e
+  potência continuam vindo da mesma leitura.
+- Composição da memória: dois contadores sem instância do objeto `Memory`
+  (`Modified Page List Bytes` e `Free & Zero Page List Bytes`), lidos por
+  `PdhAddEnglishCounterW` sem curinga. Em uso é total menos disponível
+  menos modificada; em espera é disponível menos livre. A barra só é
+  desenhada quando as quatro partes fecham com a memória total.
+- Histórico: as séries de 60 segundos passam a existir por disco e por
+  adaptador (chave estável), por processador lógico e por motor, além das
+  séries gerais. Discos, adaptadores, núcleos ou motores que somem deixam
+  de ter série; leitura ausente vira lacuna, sem zero inventado. Uso igual
+  a zero é desenhado na linha de base do gráfico.
+- O gráfico com área fecha cada trecho no fundo e quebra nas lacunas. Os
+  gráficos por recurso, o clique no cartão, a rolagem do painel e as
+  capturas nos quatro idiomas usam componentes Slint novos; a barra lateral
+  e o cabeçalho do aplicativo não mudaram.
+
+Medição na máquina de referência (i5-10400F, 12 threads, 02/01/2027):
+executável 0.22.0 em `target\release`, janela visível de 1100x700, página
+Desempenho, atualização normal de 1 s, 15 s de acomodação e três janelas de
+10 s, valendo a mediana.
+
+| Versão | CPU de um núcleo (mediana) | Memória de trabalho | Memória privada |
+|---|---:|---:|---:|
+| 0.21.1 | 1,72% | 54,7 MB | 26,2 MB |
+| 0.22.0 | 0,94% (0,94 / 0,94 / 0,62) | 53,5 MB | 27,3 MB |
+
+A página nova ficou na mesma faixa baixa da anterior nesta medição
+pontual, agora com a grade de processadores lógicos, os motores da GPU, a
+composição da memória e os gráficos secundários. Não foi acrescentada
+coleta com a janela minimizada: a política de coleta não mudou e continua
+coberta pelos testes de `politica`. A tentativa de medir a janela
+minimizada nesta rodada não encontrou a janela pelo SSH e, por isso, o
+número obtido não foi usado.
+
+Verificação desta versão:
+
+- Suíte completa no Windows: 111 testes do núcleo, 110 do aplicativo, 193
+  da plataforma, 5 de integração de desempenho e 1 de versão, todos sem
+  falha.
+- Sonda `desempenho` no Windows: 12 processadores lógicos lidos na ordem,
+  9 tipos de motor devolvidos pelo Windows e composição da memória fechando
+  com o total (ativa + modificada + em espera + livre = total).
+- Capturas: inglês, espanhol, chinês e português; temas claro e escuro;
+  larguras de 760, 1100 e 1200; cartões, gráficos e estatísticas sem
+  sobreposição. Clique por mensagem no cartão Memória trocou o painel; roda
+  do mouse rolou o painel até os detalhes do hardware, mantendo a lista
+  lateral parada.
+
+O que não foi observado nesta versão: uma comparação lado a lado com o
+Gerenciador de Tarefas do Windows (os dados vieram da mesma fonte PDH e
+foram conferidos pela sonda), a repetição no i5-9400F e o uso de um
+hardware sem GPU NVIDIA. A página foi medida só com a janela visível; a
+minimizada continua protegida pelos testes de política, sem medição nova.

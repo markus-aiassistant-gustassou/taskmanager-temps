@@ -48,6 +48,10 @@ pub struct ContadoresPdh {
     instancias: HashMap<String, Vec<String>>,
     reserva: HashMap<String, Handle>,
     falhos_reserva: HashSet<String>,
+    simples_desejados: Vec<(String, String)>,
+    simples: HashMap<String, Handle>,
+    falhos_simples: HashSet<String>,
+    valores_simples: HashMap<String, Option<f64>>,
     /// Verdadeiro quando a consulta abriu.
     pub disponivel: bool,
 }
@@ -71,6 +75,10 @@ impl ContadoresPdh {
             instancias: HashMap::new(),
             reserva: HashMap::new(),
             falhos_reserva: HashSet::new(),
+            simples_desejados: Vec::new(),
+            simples: HashMap::new(),
+            falhos_simples: HashSet::new(),
+            valores_simples: HashMap::new(),
             disponivel: retorno == 0 && !consulta.is_null(),
         }
     }
@@ -80,6 +88,39 @@ impl ContadoresPdh {
         let par = (categoria.to_string(), contador.to_string());
         if !self.desejados.contains(&par) {
             self.desejados.push(par);
+        }
+    }
+
+    /// Registra um contador de objeto sem instancias, como os contadores de `Memory`.
+    pub fn registrar_sem_instancia(&mut self, categoria: &str, contador: &str) {
+        let par = (categoria.to_string(), contador.to_string());
+        if !self.simples_desejados.contains(&par) {
+            self.simples_desejados.push(par);
+        }
+    }
+
+    /// Registra no PDH um contador sem instancias e guarda o handle.
+    fn preparar_simples(&mut self, categoria: &str, contador: &str) -> bool {
+        if !self.disponivel {
+            return false;
+        }
+        let chave = format!("{categoria}|{contador}");
+        if self.simples.contains_key(&chave) || self.falhos_simples.contains(&chave) {
+            return false;
+        }
+        let caminho = format!("\\{categoria}\\{contador}");
+        let caminho_wide = para_wide(&caminho);
+        let mut handle: Handle = std::ptr::null_mut();
+        // SAFETY: a consulta esta aberta e o caminho termina em zero.
+        let retorno = unsafe {
+            PdhAddEnglishCounterW(self.consulta, caminho_wide.as_ptr(), 0, &mut handle)
+        };
+        if retorno == 0 && !handle.is_null() {
+            self.simples.insert(chave, handle);
+            true
+        } else {
+            self.falhos_simples.insert(chave);
+            false
         }
     }
 
@@ -115,14 +156,19 @@ impl ContadoresPdh {
             return false;
         }
         let desejados = self.desejados.clone();
+        let simples_desejados = self.simples_desejados.clone();
         let mut adicionou = false;
         for (categoria, contador) in &desejados {
             adicionou |= self.preparar_contador(categoria, contador);
         }
-        if self.contadores.is_empty() {
+        let mut adicionou_simples = false;
+        for (categoria, contador) in &simples_desejados {
+            adicionou_simples |= self.preparar_simples(categoria, contador);
+        }
+        if self.contadores.is_empty() && self.simples.is_empty() {
             return false;
         }
-        if adicionou {
+        if adicionou || adicionou_simples {
             // A primeira coleta depois de registrar so cria o contexto das
             // instancias; a leitura em bloco precisa de uma coleta seguinte.
             // SAFETY: a consulta esta aberta e nao e usada por outra thread.
@@ -158,8 +204,18 @@ impl ContadoresPdh {
             nomes.sort();
             nomes.dedup();
         }
+        let handles_simples: Vec<(String, Handle)> = self
+            .simples
+            .iter()
+            .map(|(chave, handle)| (chave.clone(), *handle))
+            .collect();
+        let mut simples = HashMap::new();
+        for (chave, handle) in &handles_simples {
+            simples.insert(chave.clone(), ler_valor_contador(*handle));
+        }
         self.valores = novos_valores;
         self.instancias = por_categoria;
+        self.valores_simples = simples;
         true
     }
 
@@ -176,6 +232,12 @@ impl ContadoresPdh {
             .and_then(|mapa| mapa.get(instancia))
             .copied()
             .unwrap_or(0.0)
+    }
+
+    /// Le um contador sem instancias; `None` quando o contador nao respondeu.
+    pub fn ler_sem_instancia(&self, categoria: &str, contador: &str) -> Option<f64> {
+        let chave = format!("{categoria}|{contador}");
+        self.valores_simples.get(&chave).copied().flatten()
     }
 
     /// PID de um nome de instancia de GPU (`pid_1234_luid_...`).
@@ -232,22 +294,7 @@ impl ContadoresPdh {
         }
         let mut resultado: Vec<(String, f64)> = Vec::new();
         for (instancia, handle) in handles {
-            let mut tipo_retornado: u32 = 0;
-            let mut valor = ValorFormatado {
-                status: 0,
-                _reservado: 0,
-                valor: 0.0,
-            };
-            // SAFETY: o handle veio de PdhAddEnglishCounterW desta consulta e
-            // os ponteiros de saida apontam para variaveis locais validas.
-            let retorno = unsafe {
-                PdhGetFormattedCounterValue(handle, FORMATO_DOUBLE, &mut tipo_retornado, &mut valor)
-            };
-            let numero = if retorno == 0 && valor.status == 0 && valor.valor.is_finite() {
-                valor.valor
-            } else {
-                0.0
-            };
+            let numero = ler_valor_contador(handle).unwrap_or(0.0);
             resultado.push((instancia, numero));
         }
         resultado
@@ -281,8 +328,27 @@ impl ContadoresPdh {
         self.contadores.clear();
         self.valores.clear();
         self.instancias.clear();
+        self.simples_desejados.clear();
+        self.simples.clear();
+        self.falhos_simples.clear();
+        self.valores_simples.clear();
         primeiro_erro
     }
+}
+
+/// Le um handle PDH aberto e devolve o valor quando o status permite.
+fn ler_valor_contador(handle: Handle) -> Option<f64> {
+    let mut tipo_retornado: u32 = 0;
+    let mut valor = ValorFormatado {
+        status: 0,
+        _reservado: 0,
+        valor: 0.0,
+    };
+    // SAFETY: o handle veio de PdhAddEnglishCounterW desta consulta e
+    // os ponteiros de saida apontam para variaveis locais validas.
+    let retorno =
+        unsafe { PdhGetFormattedCounterValue(handle, FORMATO_DOUBLE, &mut tipo_retornado, &mut valor) };
+    (retorno == 0 && valor.status == 0 && valor.valor.is_finite()).then_some(valor.valor)
 }
 
 impl Default for ContadoresPdh {
@@ -300,64 +366,5 @@ impl Drop for ContadoresPdh {
 }
 
 #[cfg(test)]
-mod test {
-    use super::ContadoresPdh;
-
-    // Nome de instancia de GPU com PID e sem PID segue o C#.
-    #[test]
-    fn tenta_pid_da_instancia() {
-        assert_eq!(
-            ContadoresPdh::tentar_pid("pid_1234_luid_0_0x1_engtype_3D"),
-            Some(1234)
-        );
-        assert_eq!(ContadoresPdh::tentar_pid("1234"), None);
-        assert_eq!(ContadoresPdh::tentar_pid("pid__x"), None);
-        assert_eq!(ContadoresPdh::tentar_pid(""), None);
-    }
-
-    /// Leitura em bloco com itens nao pede o caminho reserva.
-    #[test]
-    fn bloco_com_itens_nao_pede_reserva() {
-        assert!(!super::bloco_vazio_pede_reserva(3));
-    }
-
-    /// Leitura em bloco vazia pede o caminho reserva por instancia.
-    #[test]
-    fn bloco_vazio_pede_reserva() {
-        assert!(super::bloco_vazio_pede_reserva(0));
-    }
-
-    // A consulta em bloco abre, coleta e le contadores reais sem entrar em panico.
-    #[test]
-    fn consulta_em_bloco_abre_e_coleta() {
-        let mut pdh = ContadoresPdh::new();
-        assert!(pdh.disponivel);
-        pdh.registrar("Processor", "% Processor Time");
-        pdh.registrar("GPU Engine", "Utilization Percentage");
-        let _ = pdh.coletar();
-        let _ = pdh.instancias("Processor");
-        let _ = pdh.ler("Processor", "% Processor Time", "_Total");
-        let _ = pdh.ler("GPU Engine", "Utilization Percentage", "inexistente");
-    }
-
-    // Fechar com contador na reserva remove o contador antes de fechar a consulta.
-    #[test]
-    fn fechar_remove_contador_da_reserva_sem_erro() {
-        let mut pdh = ContadoresPdh::new();
-        assert!(pdh.disponivel, "consulta PDH abriu");
-        let caminho = super::para_wide("\\Processor(_Total)\\% Processor Time");
-        let mut handle: super::Handle = std::ptr::null_mut();
-        // SAFETY: a consulta esta aberta e o caminho termina em zero.
-        let retorno = unsafe {
-            super::PdhAddEnglishCounterW(pdh.consulta, caminho.as_ptr(), 0, &mut handle)
-        };
-        assert_eq!(retorno, 0, "contador Processor registrado");
-        assert!(!handle.is_null(), "handle do contador valido");
-        pdh.reserva
-            .insert("Processor|% Processor Time|_Total".to_string(), handle);
-        assert_eq!(pdh.fechar(), 0, "fechar sem erro do PDH");
-        assert!(pdh.consulta.is_null());
-        assert!(pdh.reserva.is_empty());
-        assert!(!pdh.disponivel);
-    }
-}
+#[path = "contadores_pdh_testes.rs"]
+mod test;

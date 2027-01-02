@@ -105,23 +105,36 @@
 | `Configuracao.salvar` | 240-242 | `&self` | Grava a configuração no caminho padrão. |
 | `Configuracao.salvar_em` | 253-274 | `&self, caminho: &Path` | Grava a configuração em um caminho informado. |
 
+### `desempenho_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tipo_disco` | 6-12 | none | Classificacao de disco segue as regras do C#. |
+| `leitura_padrao` | 16-28 | none | Leitura padrao comeca zerada e sem listas. |
+| `composicao_da_memoria_fecha_com_o_total` | 32-45 | none | A composicao fecha com a memoria total e separa o que esta disponivel. |
+| `composicao_da_memoria_recusa_valores_incoerentes` | 49-55 | none | Leitura impossivel nao vira barra de composicao com valores inventados. |
+| `leitura_usa_composicao_quando_disponivel` | 59-76 | none | A leitura com composicao usa a parte ativa no uso e no cache. |
+| `temperatura_cpu_usa_sensor_e_depois_reserva` | 80-100 | none | Temperatura da CPU usa o sensor e cai na leitura de desempenho. |
+| `temperatura_gpu_usa_sensor_e_depois_reserva` | 104-122 | none | Temperatura da GPU usa o sensor e cai na leitura de desempenho. |
+| `temperatura_ignora_valor_invalido` | 126-148 | none | Valor zero, negativo ou nao finito e tratado como leitura ausente. |
+| `nivel_temperatura_por_faixa` | 152-157 | none | Niveis de cor seguem os limiares da versao C#. |
+| `maior_temperatura_dos_discos_considera_so_validos` | 161-187 | none | Maior temperatura de disco ignora discos sem leitura valida. |
+
 ### `desempenho.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `temperatura_valida` | 121-123 | `valor: f64` | Diz se uma temperatura pode ser exibida. |
-| `temperatura_cpu_exibida` | 126-140 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da CPU para exibir, com o sensor tendo prioridade. |
-| `temperatura_gpu_exibida` | 143-157 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da GPU para exibir, com o sensor tendo prioridade. |
-| `nivel_temperatura` | 160-168 | `celsius: f64` | Nivel de cor da temperatura: 0 normal, 1 media, 2 alta. |
-| `maior_temperatura_dos_discos` | 171-179 | `discos: &[DiscoLeitura]` | Maior temperatura valida entre os discos lidos. |
-| `tipo_disco_de` | 182-196 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
-| `test.tipo_disco` | 205-211 | none | Classificacao de disco segue as regras do C#. |
-| `test.leitura_padrao` | 215-223 | none | Leitura padrao comeca zerada e sem listas. |
-| `test.temperatura_cpu_usa_sensor_e_depois_reserva` | 227-247 | none | Temperatura da CPU usa o sensor e cai na leitura de desempenho. |
-| `test.temperatura_gpu_usa_sensor_e_depois_reserva` | 251-269 | none | Temperatura da GPU usa o sensor e cai na leitura de desempenho. |
-| `test.temperatura_ignora_valor_invalido` | 273-295 | none | Valor zero, negativo ou nao finito e tratado como leitura ausente. |
-| `test.nivel_temperatura_por_faixa` | 299-304 | none | Niveis de cor seguem os limiares da versao C#. |
-| `test.maior_temperatura_dos_discos_considera_so_validos` | 308-334 | none | Maior temperatura de disco ignora discos sem leitura valida. |
+| `composicao_memoria` | 81-103 | `total_bytes: i64, disponivel_bytes: i64, modificada_bytes: i64, livre_bytes: i64` | Monta a composicao da memoria a partir das leituras do Windows. |
+| `composicao_da_leitura` | 106-115 | `leitura: &DesempenhoLeitura` | Composicao da memoria da leitura, quando os contadores auxiliares responderam. |
+| `memoria_usada_bytes` | 118-122 | `leitura: &DesempenhoLeitura` | Memoria em uso exibida: a parte ativa quando ha composicao, senao a leitura direta. |
+| `percentual_memoria` | 125-131 | `leitura: &DesempenhoLeitura` | Percentual de memoria em uso exibido no cartao e no grafico. |
+| `memoria_em_cache_efetiva` | 134-138 | `leitura: &DesempenhoLeitura` | Memoria em cache exibida: modificada mais em espera quando ha composicao. |
+| `temperatura_valida` | 210-212 | `valor: f64` | Diz se uma temperatura pode ser exibida. |
+| `temperatura_cpu_exibida` | 215-229 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da CPU para exibir, com o sensor tendo prioridade. |
+| `temperatura_gpu_exibida` | 232-246 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Temperatura da GPU para exibir, com o sensor tendo prioridade. |
+| `nivel_temperatura` | 249-257 | `celsius: f64` | Nivel de cor da temperatura: 0 normal, 1 media, 2 alta. |
+| `maior_temperatura_dos_discos` | 260-268 | `discos: &[DiscoLeitura]` | Maior temperatura valida entre os discos lidos. |
+| `tipo_disco_de` | 271-285 | `media_type: &str, bus_type: &str, modelo: &str` | Tipo do disco a partir da midia, do barramento e do modelo. |
 
 ### `diff.rs`
 
@@ -152,30 +165,32 @@
 | `percentual_total` | 66-68 | `valor: f64` | Formata um percentual inteiro, como os totais do cabecalho. |
 | `percentual_processo` | 71-77 | `valor: f64, idioma: Idioma` | Formata o percentual de um processo com uma casa decimal. |
 | `memoria_mb` | 80-86 | `bytes: i64, idioma: Idioma` | Formata bytes como MB com uma casa decimal. |
-| `memoria_detalhes` | 89-95 | `bytes: i64, idioma: Idioma` | Formata bytes como K, no padrao da pagina Detalhes. |
-| `velocidade_mb_s` | 98-105 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em MB/s. |
-| `velocidade_mbps` | 108-115 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em Mbps. |
-| `inteiro` | 118-120 | `valor: i64, idioma: Idioma` | Formata um inteiro com separador de milhar. |
-| `decimal` | 123-131 | `valor: f64, casas: usize, idioma: Idioma` | Formata um numero com a quantidade pedida de casas decimais. |
-| `tempo_cpu` | 134-143 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
-| `uso_mb` | 146-152 | `bytes: u64, idioma: Idioma` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
-| `cache_kb` | 155-161 | `kb: f64, idioma: Idioma` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
-| `temperatura_c` | 164-166 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
-| `rpm` | 169-171 | `valor: f64` | Formata uma rotacao em RPM arredondada para inteiro com meio para par. |
-| `data` | 174-180 | `dia: u8, mes: u8, ano: u16, idioma: Idioma` | Formata uma data numerica na ordem do idioma. |
-| `test.percentual_um_decimal` | 193-199 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
-| `test.percentual_total_arredonda` | 203-208 | none | Percentual total arredonda para inteiro com meio para par. |
-| `test.memoria_em_mb_e_k` | 212-220 | none | Memoria em MB e em K segue os separadores do idioma. |
-| `test.velocidades` | 224-229 | none | Velocidades em Mbps e MB por segundo seguem o idioma. |
-| `test.inteiro_com_milhar_por_idioma` | 233-238 | none | Inteiro ganha o separador de milhar do idioma. |
-| `test.abaixo_de_um_mantem_zero` | 242-248 | none | Valores abaixo de um mantem o zero antes do separador. |
-| `test.decimal_por_idioma` | 252-257 | none | Decimal com casas fixas respeita o separador. |
-| `test.tempo_cpu_formata` | 261-266 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
-| `test.uso_mb_formata` | 270-275 | none | Uso em MB sem sinal segue o idioma. |
-| `test.cache_formata` | 279-284 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
-| `test.temperatura_formata` | 288-292 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
-| `test.rpm_formata` | 296-300 | none | Rotacao em RPM sai arredondada para inteiro com meio para par. |
-| `test.data_por_idioma` | 304-309 | none | A data segue a ordem do idioma. |
+| `tamanho_bytes` | 89-99 | `bytes: i64, idioma: Idioma` | Formata um tamanho em GB quando chega a 1 GiB, senao em MB. |
+| `memoria_detalhes` | 102-108 | `bytes: i64, idioma: Idioma` | Formata bytes como K, no padrao da pagina Detalhes. |
+| `velocidade_mb_s` | 111-118 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em MB/s. |
+| `velocidade_mbps` | 121-128 | `bytes_por_segundo: f64, idioma: Idioma` | Formata uma taxa em Mbps. |
+| `inteiro` | 131-133 | `valor: i64, idioma: Idioma` | Formata um inteiro com separador de milhar. |
+| `decimal` | 136-144 | `valor: f64, casas: usize, idioma: Idioma` | Formata um numero com a quantidade pedida de casas decimais. |
+| `tempo_cpu` | 147-156 | `segundos: f64` | Formata um tempo de CPU como horas:minutos:segundos. |
+| `uso_mb` | 159-165 | `bytes: u64, idioma: Idioma` | Formata bytes de uso (sem sinal) como MB com uma casa decimal. |
+| `cache_kb` | 168-174 | `kb: f64, idioma: Idioma` | Formata um tamanho de cache informado em KB: MB com uma casa acima de 1024 KB. |
+| `temperatura_c` | 177-179 | `valor: f64` | Formata uma temperatura em Celsius arredondada para inteiro. |
+| `rpm` | 182-184 | `valor: f64` | Formata uma rotacao em RPM arredondada para inteiro com meio para par. |
+| `data` | 187-193 | `dia: u8, mes: u8, ano: u16, idioma: Idioma` | Formata uma data numerica na ordem do idioma. |
+| `test.percentual_um_decimal` | 206-212 | none | Percentual de processo sai com uma casa e sem fracao insignificante. |
+| `test.percentual_total_arredonda` | 216-221 | none | Percentual total arredonda para inteiro com meio para par. |
+| `test.memoria_em_mb_e_k` | 225-233 | none | Memoria em MB e em K segue os separadores do idioma. |
+| `test.tamanho_grande_em_gb` | 237-242 | none | Tamanhos grandes saem em GB e os menores continuam em MB, no idioma ativo. |
+| `test.velocidades` | 246-251 | none | Velocidades em Mbps e MB por segundo seguem o idioma. |
+| `test.inteiro_com_milhar_por_idioma` | 255-260 | none | Inteiro ganha o separador de milhar do idioma. |
+| `test.abaixo_de_um_mantem_zero` | 264-270 | none | Valores abaixo de um mantem o zero antes do separador. |
+| `test.decimal_por_idioma` | 274-279 | none | Decimal com casas fixas respeita o separador. |
+| `test.tempo_cpu_formata` | 283-288 | none | Tempo de CPU segue horas:minutos:segundos, inclusive horas longas. |
+| `test.uso_mb_formata` | 292-297 | none | Uso em MB sem sinal segue o idioma. |
+| `test.cache_formata` | 301-306 | none | Cache abaixo de 1024 KB sai em KB e acima sai em MB com uma casa. |
+| `test.temperatura_formata` | 310-314 | none | Temperatura em Celsius sai arredondada para inteiro com meio para par. |
+| `test.rpm_formata` | 318-322 | none | Rotacao em RPM sai arredondada para inteiro com meio para par. |
+| `test.data_por_idioma` | 326-331 | none | A data segue a ordem do idioma. |
 
 ### `grafico_testes.rs`
 
@@ -192,27 +207,33 @@
 | `amostras_fora_da_janela_sao_ignoradas` | 106-119 | none | Amostras fora da janela nao aparecem nem contam para atual e maximo. |
 | `media_e_menor_da_janela_ignoram_invalidas_e_fora_da_janela` | 123-133 | none | Media e menor valor da janela ignoram amostra sem leitura e fora da janela. |
 | `media_e_menor_sem_valido_na_janela_sao_none` | 137-143 | none | Sem amostra valida na janela, media e menor valor nao existem. |
-| `ultimo_ponto_usa_ultima_amostra_valida_da_janela` | 147-159 | none | Ultimo ponto valido usa a mesma caixa 60x100 do caminho da serie. |
-| `serie_tem_linha_exige_par_seguido` | 163-169 | none | Duas amostras validas seguidas formam linha; isoladas nao. |
+| `zero_desenha_na_linha_de_base` | 147-157 | none | Uso igual a zero e um valor valido e fica na linha de base do grafico. |
+| `ultimo_ponto_usa_ultima_amostra_valida_da_janela` | 161-173 | none | Ultimo ponto valido usa a mesma caixa 60x100 do caminho da serie. |
+| `serie_tem_linha_exige_par_seguido` | 177-183 | none | Duas amostras validas seguidas formam linha; isoladas nao. |
+| `caminho_area_fecha_no_fundo_do_grafico` | 187-193 | none | A area comeca e termina no fundo do grafico, mantendo o mesmo traco da linha. |
+| `caminho_area_separa_lacunas_e_ignora_invalidas` | 197-212 | none | Lacuna ou leitura ausente fecha a area e comeca outra na proxima amostra valida. |
 
 ### `grafico.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `valor_positivo` | 19-21 | `valor: f64` | Diz se um valor de frequencia pode ser desenhado. |
-| `janela_valida` | 24-30 | `janela: f64` | Usa a janela padrao quando o valor recebido nao serve. |
-| `limiar_lacuna` | 33-39 | `intervalo: f64` | Intervalo maximo entre duas amostras para ligar o traco. |
-| `amostras_visiveis` | 42-58 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Amostras dentro da janela de tempo, em ordem de coleta. |
-| `valor_atual` | 61-70 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Ultimo valor valido dentro da janela de tempo. |
-| `maior_valor` | 73-79 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Maior valor valido dentro da janela de tempo. |
-| `media_janela` | 82-96 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Media dos valores validos dentro da janela de tempo. |
-| `menor_valor` | 99-107 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Menor valor valido dentro da janela de tempo. |
-| `frequencia_cpu_para_grafico` | 110-122 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Frequencia da CPU para o grafico, com o sensor tendo prioridade. |
-| `clock_gpu_para_grafico` | 125-129 | `sensores: Option<&SensoresLeitura>` | Clock da GPU para o grafico, quando o sensor informa valor valido. |
-| `limite_escala_frequencia` | 132-142 | `maximo_observado: f64, passo: f64, minimo: f64` | Limite superior da escala, com folga e arredondado pelo passo. |
-| `serie_tem_linha` | 145-169 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64` | Diz se ha um par seguido de amostras validas dentro da janela. |
-| `caminho_serie` | 172-206 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho SVG do grafico na janela de tempo, quebrando lacunas. |
-| `ultimo_ponto` | 209-230 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, maximo: f64` | Ultimo ponto valido da janela, nas mesmas coordenadas do caminho da serie. |
+| `valor_valido` | 19-21 | `valor: f64` | Diz se um valor de uso pode ser desenhado, inclusive zero. |
+| `valor_positivo` | 24-26 | `valor: f64` | Diz se um valor serve como escala, passo ou frequencia positiva. |
+| `janela_valida` | 29-35 | `janela: f64` | Usa a janela padrao quando o valor recebido nao serve. |
+| `limiar_lacuna` | 38-44 | `intervalo: f64` | Intervalo maximo entre duas amostras para ligar o traco. |
+| `amostras_visiveis` | 47-63 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Amostras dentro da janela de tempo, em ordem de coleta. |
+| `valor_atual` | 66-75 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Ultimo valor valido dentro da janela de tempo. |
+| `maior_valor` | 78-84 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Maior valor valido dentro da janela de tempo. |
+| `media_janela` | 87-101 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Media dos valores validos dentro da janela de tempo. |
+| `menor_valor` | 104-112 | `serie: &[AmostraFrequencia], agora: f64, janela: f64` | Menor valor valido dentro da janela de tempo. |
+| `frequencia_cpu_para_grafico` | 115-127 | `sensores: Option<&SensoresLeitura>, desempenho: Option<&DesempenhoLeitura>` | Frequencia da CPU para o grafico, com o sensor tendo prioridade. |
+| `clock_gpu_para_grafico` | 130-134 | `sensores: Option<&SensoresLeitura>` | Clock da GPU para o grafico, quando o sensor informa valor valido. |
+| `limite_escala_frequencia` | 137-147 | `maximo_observado: f64, passo: f64, minimo: f64` | Limite superior da escala, com folga e arredondado pelo passo. |
+| `serie_tem_linha` | 150-174 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64` | Diz se ha um par seguido de amostras validas dentro da janela. |
+| `caminho_serie` | 177-211 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho SVG do grafico na janela de tempo, quebrando lacunas. |
+| `fechar_area` | 214-229 | `comandos: &mut String, pontos: &[(f64, f64)]` | Fecha um trecho da serie formando uma area preenchida ate o fundo do grafico. |
+| `caminho_area_serie` | 232-267 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, intervalo: f64, maximo: f64` | Monta o caminho preenchido da serie, fechado no fundo e separado nas lacunas. |
+| `ultimo_ponto` | 270-291 | `serie: &[AmostraFrequencia], agora: f64, janela: f64, maximo: f64` | Ultimo ponto valido da janela, nas mesmas coordenadas do caminho da serie. |
 
 ### `historico_agregador.rs`
 

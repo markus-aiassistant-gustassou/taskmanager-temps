@@ -5,6 +5,7 @@ use gt_core::sensores::reserva_paginavel_bytes;
 
 use crate::contadores_pdh::ContadoresPdh;
 use crate::desempenho_discos::CacheDiscos;
+use crate::desempenho_motores::{agrupar_motores, uso_total};
 use crate::energia_cpu;
 use crate::nvidia_smi;
 use crate::processo_recursos;
@@ -42,10 +43,13 @@ impl DesempenhoSampler {
             self.pdh.registrar("GPU Engine", "Utilization Percentage");
             self.pdh.registrar("GPU Process Memory", "Dedicated Usage");
             self.pdh.registrar("GPU Process Memory", "Shared Usage");
+            self.pdh.registrar_sem_instancia("Memory", "Modified Page List Bytes");
+            self.pdh.registrar_sem_instancia("Memory", "Free & Zero Page List Bytes");
             self.pdh.coletar();
         }
 
         leitura.cpu_percentual = self.ler_cpu_total();
+        leitura.cpu_por_logico = self.ler_cpu_por_logico();
         self.ler_memoria(&mut leitura);
         leitura.cpu_velocidade_ghz = self.ler_velocidade_cpu();
         leitura.discos = self.ler_discos();
@@ -87,7 +91,31 @@ impl DesempenhoSampler {
         } else {
             0.0
         };
+        leitura.memoria_modificada_bytes = self
+            .pdh
+            .ler_sem_instancia("Memory", "Modified Page List Bytes")
+            .filter(|valor| valor.is_finite() && *valor >= 0.0)
+            .map(|valor| valor.min(i64::MAX as f64) as i64);
+        leitura.memoria_livre_bytes = self
+            .pdh
+            .ler_sem_instancia("Memory", "Free & Zero Page List Bytes")
+            .filter(|valor| valor.is_finite() && *valor >= 0.0)
+            .map(|valor| valor.min(i64::MAX as f64) as i64);
         aplicar_performance_sistema(leitura, processo_recursos::performance_sistema());
+    }
+
+    /// Uso de cada processador logico, na ordem numerica das instancias.
+    fn ler_cpu_por_logico(&self) -> Vec<f64> {
+        let instancias = self.pdh.instancias("Processor");
+        let nomes = processadores_logicos_ordenados(&instancias);
+        nomes
+            .into_iter()
+            .map(|nome| {
+                self.pdh
+                    .ler("Processor", "% Processor Time", &nome)
+                    .clamp(0.0, 100.0)
+            })
+            .collect()
     }
 
     /// Velocidade atual da CPU em GHz, com reserva no registro.
@@ -103,35 +131,24 @@ impl DesempenhoSampler {
 
     /// Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s.
     fn ler_gpu(&mut self, leitura: &mut DesempenhoLeitura) {
-        let mut total = 0.0;
-        let mut motor_3d = 0.0;
-        let mut motor_copy = 0.0;
-        let mut motor_encode = 0.0;
-        let mut motor_decode = 0.0;
-        if self.pdh.disponivel {
-            for instancia in self.pdh.instancias("GPU Engine") {
-                let valor = self.pdh.ler("GPU Engine", "Utilization Percentage", &instancia);
-                if valor <= 0.0 {
-                    continue;
-                }
-                total += valor;
-                let minusculo = instancia.to_lowercase();
-                if minusculo.contains("3d") {
-                    motor_3d += valor;
-                } else if minusculo.contains("copy") {
-                    motor_copy += valor;
-                } else if minusculo.contains("encode") {
-                    motor_encode += valor;
-                } else if minusculo.contains("decode") {
-                    motor_decode += valor;
-                }
-            }
-        }
-        leitura.gpu_percentual = total.clamp(0.0, 100.0);
-        leitura.gpu_motor_3d = motor_3d.clamp(0.0, 100.0);
-        leitura.gpu_motor_copy = motor_copy.clamp(0.0, 100.0);
-        leitura.gpu_motor_encode = motor_encode.clamp(0.0, 100.0);
-        leitura.gpu_motor_decode = motor_decode.clamp(0.0, 100.0);
+        let motores = if self.pdh.disponivel {
+            agrupar_motores(
+                self.pdh
+                    .instancias("GPU Engine")
+                    .into_iter()
+                    .map(|instancia| {
+                        let valor =
+                            self.pdh
+                                .ler("GPU Engine", "Utilization Percentage", &instancia);
+                        (instancia, valor)
+                    }),
+            )
+        } else {
+            Vec::new()
+        };
+        let tem_motores = !motores.is_empty();
+        leitura.gpu_percentual = uso_total(&motores);
+        leitura.gpu_motores = motores;
 
         let mut dedicada: i64 = 0;
         let mut compartilhada: i64 = 0;
@@ -164,7 +181,7 @@ impl DesempenhoSampler {
                 leitura.gpu_tem_temperatura = true;
             }
             if let Some(utilizacao) = nvidia.utilizacao_percentual.filter(|v| *v >= 0.0) {
-                if leitura.gpu_percentual <= 0.0 {
+                if !tem_motores || leitura.gpu_percentual <= 0.0 {
                     leitura.gpu_percentual = utilizacao.clamp(0.0, 100.0);
                 }
             }
@@ -196,6 +213,23 @@ impl DesempenhoSampler {
         }
         resultado
     }
+}
+
+/// Nomes das instancias numericas de `Processor`, em ordem de numero.
+fn processadores_logicos_ordenados(instancias: &[String]) -> Vec<String> {
+    let mut indices: Vec<(u32, String)> = instancias
+        .iter()
+        .filter_map(|nome| {
+            let texto = nome.trim();
+            texto
+                .parse::<u32>()
+                .ok()
+                .map(|indice| (indice, texto.to_string()))
+        })
+        .collect();
+    indices.sort_by_key(|(indice, _)| *indice);
+    indices.dedup_by_key(|(indice, _)| *indice);
+    indices.into_iter().map(|(_, nome)| nome).collect()
 }
 
 impl Default for DesempenhoSampler {
@@ -267,5 +301,22 @@ mod test {
         assert_eq!(leitura.processos, 20);
         assert_eq!(leitura.threads, 30);
         assert_eq!(leitura.identificadores, 10);
+    }
+
+    // Os processadores logicos ficam em ordem numerica, sem _Total nem repetidos.
+    #[test]
+    fn processadores_logicos_ficam_em_ordem_numerica() {
+        let nomes = vec![
+            "10".to_string(),
+            "_Total".to_string(),
+            "2".to_string(),
+            "0".to_string(),
+            "2".to_string(),
+            "texto".to_string(),
+        ];
+        assert_eq!(
+            processadores_logicos_ordenados(&nomes),
+            vec!["0".to_string(), "2".to_string(), "10".to_string()]
+        );
     }
 }

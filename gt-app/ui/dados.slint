@@ -82,14 +82,21 @@ export struct LinhaTemperatura {
 }
 
 export struct CartaoDesempenho {
-    id: int,
+    id: string,
     titulo: string,
     valor: string,
     detalhe: string,
-    temperatura: string,
-    temperatura-nivel: int,
+    cor: int,
     grafico: string,
+    area: string,
     selecionado: bool,
+}
+
+export struct SerieGrafico {
+    nome: string,
+    caminho: string,
+    area: string,
+    cor: int,
 }
 
 export struct GraficoDesempenho {
@@ -97,12 +104,18 @@ export struct GraficoDesempenho {
     valor: string,
     maximo: string,
     minimo: string,
-    caminho: string,
     resumo: string,
     medio-escala: string,
-    // Ultimo ponto do traco na caixa 60x100 do caminho, para o marcador final.
-    ultimo-x: float,
-    ultimo-y: float,
+    series: [SerieGrafico],
+    acessivel: string,
+}
+
+export struct SegmentoMemoria {
+    rotulo: string,
+    valor: string,
+    inicio: float,
+    fracao: float,
+    cor: int,
 }
 
 export struct LinhaMenu {
@@ -172,8 +185,24 @@ export global Dados {
 
     in-out property <[CartaoDesempenho]> cartoes: [];
     in-out property <string> desempenho-titulo: "";
+    in-out property <string> desempenho-subtitulo: "";
+    in-out property <int> desempenho-cor: 0;
+    in-out property <GraficoDesempenho> desempenho-principal: {
+        titulo: "",
+        valor: "",
+        maximo: "",
+        minimo: "",
+        resumo: "",
+        medio-escala: "",
+        series: [],
+        acessivel: "",
+    };
+    in-out property <[GraficoDesempenho]> desempenho-graficos: [];
+    in-out property <string> desempenho-mini-titulo: "";
+    in-out property <[GraficoDesempenho]> desempenho-mini: [];
+    in-out property <[LinhaInfo]> desempenho-estatisticas: [];
     in-out property <[LinhaInfo]> desempenho-info: [];
-    in-out property <[GraficoDesempenho]> desempenho-frequencias: [];
+    in-out property <[SegmentoMemoria]> desempenho-composicao: [];
     in-out property <string> desempenho-estado: "";
 
     in-out property <[LinhaTemperatura]> temperaturas: [];
@@ -292,7 +321,7 @@ export global Dados {
     callback detalhe-clicado(int);
     callback detalhe-duplo-clique(int);
     callback detalhe-fechar();
-    callback cartao-clicado(int);
+    callback cartao-clicado(string);
     callback historico-clicado(int);
     callback ordenar-cabecalho(string, string);
     callback largura-coluna-mudou(string, string, length);

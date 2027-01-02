@@ -1,283 +1,309 @@
-//! Monta cartoes e graficos de frequencia da pagina Desempenho.
+//! Cartoes laterais e selecao de recursos da pagina Desempenho.
 
-use gt_core::desempenho::{
-    maior_temperatura_dos_discos, nivel_temperatura, temperatura_cpu_exibida,
-    temperatura_gpu_exibida,
-};
+use gt_core::desempenho::{memoria_usada_bytes, percentual_memoria, DesempenhoLeitura};
 use gt_core::formatacao;
-use std::collections::VecDeque;
-
 use gt_core::grafico::{
-    caminho_serie, limite_escala_frequencia, maior_valor, media_janela, serie_tem_linha,
-    ultimo_ponto, valor_atual, AmostraFrequencia, JANELA_GRAFICO_SEGUNDOS,
+    caminho_area_serie, caminho_serie, limite_escala_frequencia, maior_valor, serie_tem_linha,
+    AmostraFrequencia, JANELA_GRAFICO_SEGUNDOS,
 };
 use gt_core::idioma::{self, base, telas};
-use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::estado::EstadoApp;
 use crate::modelos_comum::texto;
-use crate::modelos_desempenho::{arredondar, caminho_grafico};
-use crate::modelos_desempenho_info::informacoes_cartao;
-use crate::{CartaoDesempenho, Dados, GraficoDesempenho, LinhaInfo, MainWindow};
+use crate::modelos_desempenho_info::textos_rede;
+use crate::textos;
+use crate::CartaoDesempenho;
 
-/// Texto e nivel de cor da temperatura de um cartao.
-fn temperatura_do_cartao(valor: Option<f64>) -> (String, i32) {
-    match valor {
-        Some(valor) => (
-            formatacao::temperatura_c(valor),
-            nivel_temperatura(valor),
-        ),
-        None => (String::new(), 0),
+/// Chave do cartao de CPU.
+pub(crate) const RECURSO_CPU: &str = "cpu";
+/// Chave do cartao de memoria.
+pub(crate) const RECURSO_MEMORIA: &str = "memoria";
+/// Chave do cartao de GPU.
+pub(crate) const RECURSO_GPU: &str = "gpu";
+
+/// Chave de uma rede na selecao da pagina.
+pub(crate) fn chave_rede(nome: &str) -> String {
+    format!("rede:{nome}")
+}
+
+/// Chaves dos recursos na ordem dos cartoes laterais.
+pub(crate) fn chaves_dos_recursos(d: &DesempenhoLeitura) -> Vec<String> {
+    let mut chaves = vec![RECURSO_CPU.to_string(), RECURSO_MEMORIA.to_string()];
+    chaves.extend(d.discos.iter().map(|disco| disco.chave.clone()));
+    chaves.extend(d.redes.iter().map(|rede| chave_rede(&rede.nome)));
+    chaves.push(RECURSO_GPU.to_string());
+    chaves
+}
+
+/// Mantem uma selecao valida; se o recurso sumiu, volta para CPU.
+pub(crate) fn ajustar_selecao(est: &mut EstadoApp) -> String {
+    let atual = est.paginas.recurso_selecionado.clone();
+    let chaves = match est.paginas.des_ultima.as_ref() {
+        Some(d) => chaves_dos_recursos(d),
+        None => {
+            est.paginas.recurso_selecionado = RECURSO_CPU.to_string();
+            return RECURSO_CPU.to_string();
+        }
+    };
+
+    // Captura diagnostica: escolhe o recurso pela posicao na lista.
+    if std::env::var_os("GT_CAPTURA").is_some() {
+        if let Some(chave) = std::env::var("GT_DESEMPENHO_RECURSO")
+            .ok()
+            .and_then(|valor| valor.trim().parse::<usize>().ok())
+            .and_then(|indice| chaves.get(indice).cloned())
+        {
+            est.paginas.recurso_selecionado = chave.clone();
+            return chave;
+        }
+    }
+
+    let escolhido = escolher_valida(&chaves, &atual);
+    est.paginas.recurso_selecionado = escolhido.clone();
+    escolhido
+}
+
+/// Escolhe o recurso pedido quando ele existe; senao volta para CPU.
+pub(crate) fn escolher_valida(chaves: &[String], atual: &str) -> String {
+    if chaves.iter().any(|chave| chave == atual) {
+        atual.to_string()
+    } else {
+        RECURSO_CPU.to_string()
     }
 }
 
-/// Monta um grafico de frequencia a partir de uma serie, com escala, media, pico e ultimo ponto.
-fn grafico_de_serie(
-    est: &EstadoApp,
-    chave_titulo: &str,
-    serie: &VecDeque<AmostraFrequencia>,
-    passo: f64,
-    minimo: f64,
-    formatar_valor: &dyn Fn(f64) -> String,
-    formatar_escala: &dyn Fn(f64) -> String,
-) -> Option<GraficoDesempenho> {
-    let idioma = est.idioma;
-    let dados: Vec<AmostraFrequencia> = serie.iter().copied().collect();
-    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
-    let intervalo = est.config.intervalo_ms() as f64 / 1000.0;
-    if !serie_tem_linha(&dados, agora, JANELA_GRAFICO_SEGUNDOS, intervalo) {
+/// Proximo ou anterior recurso da lista, dando a volta nas pontas.
+pub(crate) fn proximo_recurso(chaves: &[String], atual: &str, descer: bool) -> Option<String> {
+    if chaves.is_empty() {
         return None;
     }
-    let atual = valor_atual(&dados, agora, JANELA_GRAFICO_SEGUNDOS)?;
-    let pico = maior_valor(&dados, agora, JANELA_GRAFICO_SEGUNDOS);
-    let escala = limite_escala_frequencia(pico, passo, minimo);
-    let medio = media_janela(&dados, agora, JANELA_GRAFICO_SEGUNDOS).unwrap_or(atual);
-    let ponto = ultimo_ponto(&dados, agora, JANELA_GRAFICO_SEGUNDOS, escala)
-        .unwrap_or((59.0, 100.0));
-    Some(GraficoDesempenho {
-        titulo: texto(idioma::texto(idioma, chave_titulo)),
-        valor: texto(formatar_valor(atual)),
-        maximo: texto(formatar_escala(escala)),
-        minimo: texto("0"),
-        caminho: texto(caminho_serie(
-            &dados,
-            agora,
-            JANELA_GRAFICO_SEGUNDOS,
-            intervalo,
-            escala,
-        )),
-        resumo: texto(idioma::formatar(
-            idioma,
-            telas::DESEMPENHO_MEDIO_PICO,
-            &[&formatar_valor(medio), &formatar_valor(pico)],
-        )),
-        medio_escala: texto(formatar_escala(escala / 2.0)),
-        ultimo_x: ponto.0 as f32,
-        ultimo_y: ponto.1 as f32,
-    })
-}
-
-/// Grafico de frequencia da CPU em GHz.
-fn grafico_cpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
-    let idioma = est.idioma;
-    grafico_de_serie(
-        est,
-        telas::DESEMPENHO_FREQ_CPU,
-        &est.paginas.hist_frequencia_cpu,
-        0.5,
-        1.0,
-        &|valor| format!("{} GHz", formatacao::decimal(valor, 2, idioma)),
-        &|valor| format!("{} GHz", formatacao::decimal(valor, 1, idioma)),
-    )
-}
-
-/// Grafico de clock da GPU em MHz.
-fn grafico_gpu(est: &EstadoApp) -> Option<GraficoDesempenho> {
-    grafico_de_serie(
-        est,
-        telas::DESEMPENHO_CLOCK_GPU,
-        &est.paginas.hist_clock_gpu,
-        100.0,
-        500.0,
-        &|valor| format!("{} MHz", arredondar(valor)),
-        &|valor| format!("{} MHz", arredondar(valor)),
-    )
-}
-
-/// Graficos de frequencia do cartao escolhido.
-fn montar_graficos(est: &EstadoApp, id: usize) -> Vec<GraficoDesempenho> {
-    match id {
-        0 => grafico_cpu(est).into_iter().collect(),
-        4 => grafico_gpu(est).into_iter().collect(),
-        _ => Vec::new(),
-    }
-}
-
-/// Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido.
-pub fn definir_desempenho(ui: &MainWindow, est: &mut EstadoApp) {
-    let dados = ui.global::<Dados>();
-    let idioma = est.idioma;
-    let Some(d) = est.paginas.des_ultima.clone() else {
-        dados.set_cartoes(ModelRc::new(VecModel::from(Vec::<CartaoDesempenho>::new())));
-        dados.set_desempenho_info(ModelRc::new(VecModel::from(Vec::<LinhaInfo>::new())));
-        dados.set_desempenho_frequencias(ModelRc::new(VecModel::from(
-            Vec::<GraficoDesempenho>::new(),
-        )));
-        dados.set_desempenho_estado(texto(idioma::texto(
-            idioma,
-            telas::ESTADO_DESEMPENHO_LENDO,
-        )));
-        return;
+    let indice = chaves.iter().position(|chave| chave == atual).unwrap_or(0);
+    let proximo = if descer {
+        (indice + 1) % chaves.len()
+    } else {
+        (indice + chaves.len() - 1) % chaves.len()
     };
-    let rede_maxima = est
-        .paginas
-        .hist_rede
-        .iter()
-        .filter_map(|amostra| amostra.valor)
-        .fold(0.0f64, f64::max)
-        .max(1.0)
-        * 1.1;
-    let agora = est.paginas.origem_graficos.elapsed().as_secs_f64();
+    Some(chaves[proximo].clone())
+}
+
+/// Monta um cartao lateral a partir da serie e do valor atual.
+fn montar_cartao(
+    est: &EstadoApp,
+    id: &str,
+    titulo: String,
+    valor: String,
+    detalhe: String,
+    cor: i32,
+    serie: Option<&[AmostraFrequencia]>,
+    maximo: f64,
+    selecionado: bool,
+) -> CartaoDesempenho {
+    let agora = est.paginas.historico.agora();
     let intervalo = est.config.intervalo_ms() as f64 / 1000.0;
-    let escolhido = if est.paginas.cartao > 4 { 0 } else { est.paginas.cartao };
-    let sensores = est.paginas.sen_ultima.as_ref();
-    let (temp_cpu, nivel_cpu) =
-        temperatura_do_cartao(temperatura_cpu_exibida(sensores, Some(&d)));
-    let (temp_gpu, nivel_gpu) =
-        temperatura_do_cartao(temperatura_gpu_exibida(sensores, Some(&d)));
-    let (temp_disco, nivel_disco) =
-        temperatura_do_cartao(maior_temperatura_dos_discos(&d.discos));
-    let mut discos_leitura = 0.0;
-    let mut discos_escrita = 0.0;
-    for disco in &d.discos {
-        discos_leitura += disco.leitura_bytes_por_segundo;
-        discos_escrita += disco.escrita_bytes_por_segundo;
+    let maximo = if maximo.is_finite() && maximo > 0.0 {
+        maximo
+    } else {
+        1.0
+    };
+    let (grafico, area) = match serie {
+        Some(serie)
+            if serie_tem_linha(serie, agora, JANELA_GRAFICO_SEGUNDOS, intervalo) =>
+        {
+            (
+                caminho_serie(serie, agora, JANELA_GRAFICO_SEGUNDOS, intervalo, maximo),
+                caminho_area_serie(
+                    serie,
+                    agora,
+                    JANELA_GRAFICO_SEGUNDOS,
+                    intervalo,
+                    maximo,
+                ),
+            )
+        }
+        _ => (String::new(), String::new()),
+    };
+    CartaoDesempenho {
+        id: texto(id),
+        titulo: texto(titulo),
+        valor: texto(valor),
+        detalhe: texto(detalhe),
+        cor,
+        grafico: texto(grafico),
+        area: texto(area),
+        selecionado,
     }
-    let cpu_vel = formatacao::decimal(d.cpu_velocidade_ghz, 2, idioma);
-    let cpu_qtd = d.processos.to_string();
+}
+
+/// Monta a lista lateral na ordem CPU, memoria, discos, redes e GPU.
+pub(crate) fn montar_cartoes(est: &EstadoApp, selecionado: &str) -> Vec<CartaoDesempenho> {
+    let Some(d) = est.paginas.des_ultima.as_ref() else {
+        return Vec::new();
+    };
+    let idioma = est.idioma;
+    let historico = &est.paginas.historico;
+    let agora = historico.agora();
+    let mut cartoes = Vec::new();
+
     let cpu_chave = if d.processos == 1 {
         telas::DESEMPENHO_CARTAO_CPU_UM
     } else {
         telas::DESEMPENHO_CARTAO_CPU_VARIOS
     };
-    let cpu_detalhe = idioma::formatar(idioma, cpu_chave, &[&cpu_vel, &cpu_qtd]);
-    let memoria_em_uso = formatacao::memoria_mb(d.memoria_em_uso_bytes, idioma);
-    let memoria_total = formatacao::memoria_mb(d.memoria_total_bytes, idioma);
+    let velocidade = formatacao::decimal(d.cpu_velocidade_ghz, 2, idioma);
+    let quantidade = d.processos.to_string();
+    let cpu_detalhe = idioma::formatar(idioma, cpu_chave, &[&velocidade, &quantidade]);
+    cartoes.push(montar_cartao(
+        est,
+        RECURSO_CPU,
+        "CPU".to_string(),
+        formatacao::percentual_total(d.cpu_percentual),
+        cpu_detalhe,
+        0,
+        Some(historico.cpu.as_slice()),
+        100.0,
+        selecionado == RECURSO_CPU,
+    ));
+
+    let memoria_usada = formatacao::tamanho_bytes(memoria_usada_bytes(d), idioma);
+    let memoria_total = formatacao::tamanho_bytes(d.memoria_total_bytes, idioma);
     let memoria_detalhe =
-        idioma::formatar(idioma, telas::DESEMPENHO_DE, &[&memoria_em_uso, &memoria_total]);
-    let disco_taxa = formatacao::decimal(
-        (discos_leitura + discos_escrita) / 1_048_576.0,
+        idioma::formatar(idioma, telas::DESEMPENHO_DE, &[&memoria_usada, &memoria_total]);
+    cartoes.push(montar_cartao(
+        est,
+        RECURSO_MEMORIA,
+        idioma::texto(idioma, base::COLUNA_MEMORIA).to_string(),
+        formatacao::percentual_total(percentual_memoria(d)),
+        memoria_detalhe,
         1,
-        idioma,
-    );
-    let disco_qtd = d.discos.len().to_string();
-    let disco_chave = if d.discos.len() == 1 {
-        telas::DESEMPENHO_CARTAO_DISCO_UM
-    } else {
-        telas::DESEMPENHO_CARTAO_DISCO_VARIOS
-    };
-    let disco_detalhe = idioma::formatar(idioma, disco_chave, &[&disco_taxa, &disco_qtd]);
-    let rede_qtd = d.redes.len().to_string();
-    let rede_chave = if d.redes.len() == 1 {
-        telas::DESEMPENHO_CARTAO_REDE_UM
-    } else {
-        telas::DESEMPENHO_CARTAO_REDE_VARIOS
-    };
-    let rede_detalhe = idioma::formatar(idioma, rede_chave, &[&rede_qtd]);
-    let cartoes = vec![
-        CartaoDesempenho {
-            id: 0,
-            titulo: texto("CPU"),
-            valor: texto(formatacao::percentual_total(d.cpu_percentual)),
-            detalhe: texto(cpu_detalhe),
-            temperatura: texto(temp_cpu),
-            temperatura_nivel: nivel_cpu,
-            grafico: texto(caminho_grafico(
-                &est.paginas.hist_cpu,
-                agora,
-                intervalo,
-                100.0,
-            )),
-            selecionado: escolhido == 0,
-        },
-        CartaoDesempenho {
-            id: 1,
-            titulo: texto(idioma::texto(idioma, base::COLUNA_MEMORIA)),
-            valor: texto(formatacao::percentual_total(d.memoria_percentual)),
-            detalhe: texto(memoria_detalhe),
-            temperatura: texto(""),
-            temperatura_nivel: 0,
-            grafico: texto(caminho_grafico(
-                &est.paginas.hist_memoria,
-                agora,
-                intervalo,
-                100.0,
-            )),
-            selecionado: escolhido == 1,
-        },
-        CartaoDesempenho {
-            id: 2,
-            titulo: texto(idioma::texto(idioma, base::COLUNA_DISCO)),
-            valor: texto(formatacao::percentual_total(d.disco_total_percentual)),
-            detalhe: texto(disco_detalhe),
-            temperatura: texto(temp_disco),
-            temperatura_nivel: nivel_disco,
-            grafico: texto(caminho_grafico(
-                &est.paginas.hist_disco,
-                agora,
-                intervalo,
-                100.0,
-            )),
-            selecionado: escolhido == 2,
-        },
-        CartaoDesempenho {
-            id: 3,
-            titulo: texto(idioma::texto(idioma, base::COLUNA_REDE)),
-            valor: texto(formatacao::velocidade_mbps(
-                d.rede_total_bytes_por_segundo,
+        Some(historico.memoria_percentual.as_slice()),
+        100.0,
+        selecionado == RECURSO_MEMORIA,
+    ));
+
+    for disco in &d.discos {
+        let indice = disco.indice.to_string();
+        let titulo = if disco.letra.trim().is_empty() {
+            idioma::formatar(idioma, telas::DESEMPENHO_DISCO_SEM_LETRA, &[&indice])
+        } else {
+            idioma::formatar(
                 idioma,
-            )),
-            detalhe: texto(rede_detalhe),
-            temperatura: texto(""),
-            temperatura_nivel: 0,
-            grafico: texto(caminho_grafico(
-                &est.paginas.hist_rede,
-                agora,
-                intervalo,
-                rede_maxima,
-            )),
-            selecionado: escolhido == 3,
-        },
-        CartaoDesempenho {
-            id: 4,
-            titulo: texto("GPU"),
-            valor: texto(formatacao::percentual_total(d.gpu_percentual)),
-            detalhe: texto(if d.gpu_nome.is_empty() {
-                "—".to_string()
-            } else {
-                d.gpu_nome.clone()
-            }),
-            temperatura: texto(temp_gpu),
-            temperatura_nivel: nivel_gpu,
-            grafico: texto(caminho_grafico(
-                &est.paginas.hist_gpu,
-                agora,
-                intervalo,
-                100.0,
-            )),
-            selecionado: escolhido == 4,
-        },
-    ];
-    let titulo = match escolhido {
-        0 => "CPU".to_string(),
-        1 => idioma::texto(idioma, base::COLUNA_MEMORIA).to_string(),
-        2 => idioma::texto(idioma, base::COLUNA_DISCO).to_string(),
-        3 => idioma::texto(idioma, base::COLUNA_REDE).to_string(),
-        _ => "GPU".to_string(),
+                telas::DESEMPENHO_DISCO_TITULO,
+                &[&indice, disco.letra.trim()],
+            )
+        };
+        let tipo = textos::tipo_disco(idioma, &disco.tipo);
+        let taxa = formatacao::velocidade_mb_s(
+            disco.leitura_bytes_por_segundo + disco.escrita_bytes_por_segundo,
+            idioma,
+        );
+        let detalhe = format!("{taxa} · {tipo}");
+        let serie = historico
+            .discos
+            .get(&disco.chave)
+            .map(|historico| historico.atividade.as_slice());
+        cartoes.push(montar_cartao(
+            est,
+            &disco.chave,
+            titulo,
+            formatacao::percentual_total(disco.atividade_percentual),
+            detalhe,
+            2,
+            serie,
+            100.0,
+            selecionado == disco.chave,
+        ));
+    }
+
+    for rede in &d.redes {
+        let (titulo, _) = textos_rede(rede, idioma);
+        let envio = formatacao::velocidade_mbps(rede.envio_bytes_por_segundo, idioma);
+        let recepcao = formatacao::velocidade_mbps(rede.recebimento_bytes_por_segundo, idioma);
+        let detalhe =
+            idioma::formatar(idioma, telas::DESEMPENHO_CARTAO_REDE_DETALHE, &[&envio, &recepcao]);
+        let total = formatacao::velocidade_mbps(
+            rede.envio_bytes_por_segundo + rede.recebimento_bytes_por_segundo,
+            idioma,
+        );
+        let chave = chave_rede(&rede.nome);
+        let serie = historico.redes.get(&rede.nome).map(|historico| historico.total.as_slice());
+        let pico = serie
+            .map(|serie| maior_valor(serie, agora, JANELA_GRAFICO_SEGUNDOS))
+            .unwrap_or(0.0);
+        let maximo = limite_escala_frequencia(pico, 125_000.0, 125_000.0);
+        cartoes.push(montar_cartao(
+            est,
+            &chave,
+            titulo,
+            total,
+            detalhe,
+            3,
+            serie,
+            maximo,
+            selecionado == chave,
+        ));
+    }
+
+    let gpu_detalhe = if d.gpu_nome.trim().is_empty() {
+        "—".to_string()
+    } else {
+        d.gpu_nome.clone()
     };
-    dados.set_cartoes(ModelRc::new(VecModel::from(cartoes)));
-    dados.set_desempenho_titulo(texto(titulo));
-    dados.set_desempenho_info(ModelRc::new(VecModel::from(informacoes_cartao(est, escolhido))));
-    dados.set_desempenho_frequencias(ModelRc::new(VecModel::from(montar_graficos(est, escolhido))));
-    dados.set_desempenho_estado(texto(""));
+    cartoes.push(montar_cartao(
+        est,
+        RECURSO_GPU,
+        "GPU".to_string(),
+        formatacao::percentual_total(d.gpu_percentual),
+        gpu_detalhe,
+        5,
+        Some(historico.gpu.as_slice()),
+        100.0,
+        selecionado == RECURSO_GPU,
+    ));
+
+    cartoes
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    // Recurso que continua existindo permanece; o que sumiu volta para CPU.
+    #[test]
+    fn selecao_valida_mantem_recurso_ou_volta_para_cpu() {
+        let chaves = vec![
+            RECURSO_CPU.to_string(),
+            RECURSO_MEMORIA.to_string(),
+            "disco:0".to_string(),
+            "rede:Rede A".to_string(),
+            RECURSO_GPU.to_string(),
+        ];
+        assert_eq!(escolher_valida(&chaves, "disco:0"), "disco:0");
+        assert_eq!(escolher_valida(&chaves, "rede:Rede A"), "rede:Rede A");
+        assert_eq!(escolher_valida(&chaves, RECURSO_GPU), RECURSO_GPU);
+        assert_eq!(escolher_valida(&chaves, "disco:9"), RECURSO_CPU);
+        assert_eq!(escolher_valida(&[], RECURSO_MEMORIA), RECURSO_CPU);
+    }
+
+    // As setas trocam de recurso e dao a volta no inicio e no fim da lista.
+    #[test]
+    fn setas_percorrem_os_recursos_em_ciclo() {
+        let chaves = vec![
+            RECURSO_CPU.to_string(),
+            RECURSO_MEMORIA.to_string(),
+            RECURSO_GPU.to_string(),
+        ];
+        assert_eq!(
+            proximo_recurso(&chaves, RECURSO_CPU, true),
+            Some(RECURSO_MEMORIA.to_string())
+        );
+        assert_eq!(
+            proximo_recurso(&chaves, RECURSO_GPU, true),
+            Some(RECURSO_CPU.to_string())
+        );
+        assert_eq!(
+            proximo_recurso(&chaves, RECURSO_CPU, false),
+            Some(RECURSO_GPU.to_string())
+        );
+        assert_eq!(proximo_recurso(&[], RECURSO_CPU, true), None);
+    }
 }

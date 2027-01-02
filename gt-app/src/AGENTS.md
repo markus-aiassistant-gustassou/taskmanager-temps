@@ -109,8 +109,8 @@
 | `mover_processo` | 113-159 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool, detalhes: bool` | Move a seleção de processo para o próximo ou o anterior da lista exibida. |
 | `mover_indice` | 162-253 | `ui: &MainWindow, est: &mut EstadoApp, descer: bool` | Move a seleção das páginas baseadas em índice ou chave estável. |
 | `copiar_selecionado` | 256-294 | `ui: &MainWindow, est: &mut EstadoApp` | Copia o item selecionado da página atual para a área de transferência. |
-| `tratar_tecla` | 297-323 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
-| `registrar` | 326-383 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
+| `tratar_tecla` | 297-340 | `ui: &MainWindow, est: &mut EstadoApp, acao: &str` | Trata uma tecla de lista vinda da interface: subir, descer, abrir, finalizar ou copiar. |
+| `registrar` | 343-400 | `ui: &MainWindow, estado: &Rc<RefCell<EstadoApp>>` | Liga ordenação pelo cabeçalho, teclado das listas, clique no histórico e redimensionamento das colunas. |
 
 ### `callbacks.rs`
 
@@ -211,10 +211,10 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `EstadoPaginas.novo` | 27-221 | none | Sobe os trabalhadores e prepara os campos de controle. |
-| `EstadoPaginas.reiniciar_prazos` | 224-230 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
-| `EstadoPaginas.encerrar` | 233-244 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
-| `test.troca_de_pagina_preserva_prazo_do_historico` | 253-261 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
+| `EstadoPaginas.novo` | 26-213 | none | Sobe os trabalhadores e prepara os campos de controle. |
+| `EstadoPaginas.reiniciar_prazos` | 216-222 | `&mut self, agora: Instant` | Reinicia os prazos das proximas coletas. |
+| `EstadoPaginas.encerrar` | 225-236 | `&mut self` | Pede ao trabalhador de processos que encerre a rede e aguarda um pouco. |
+| `test.troca_de_pagina_preserva_prazo_do_historico` | 245-253 | none | Trocar de pagina reinicia os prazos, mas preserva a janela de 60 s do historico. |
 
 ### `estado.rs`
 
@@ -237,6 +237,28 @@
 | `test.primeiro_campo_csv` | 125-146 | `texto: &str` | Primeiro campo da primeira linha de dados, sem as aspas externas. |
 | `test.neutraliza_cada_inicio_de_formula` | 150-168 | none | Cada inicio de formula recebe apostrofo e deixa de ser formula no CSV. |
 | `test.campo_comum_mantem_o_formato` | 172-179 | none | Campos comuns e com virgula mantem o formato anterior. |
+
+### `historico_desempenho_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `leitura_com_memoria` | 6-16 | none | Leitura sintetica com composicao de memoria disponivel. |
+| `motor` | 19-25 | `chave: &str, percentual: f64` | Motor sintetico para as series por motor. |
+| `registra_series_e_corta_a_janela` | 29-43 | none | A amostra antiga sai da janela de 60 segundos e a memoria usa a composicao. |
+| `acompanha_discos_e_redes_atuais` | 47-86 | none | Discos e adaptadores que somem deixam de ter serie e os novos comecam vazios. |
+| `acompanha_motores_e_processadores_logicos` | 90-115 | none | A ordem dos motores segue a leitura atual e processadores logicos crescem juntos. |
+| `sensor_ausente_vira_lacuna` | 119-128 | none | Sem sensor, frequencia e clock ficam como lacuna em vez de zero. |
+
+### `historico_desempenho.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `HistoricoDesempenho.default` | 56-58 | none | Comeca vazio, como `novo`. |
+| `HistoricoDesempenho.novo` | 63-79 | none | Historico vazio, com a origem do tempo comecando agora. |
+| `HistoricoDesempenho.agora` | 82-84 | `&self` | Segundos desde a origem do historico, usados nos graficos. |
+| `HistoricoDesempenho.registrar` | 87-182 | `&mut self, leitura: &DesempenhoLeitura, sensores: Option<&SensoresLeitura>, agora: f64` | Registra uma amostra em todas as series da pagina. |
+| `valor_ou_none` | 186-188 | `valor: f64` | Valor finito e nao negativo vira amostra; o resto fica como lacuna. |
+| `empurrar` | 191-204 | `serie: &mut Vec<AmostraFrequencia>, agora: f64, valor: Option<f64>` | Empurra uma amostra e descarta o que passou da janela de 60 segundos. |
 
 ### `icones_processos_testes.rs`
 
@@ -300,8 +322,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `main` | 71-108 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
-| `executar` | 116-397 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
+| `main` | 74-111 | none | Abre a janela, liga os callbacks e executa o loop da interface. |
+| `executar` | 119-400 | `config: Configuracao, idioma: gt_core::idioma::Idioma` | Cria a janela principal, liga os callbacks e roda o loop da interface. |
 
 ### `marcas.rs`
 
@@ -349,31 +371,92 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `temperatura_do_cartao` | 24-32 | `valor: Option<f64>` | Texto e nivel de cor da temperatura de um cartao. |
-| `grafico_de_serie` | 35-78 | `est: &EstadoApp, chave_titulo: &str, serie: &VecDeque<AmostraFrequencia>, passo: f64, minimo: f64, formatar_valor: &dyn Fn(f64) -> String, formatar_escala: &dyn Fn(f64) -> String` | Monta um grafico de frequencia a partir de uma serie, com escala, media, pico e ultimo ponto. |
-| `grafico_cpu` | 81-92 | `est: &EstadoApp` | Grafico de frequencia da CPU em GHz. |
-| `grafico_gpu` | 95-105 | `est: &EstadoApp` | Grafico de clock da GPU em MHz. |
-| `montar_graficos` | 108-114 | `est: &EstadoApp, id: usize` | Graficos de frequencia do cartao escolhido. |
-| `definir_desempenho` | 117-283 | `ui: &MainWindow, est: &mut EstadoApp` | Atualiza os cartoes, os graficos e o painel lateral do cartao escolhido. |
+| `chave_rede` | 25-27 | `nome: &str` | Chave de uma rede na selecao da pagina. |
+| `chaves_dos_recursos` | 30-36 | `d: &DesempenhoLeitura` | Chaves dos recursos na ordem dos cartoes laterais. |
+| `ajustar_selecao` | 39-64 | `est: &mut EstadoApp` | Mantem uma selecao valida; se o recurso sumiu, volta para CPU. |
+| `escolher_valida` | 67-73 | `chaves: &[String], atual: &str` | Escolhe o recurso pedido quando ele existe; senao volta para CPU. |
+| `proximo_recurso` | 76-87 | `chaves: &[String], atual: &str, descer: bool` | Proximo ou anterior recurso da lista, dando a volta nas pontas. |
+| `montar_cartao` | 90-135 | `est: &EstadoApp, id: &str, titulo: String, valor: String, detalhe: String, cor: i32, serie: Option<&[AmostraFrequencia]>, maximo: f64, selecionado: bool` | Monta um cartao lateral a partir da serie e do valor atual. |
+| `montar_cartoes` | 138-264 | `est: &EstadoApp, selecionado: &str` | Monta a lista lateral na ordem CPU, memoria, discos, redes e GPU. |
+| `test.selecao_valida_mantem_recurso_ou_volta_para_cpu` | 272-285 | none | Recurso que continua existindo permanece; o que sumiu volta para CPU. |
+| `test.setas_percorrem_os_recursos_em_ciclo` | 289-308 | none | As setas trocam de recurso e dao a volta no inicio e no fim da lista. |
+
+### `modelos_desempenho_detalhe_outros.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `detalhe_disco` | 20-87 | `est: &EstadoApp, disco: &DiscoLeitura` | Monta o painel de um disco fisico, com atividade e transferencia. |
+| `detalhe_rede` | 90-151 | `est: &EstadoApp, _d: &DesempenhoLeitura, rede: &AdaptadorRedeLeitura` | Monta o painel de um adaptador de rede, com envio e recepcao. |
+
+### `modelos_desempenho_detalhe.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `resumo_percentual` | 37-39 | `est: &EstadoApp, serie: &[AmostraFrequencia]` | Media e pico percentuais de uma serie. |
+| `grafico_percentual` | 42-70 | `est: &EstadoApp, titulo: String, valor: String, serie: &[AmostraFrequencia], cor: i32, resumo: String` | Monta um grafico de percentual de 0 a 100 com uma serie. |
+| `texto_em` | 73-75 | `idioma: idioma::Idioma, chave: &str` | Texto traduzido da chave informada. |
+| `detalhe_cpu` | 78-118 | `est: &EstadoApp, d: &DesempenhoLeitura` | Monta o painel da CPU, com processadores logicos e frequencia. |
+| `grafico_frequencia_cpu` | 121-158 | `est: &EstadoApp, d: &DesempenhoLeitura` | Grafico secundario da frequencia atual da CPU em GHz. |
+| `detalhe_memoria` | 161-199 | `est: &EstadoApp, d: &DesempenhoLeitura` | Monta o painel da memoria, com uso e composicao. |
+| `detalhe_gpu` | 202-246 | `est: &EstadoApp, d: &DesempenhoLeitura` | Monta o painel da GPU, com motores, memoria e clock. |
+| `grafico_memoria_gpu` | 249-298 | `est: &EstadoApp, d: &DesempenhoLeitura` | Grafico secundario da memoria dedicada e compartilhada da GPU. |
+| `grafico_clock_gpu` | 301-336 | `est: &EstadoApp` | Grafico secundario do clock da GPU em MHz. |
+| `montar_detalhe` | 339-359 | `est: &EstadoApp, d: &DesempenhoLeitura, selecionado: &str` | Escolhe o painel do recurso selecionado, com CPU como reserva. |
+| `definir_detalhe` | 362-384 | `ui: &MainWindow, est: &EstadoApp, selecionado: &str` | Atualiza o painel do recurso escolhido na interface. |
+
+### `modelos_desempenho_graficos.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `montar` | 41-99 | `est: &EstadoApp, definicao: GraficoParaMontar<'_>` | Monta o grafico a partir das series reais, sem ligar lacunas. |
+| `resumo_serie` | 102-117 | `est: &EstadoApp, serie: &[AmostraFrequencia], formatar: &dyn Fn(f64) -> String` | Media e pico de uma serie formatados como no rodape do grafico. |
+| `rotulos_percentuais` | 120-126 | none | Rotulos de uma escala percentual fixa de 0 a 100. |
+| `escala_percentual` | 129-131 | none | Escala de percentual usada em CPU, GPU, motores e tempo ativo. |
+| `rotulo_motor` | 134-142 | `idioma: Idioma, chave: &str, nome: &str` | Traduz o identificador de um motor da GPU para o nome exibido. |
+| `test.rotulos_dos_motores_conhecidos_e_desconhecidos` | 150-160 | none | Os motores conhecidos sao traduzidos e os demais mantem o nome do Windows. |
+
+### `modelos_desempenho_info_outros.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `informacoes_disco` | 17-80 | `idioma: Idioma, disco: &DiscoLeitura` | Informacoes de um disco fisico, com titulo, atividade e capacidade. |
+| `informacoes_rede` | 83-117 | `idioma: Idioma, rede: &AdaptadorRedeLeitura` | Informacoes de um adaptador de rede. |
+| `informacoes_gpu` | 120-198 | `idioma: Idioma, d: &DesempenhoLeitura, info: Option<&InfoSistema>, sensores: Option<&SensoresLeitura>` | Informacoes da GPU: uso, memoria, temperatura, potencia e driver. |
+| `test.disco_tem_titulo_com_numero_e_letra` | 206-223 | none | Nome do disco, tipo e capacidade aparecem no painel do disco. |
+| `test.gpu_mostra_directx_no_lugar_de_interrogacao` | 227-247 | none | O rotulo DirectX e um nome fixo, nunca uma chave sem traducao. |
+
+### `modelos_desempenho_info_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `leitura_memoria` | 4-13 | none | Leitura sintetica com memoria total, disponivel e composicao. |
+| `composicao_da_memoria_tem_quatro_segmentos` | 17-26 | none | A composicao tem as quatro partes e cada fracao comeca onde a anterior terminou. |
+| `composicao_ausente_nao_vira_barra` | 30-35 | none | Sem os contadores auxiliares a barra nao e inventada. |
+| `textos_de_rede_nao_repetem_o_mesmo_nome` | 39-58 | none | Nome de rede curto vira titulo e o maior fica no subtitulo, sem repetir igual. |
+| `cache_zero_aparece_como_traco` | 62-82 | none | Cache sem leitura vira traco, em vez de zero KB. |
 
 ### `modelos_desempenho_info.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `tempo_atividade` | 13-31 | `inicio_unix: i64` | Formata o tempo desde o inicio do sistema, como a pagina Desempenho do C#. |
-| `cache` | 33-39 | `kb: f64, idioma: Idioma` | Cache em KB no formato do idioma; zero vira travessao. |
-| `memoria_opcional` | 42-47 | `valor: Option<i64>, idioma: Idioma` | Memoria opcional formatada, ou indicador de leitura indisponivel. |
-| `linha_info` | 50-52 | `idioma: Idioma, chave: &str, valor: impl Into<String>` | Cria uma linha com rotulo traduzido e valor formatado. |
-| `informacoes_cartao` | 54-232 | `est: &EstadoApp, id: usize` | Monta as linhas do painel lateral do cartao escolhido. |
+| `InformacoesRecurso.nova` | 27-36 | `titulo: impl Into<String>, cor: i32` | Comeca o painel com titulo e cor e listas vazias. |
+| `linha_info` | 40-42 | `idioma: Idioma, chave: &str, valor: impl Into<String>` | Cria uma linha com rotulo traduzido e valor formatado. |
+| `traco` | 45-47 | none | Traco usado quando uma leitura opcional nao existe. |
+| `ou_traco` | 50-56 | `valor: &str` | Texto nao vazio ou traco. |
+| `tempo_atividade` | 59-79 | `inicio_unix: i64` | Tempo desde o inicio do sistema, como horas:minutos:segundos. |
+| `memoria_opcional` | 82-86 | `valor: Option<i64>, idioma: Idioma` | Memoria opcional formatada, ou traco quando nao houve leitura. |
+| `textos_rede` | 89-108 | `rede: &AdaptadorRedeLeitura, idioma: Idioma` | Nome curto e o nome completo de um adaptador de rede, sem repetir o mesmo texto. |
+| `informacoes_cpu` | 111-226 | `idioma: Idioma, d: &DesempenhoLeitura, info: Option<&InfoSistema>, sensores: Option<&SensoresLeitura>` | Informacoes do processador: uso, velocidade, contagens e hardware. |
+| `montar_composicao` | 229-265 | `idioma: Idioma, d: &DesempenhoLeitura` | Segmentos da barra de composicao da memoria, quando os contadores fecham. |
+| `informacoes_memoria` | 268-349 | `idioma: Idioma, d: &DesempenhoLeitura, info: Option<&InfoSistema>` | Informacoes da memoria: uso, cache, reservas, composicao e hardware. |
 
 ### `modelos_desempenho.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `arredondar` | 13-15 | `valor: f64` | Formata um numero sem casas decimais, arredondando para inteiro. |
-| `registrar_amostra` | 18-57 | `est: &mut EstadoApp` | Registra uma amostra nas series de 60 segundos dos graficos. |
-| `caminho_grafico` | 60-75 | `serie: &VecDeque<AmostraFrequencia>, agora: f64, intervalo: f64, maximo: f64` | Monta o traco de um cartao usando o instante real de cada amostra. |
-| `test.caminho_respeita_instantes_das_amostras` | 85-96 | none | Amostras separadas por mais de um intervalo nao viram linha continua. |
+| `registrar_amostra` | 13-22 | `est: &mut EstadoApp` | Registra a leitura atual nas series de 60 segundos da pagina. |
+| `limpar` | 25-38 | `dados: &Dados, idioma: idioma::Idioma` | Deixa os modelos vazios com o aviso de leitura. |
+| `definir_desempenho` | 41-56 | `ui: &MainWindow, est: &mut EstadoApp` | Monta cartoes e painel do recurso escolhido. |
 
 ### `modelos_estado.rs`
 
@@ -536,20 +619,20 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `limpar_pendencias_mortas` | 18-64 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
-| `receber_processos` | 67-98 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
-| `receber_desempenho` | 101-116 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
-| `receber_sensores` | 119-144 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
-| `receber_pawnio` | 147-174 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
-| `agendar_recarga_sensores` | 177-181 | `est: &mut EstadoApp, agora: Instant` | Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento. |
-| `receber_historico` | 184-203 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
-| `receber_inicializacao` | 206-224 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
-| `receber_servicos` | 227-246 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
-| `receber_controle_servico` | 249-261 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do controle de servico e mostra o aviso em falha. |
-| `receber_sessoes` | 264-283 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
-| `receber_detalhes` | 286-303 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
-| `ao_buscar` | 306-316 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
-| `test.instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente` | 327-336 | none | O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente. |
+| `limpar_pendencias_mortas` | 17-63 | `est: &mut EstadoApp` | Limpa pendencias de trabalhadores que encerraram por erro. |
+| `receber_processos` | 66-97 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de processos na tela atual. |
+| `receber_desempenho` | 100-115 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de desempenho e registra a amostra. |
+| `receber_sensores` | 118-143 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sensores na tela atual. |
+| `receber_pawnio` | 146-173 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica o resultado da instalacao do PawnIO e pede nova leitura. |
+| `agendar_recarga_sensores` | 176-180 | `est: &mut EstadoApp, agora: Instant` | Agenda a reabertura dos drivers para a proxima leitura, mesmo se houver uma em andamento. |
+| `receber_historico` | 183-202 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de histórico SRUM. |
+| `receber_inicializacao` | 205-223 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de inicialização. |
+| `receber_servicos` | 226-245 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de serviços. |
+| `receber_controle_servico` | 248-260 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do controle de servico e mostra o aviso em falha. |
+| `receber_sessoes` | 263-282 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de sessões na página Usuários. |
+| `receber_detalhes` | 285-302 | `ui: &MainWindow, est: &mut EstadoApp` | Aplica a resposta do trabalhador de detalhes do processo escolhido. |
+| `ao_buscar` | 305-315 | `ui: &MainWindow, est: &mut EstadoApp` | Reconstroi os modelos visiveis depois de mudar a busca. |
+| `test.instalar_pawnio_agenda_recarga_mesmo_com_leitura_pendente` | 326-335 | none | O resultado do PawnIO agenda a recarga mesmo com uma leitura ja pendente. |
 
 ### `paginas.rs`
 
@@ -606,14 +689,15 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `alto_contraste` | 130-171 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
-| `cor` | 174-180 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
-| `aplicar` | 183-231 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
-| `escuro_pela_configuracao` | 234-240 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
-| `test.luminancia` | 247-257 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
-| `test.contraste` | 260-264 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
-| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 268-293 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
-| `test.texto_selecionado_tem_contraste` | 297-307 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
+| `alto_contraste` | 154-203 | none | Monta a paleta de alto contraste com as cores atuais do Windows. |
+| `cor` | 206-212 | `rgb: u32` | Converte RGB 0x00RRGGBB em cor do Slint. |
+| `aplicar` | 215-271 | `ui: &MainWindow, escuro: bool, contraste: bool` | Aplica a paleta escolhida nas cores globais da interface. |
+| `escuro_pela_configuracao` | 274-280 | `tema: &str` | Diz se o tema efetivo deve ser escuro, conforme configuracao e sistema. |
+| `test.luminancia` | 287-297 | `rgb: u32` | Luminancia relativa de uma cor RGB. |
+| `test.contraste` | 300-304 | `a: u32, b: u32` | Razao de contraste entre duas cores. |
+| `test.temperaturas_tem_contraste_no_claro_e_no_escuro` | 308-333 | none | Temperaturas mantem contraste de leitura nos temas claro e escuro. |
+| `test.texto_selecionado_tem_contraste` | 337-347 | none | Texto sobre selecao e hover mantem contraste de leitura nos dois temas. |
+| `test.cores_dos_graficos_tem_contraste_nos_dois_temas` | 351-372 | none | As cores dos graficos se distinguem do fundo do grafico e do cartao. |
 
 ### `textos.rs`
 

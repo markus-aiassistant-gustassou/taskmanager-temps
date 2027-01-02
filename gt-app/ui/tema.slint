@@ -16,6 +16,14 @@ export global Tema {
     in-out property <color> destaque: #4CC2FF;
     in-out property <color> grafico-fundo: #111111;
     in-out property <color> linha-grade: #2A2A2A;
+    in-out property <color> grafico-cpu: #4CC2FF;
+    in-out property <color> grafico-memoria: #C9A0F0;
+    in-out property <color> grafico-disco: #6CCB5F;
+    in-out property <color> grafico-rede-envio: #50D5E0;
+    in-out property <color> grafico-rede-recepcao: #F2B36B;
+    in-out property <color> grafico-gpu: #F08BE8;
+    in-out property <color> grafico-gpu-compartilhada: #A7B3C2;
+    in-out property <color> grafico-neutro: #A6A6A6;
     in-out property <color> calor-alto: #0B5CAD;
     in-out property <color> temperatura-baixa: #C8E1FF;
     in-out property <color> temperatura-media: #F0AA3C;
@@ -39,4 +47,23 @@ export global Tema {
     in-out property <color> primario-pressionado: #33B5F8;
     in-out property <bool> escuro: true;
     in-out property <bool> alto-contraste: false;
+}
+
+// Resolve o identificador de cor usado nos graficos de desempenho para a cor do tema.
+export global CoresGraficos {
+    public pure function linha(cor: int) -> color {
+        if cor == 0 { return Tema.grafico-cpu; }
+        if cor == 1 { return Tema.grafico-memoria; }
+        if cor == 2 { return Tema.grafico-disco; }
+        if cor == 3 { return Tema.grafico-rede-envio; }
+        if cor == 4 { return Tema.grafico-rede-recepcao; }
+        if cor == 5 { return Tema.grafico-gpu; }
+        if cor == 6 { return Tema.grafico-gpu-compartilhada; }
+        return Tema.grafico-neutro;
+    }
+
+    public pure function area(cor: int) -> color {
+        if Tema.alto-contraste { return transparent; }
+        return linha(cor).with-alpha(0.22);
+    }
 }

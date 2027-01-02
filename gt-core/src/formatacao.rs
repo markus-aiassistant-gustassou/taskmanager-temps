@@ -85,6 +85,19 @@ pub fn memoria_mb(bytes: i64, idioma: Idioma) -> String {
     format!("{} MB", um_decimal(mb, idioma))
 }
 
+/// Formata um tamanho em GB quando chega a 1 GiB, senao em MB.
+pub fn tamanho_bytes(bytes: i64, idioma: Idioma) -> String {
+    if bytes <= 0 {
+        return "0 MB".to_string();
+    }
+    let gb = bytes as f64 / 1_073_741_824.0;
+    if gb >= 1.0 {
+        format!("{} GB", um_decimal(gb, idioma))
+    } else {
+        memoria_mb(bytes, idioma)
+    }
+}
+
 /// Formata bytes como K, no padrao da pagina Detalhes.
 pub fn memoria_detalhes(bytes: i64, idioma: Idioma) -> String {
     let kb = ((bytes as f64) / 1024.0).round() as i64;
@@ -217,6 +230,15 @@ mod test {
         assert_eq!(memoria_detalhes(1100 * 1024, PT), "1.100 K");
         assert_eq!(memoria_detalhes(1100 * 1024, EN), "1,100 K");
         assert_eq!(memoria_detalhes(0, PT), "0 K");
+    }
+
+    // Tamanhos grandes saem em GB e os menores continuam em MB, no idioma ativo.
+    #[test]
+    fn tamanho_grande_em_gb() {
+        assert_eq!(tamanho_bytes(26_288_865_280, PT), "24,5 GB");
+        assert_eq!(tamanho_bytes(26_288_865_280, EN), "24.5 GB");
+        assert_eq!(tamanho_bytes(160_851_968, PT), "153,4 MB");
+        assert_eq!(tamanho_bytes(0, PT), "0 MB");
     }
 
     // Velocidades em Mbps e MB por segundo seguem o idioma.

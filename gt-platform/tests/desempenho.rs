@@ -36,9 +36,44 @@ fn amostra_real_completa() {
     let leitura = sampler.amostrar();
     assert!(leitura.memoria_total_bytes > 0, "sem memoria total");
     assert!(leitura.cpu_percentual >= 0.0 && leitura.cpu_percentual <= 100.0);
+    assert!(!leitura.cpu_por_logico.is_empty(), "sem uso por processador logico");
+    assert!(
+        leitura
+            .cpu_por_logico
+            .iter()
+            .all(|valor| valor.is_finite() && *valor >= 0.0 && *valor <= 100.0),
+        "uso por processador logico fora de 0..=100: {:?}",
+        leitura.cpu_por_logico
+    );
     assert!(leitura.cpu_velocidade_ghz > 0.0, "sem velocidade da CPU");
+    assert!(
+        leitura
+            .gpu_motores
+            .iter()
+            .all(|motor| motor.percentual >= 0.0 && motor.percentual <= 100.0),
+        "motor de GPU fora de 0..=100"
+    );
+    assert!(
+        gt_core::desempenho::composicao_memoria(
+            leitura.memoria_total_bytes,
+            leitura.memoria_disponivel_bytes,
+            leitura.memoria_modificada_bytes.unwrap_or(0),
+            leitura.memoria_livre_bytes.unwrap_or(0),
+        )
+        .is_some()
+            || leitura.memoria_modificada_bytes.is_none()
+            || leitura.memoria_livre_bytes.is_none(),
+        "composicao da memoria devia fechar com o total"
+    );
     assert!(!leitura.discos.is_empty(), "sem discos");
     verificar_discos(&leitura.discos);
+    assert!(
+        leitura
+            .discos
+            .iter()
+            .all(|disco| disco.chave == format!("disco:{}", disco.indice)),
+        "a chave do disco deve depender do indice, nao das letras de unidade"
+    );
     assert!(!leitura.redes.is_empty(), "sem redes");
 }
 

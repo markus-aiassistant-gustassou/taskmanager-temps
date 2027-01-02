@@ -7,7 +7,7 @@ use slint::{ComponentHandle, SharedString};
 
 use crate::estado::EstadoApp;
 use crate::estado_paginas::{EtapaProc, PedidoProcessos};
-use crate::modelos_desempenho_cartoes;
+use crate::modelos_desempenho;
 use crate::modelos_listas;
 use crate::modelos_temperaturas;
 use crate::precarga;
@@ -79,7 +79,7 @@ pub fn ciclo(ui: &MainWindow, est: &mut EstadoApp) {
         reiniciar = true;
         match pagina {
             0 => modelos_listas::definir_processos(ui, est),
-            1 => modelos_desempenho_cartoes::definir_desempenho(ui, est),
+            1 => modelos_desempenho::definir_desempenho(ui, est),
             2 => modelos_temperaturas::definir_temperaturas(ui, est),
             3 => {
                 if est.paginas.hist_erro.is_some() {

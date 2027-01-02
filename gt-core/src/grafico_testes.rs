@@ -126,7 +126,7 @@ fn media_e_menor_da_janela_ignoram_invalidas_e_fora_da_janela() {
         amostra(0.0, Some(2.0)),
         amostra(5.0, None),
         amostra(8.0, Some(4.0)),
-        amostra(9.0, Some(0.0)),
+        amostra(9.0, Some(-1.0)),
     ];
     assert_eq!(media_janela(&serie, 10.0, 60.0), Some(3.0));
     assert_eq!(menor_valor(&serie, 10.0, 60.0), Some(2.0));
@@ -140,6 +140,20 @@ fn media_e_menor_sem_valido_na_janela_sao_none() {
     assert_eq!(menor_valor(&serie, 10.0, 60.0), None);
     assert_eq!(media_janela(&[], 10.0, 60.0), None);
     assert_eq!(menor_valor(&[], 10.0, 60.0), None);
+}
+
+// Uso igual a zero e um valor valido e fica na linha de base do grafico.
+#[test]
+fn zero_desenha_na_linha_de_base() {
+    let serie = [amostra(8.0, Some(0.0)), amostra(9.0, Some(0.0))];
+    assert_eq!(valor_atual(&serie, 10.0, 60.0), Some(0.0));
+    assert_eq!(media_janela(&serie, 10.0, 60.0), Some(0.0));
+    assert!(serie_tem_linha(&serie, 10.0, 60.0, 1.0));
+    assert_eq!(
+        caminho_serie(&serie, 10.0, 60.0, 1.0, 100.0),
+        "M 57.03 100.00 L 58.02 100.00"
+    );
+    assert!(caminho_area_serie(&serie, 10.0, 60.0, 1.0, 100.0).ends_with('Z'));
 }
 
 // Ultimo ponto valido usa a mesma caixa 60x100 do caminho da serie.
@@ -166,4 +180,33 @@ fn serie_tem_linha_exige_par_seguido() {
     assert!(serie_tem_linha(&seguidas, 10.0, 60.0, 1.0));
     assert!(!serie_tem_linha(&separadas, 10.0, 60.0, 1.0));
     assert!(!serie_tem_linha(&[amostra(8.0, Some(1.0))], 10.0, 60.0, 1.0));
+}
+
+// A area comeca e termina no fundo do grafico, mantendo o mesmo traco da linha.
+#[test]
+fn caminho_area_fecha_no_fundo_do_grafico() {
+    let serie = [amostra(8.0, Some(1.0)), amostra(9.0, Some(2.0))];
+    assert_eq!(
+        caminho_area_serie(&serie, 10.0, 60.0, 1.0, 2.0),
+        "M 57.03 100.00 L 57.03 52.00 L 58.02 4.00 L 58.02 100.00 Z"
+    );
+}
+
+// Lacuna ou leitura ausente fecha a area e comeca outra na proxima amostra valida.
+#[test]
+fn caminho_area_separa_lacunas_e_ignora_invalidas() {
+    let separadas = [amostra(7.0, Some(1.0)), amostra(9.5, Some(2.0))];
+    let caminho = caminho_area_serie(&separadas, 10.0, 60.0, 1.0, 2.0);
+    assert_eq!(
+        caminho,
+        "M 56.05 100.00 L 56.05 52.00 L 56.05 100.00 Z M 58.51 100.00 L 58.51 4.00 L 58.51 100.00 Z"
+    );
+    let com_ausente = [amostra(8.0, Some(1.0)), amostra(8.5, None), amostra(9.0, Some(2.0))];
+    let caminho = caminho_area_serie(&com_ausente, 10.0, 60.0, 1.0, 2.0);
+    assert_eq!(caminho.matches('Z').count(), 2);
+    assert_eq!(caminho_area_serie(&[], 10.0, 60.0, 1.0, 2.0), "");
+    assert_eq!(
+        caminho_area_serie(&[amostra(8.0, None)], 10.0, 60.0, 1.0, 2.0),
+        ""
+    );
 }

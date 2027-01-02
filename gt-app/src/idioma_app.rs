@@ -172,7 +172,7 @@ pub fn aplicar_textos_gerais(ui: &MainWindow, est: &EstadoApp) {
 fn reaplicar_pagina(ui: &MainWindow, est: &mut EstadoApp) {
     match est.pagina {
         0 => crate::modelos_listas::definir_processos(ui, est),
-        1 => crate::modelos_desempenho_cartoes::definir_desempenho(ui, est),
+        1 => crate::modelos_desempenho::definir_desempenho(ui, est),
         2 => crate::modelos_temperaturas::definir_temperaturas(ui, est),
         3 => crate::modelos_listas::definir_historico(ui, est),
         4 => crate::modelos_listas::definir_inicializacao(ui, est),

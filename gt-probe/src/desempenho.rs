@@ -1,5 +1,6 @@
 //! Sonda da pagina Desempenho: informacoes do sistema e tres amostras.
 
+use gt_core::desempenho::composicao_memoria;
 use gt_core::formatacao::cache_kb;
 use gt_core::idioma::Idioma;
 use gt_platform::desempenho_sampler::DesempenhoSampler;
@@ -63,12 +64,45 @@ pub fn sondar() {
             dec(d.memoria_reservada_nao_paginavel as f64 / 1_048_576.0)
         );
         println!(
-            "GPU={}% 3D={} Copy={} Enc={} Dec={} Ded={} MB Comp={} MB Temp={} ({}) nome={}",
+            "  CPU_LOGICOS n={} valores={:?}",
+            d.cpu_por_logico.len(),
+            d.cpu_por_logico
+                .iter()
+                .map(|valor| dec(*valor))
+                .collect::<Vec<_>>()
+        );
+        if let (Some(modificada), Some(livre)) =
+            (d.memoria_modificada_bytes, d.memoria_livre_bytes)
+        {
+            match composicao_memoria(
+                d.memoria_total_bytes,
+                d.memoria_disponivel_bytes,
+                modificada,
+                livre,
+            ) {
+                Some(c) => println!(
+                    "  MEMORIA_COMPOSICAO ativa={} MB modificada={} MB espera={} MB livre={} MB",
+                    dec(c.em_uso_bytes as f64 / 1_048_576.0),
+                    dec(c.modificada_bytes as f64 / 1_048_576.0),
+                    dec(c.em_espera_bytes as f64 / 1_048_576.0),
+                    dec(c.livre_bytes as f64 / 1_048_576.0),
+                ),
+                None => println!("  MEMORIA_COMPOSICAO invalida"),
+            }
+        } else {
+            println!(
+                "  MEMORIA_COMPOSICAO indisponivel modificada={:?} livre={:?}",
+                d.memoria_modificada_bytes, d.memoria_livre_bytes
+            );
+        }
+        println!(
+            "GPU={}% motores=[{}] Ded={} MB Comp={} MB Temp={} ({}) nome={}",
             dec(d.gpu_percentual),
-            dec(d.gpu_motor_3d),
-            dec(d.gpu_motor_copy),
-            dec(d.gpu_motor_encode),
-            dec(d.gpu_motor_decode),
+            d.gpu_motores
+                .iter()
+                .map(|motor| format!("{}={}%", motor.nome, dec(motor.percentual)))
+                .collect::<Vec<_>>()
+                .join(", "),
             dec(d.gpu_dedicada_bytes as f64 / 1_048_576.0),
             dec(d.gpu_compartilhada_bytes as f64 / 1_048_576.0),
             format!("{:.0}", d.gpu_temperatura).replace('.', ","),
@@ -77,7 +111,8 @@ pub fn sondar() {
         );
         for disco in &d.discos {
             println!(
-                "  DISCO {} | {} | {} | cap={} GB | ativ={}% | L={} KB/s E={} KB/s | resp={} ms | temp={} ({}) | sistema={}",
+                "  DISCO {} | {} | {} | {} | cap={} GB | ativ={}% | L={} KB/s E={} KB/s | resp={} ms | temp={} ({}) | sistema={}",
+                disco.indice,
                 disco.modelo,
                 disco.letra,
                 disco.tipo,

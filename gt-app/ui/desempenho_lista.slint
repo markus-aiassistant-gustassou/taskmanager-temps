@@ -1,0 +1,85 @@
+import { Tema } from "tema.slint";
+import { Dados, CartaoDesempenho } from "dados.slint";
+import { Sparkline } from "desempenho_graficos.slint";
+
+// Cartao de um recurso na coluna da esquerda.
+component CartaoRecurso inherits Rectangle {
+    in property <CartaoDesempenho> item;
+
+    height: 88px;
+    border-radius: 6px;
+    border-width: root.item.selecionado ? 2px : 1px;
+    border-color: root.item.selecionado ? Tema.destaque : Tema.borda;
+    background: root.item.selecionado ? Tema.selecionado : Tema.cartao;
+    accessible-role: button;
+    accessible-label: root.item.titulo + ": " + root.item.valor + ", " + root.item.detalhe;
+
+    Text {
+        x: 12px;
+        y: 7px;
+        width: parent.width - 24px;
+        height: 17px;
+        text: root.item.titulo;
+        font-size: 12px;
+        color: Tema.texto-primario;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    Text {
+        x: 12px;
+        y: 23px;
+        width: parent.width - 82px;
+        height: 26px;
+        text: root.item.valor;
+        font-size: 20px;
+        color: Tema.texto-primario;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    Sparkline {
+        x: parent.width - 72px;
+        y: 20px;
+        width: 62px;
+        height: 34px;
+        caminho: root.item.grafico;
+        area: root.item.area;
+        cor: root.item.cor;
+    }
+    Text {
+        x: 12px;
+        y: 55px;
+        width: parent.width - 24px;
+        height: 17px;
+        text: root.item.detalhe;
+        font-size: 10px;
+        color: Tema.texto-secundario;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        clicked => { Dados.cartao-clicado(root.item.id); }
+    }
+}
+
+// Lista rolavel de recursos da pagina Desempenho.
+export component ListaDesempenho inherits Rectangle {
+    background: transparent;
+
+    rolagem := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-width: self.width;
+        content-height: Dados.cartoes.length > 0 ? Dados.cartoes.length * 96px - 8px : 0px;
+
+        lista := VerticalLayout {
+            width: rolagem.width;
+            height: rolagem.content-height;
+            spacing: 8px;
+
+            for cartao in Dados.cartoes : CartaoRecurso {
+                item: cartao;
+            }
+        }
+    }
+}

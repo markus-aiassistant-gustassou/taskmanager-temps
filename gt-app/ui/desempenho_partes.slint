@@ -1,0 +1,78 @@
+import { Tema, CoresGraficos } from "tema.slint";
+import { LinhaInfo, SegmentoMemoria } from "dados.slint";
+
+// Lista vertical de rotulo e valor usada nas estatisticas e nos detalhes.
+export component ListaLinhas inherits VerticalLayout {
+    in property <[LinhaInfo]> linhas;
+    spacing: 2px;
+
+    for linha in root.linhas : HorizontalLayout {
+        height: 26px;
+        spacing: 8px;
+
+        Text {
+            width: 55%;
+            height: 18px;
+            text: linha.rotulo;
+            font-size: 12px;
+            color: Tema.texto-secundario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            horizontal-stretch: 1;
+            height: 18px;
+            text: linha.valor;
+            font-size: 12px;
+            color: Tema.texto-primario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Barra empilhada e legenda da composicao da memoria.
+export component BarraComposicao inherits VerticalLayout {
+    in property <[SegmentoMemoria]> segmentos;
+    spacing: 8px;
+
+    Rectangle {
+        height: 20px;
+        width: parent.width;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Tema.linha-grade;
+        background: Tema.grafico-fundo;
+        clip: true;
+
+        for segmento in root.segmentos : Rectangle {
+            x: parent.width * segmento.inicio;
+            width: parent.width * segmento.fracao;
+            height: parent.height;
+            background: CoresGraficos.linha(segmento.cor);
+        }
+    }
+
+    FlexboxLayout {
+        width: parent.width;
+        spacing: 10px;
+
+        for segmento in root.segmentos : HorizontalLayout {
+            spacing: 5px;
+            height: 18px;
+
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: CoresGraficos.linha(segmento.cor);
+            }
+            Text {
+                text: segmento.rotulo + " " + segmento.valor;
+                font-size: 10px;
+                color: Tema.texto-secundario;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

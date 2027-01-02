@@ -300,6 +300,23 @@ pub fn tratar_tecla(ui: &MainWindow, est: &mut EstadoApp, acao: &str) {
             let descer = acao == "descer";
             match est.pagina {
                 0 => mover_processo(ui, est, descer, false),
+                1 => {
+                    let chaves = match est.paginas.des_ultima.as_ref() {
+                        Some(d) => {
+                            crate::modelos_desempenho_cartoes::chaves_dos_recursos(d)
+                        }
+                        None => Vec::new(),
+                    };
+                    let proximo = crate::modelos_desempenho_cartoes::proximo_recurso(
+                        &chaves,
+                        &est.paginas.recurso_selecionado,
+                        descer,
+                    );
+                    if let Some(proximo) = proximo {
+                        est.paginas.recurso_selecionado = proximo;
+                        crate::modelos_desempenho::definir_desempenho(ui, est);
+                    }
+                }
                 6 => mover_processo(ui, est, descer, true),
                 3 | 4 | 5 | 7 => mover_indice(ui, est, descer),
                 _ => {}

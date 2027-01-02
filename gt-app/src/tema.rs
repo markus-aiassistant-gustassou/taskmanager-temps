@@ -23,6 +23,14 @@ struct Paleta {
     destaque: u32,
     grafico_fundo: u32,
     linha_grade: u32,
+    grafico_cpu: u32,
+    grafico_memoria: u32,
+    grafico_disco: u32,
+    grafico_rede_envio: u32,
+    grafico_rede_recepcao: u32,
+    grafico_gpu: u32,
+    grafico_gpu_compartilhada: u32,
+    grafico_neutro: u32,
     calor_alto: u32,
     temperatura_baixa: u32,
     temperatura_media: u32,
@@ -63,6 +71,14 @@ const CLARO: Paleta = Paleta {
     destaque: 0x0067C0,
     grafico_fundo: 0xFFFFFF,
     linha_grade: 0xEDEDED,
+    grafico_cpu: 0x0067C0,
+    grafico_memoria: 0x7A3EB1,
+    grafico_disco: 0x0F7B0F,
+    grafico_rede_envio: 0x007380,
+    grafico_rede_recepcao: 0x9A4D00,
+    grafico_gpu: 0xA22D8A,
+    grafico_gpu_compartilhada: 0x5B6472,
+    grafico_neutro: 0x6B6B6B,
     calor_alto: 0x5FB3EE,
     temperatura_baixa: 0x1F4E79,
     temperatura_media: 0x8A4B00,
@@ -103,6 +119,14 @@ const ESCURO: Paleta = Paleta {
     destaque: 0x4CC2FF,
     grafico_fundo: 0x111111,
     linha_grade: 0x2A2A2A,
+    grafico_cpu: 0x4CC2FF,
+    grafico_memoria: 0xC9A0F0,
+    grafico_disco: 0x6CCB5F,
+    grafico_rede_envio: 0x50D5E0,
+    grafico_rede_recepcao: 0xF2B36B,
+    grafico_gpu: 0xF08BE8,
+    grafico_gpu_compartilhada: 0xA7B3C2,
+    grafico_neutro: 0xA6A6A6,
     calor_alto: 0x0B5CAD,
     temperatura_baixa: 0xC8E1FF,
     temperatura_media: 0xF0AA3C,
@@ -146,6 +170,14 @@ fn alto_contraste() -> Paleta {
         destaque: sistema.destaque,
         grafico_fundo: sistema.janela,
         linha_grade: sistema.moldura,
+        grafico_cpu: sistema.destaque,
+        grafico_memoria: sistema.texto,
+        grafico_disco: sistema.destaque,
+        grafico_rede_envio: sistema.destaque,
+        grafico_rede_recepcao: sistema.texto_cinza,
+        grafico_gpu: sistema.destaque,
+        grafico_gpu_compartilhada: sistema.texto_cinza,
+        grafico_neutro: sistema.texto_cinza,
         calor_alto: sistema.destaque,
         temperatura_baixa: sistema.texto,
         temperatura_media: sistema.texto,
@@ -205,6 +237,14 @@ pub fn aplicar(ui: &MainWindow, escuro: bool, contraste: bool) {
     tema.set_destaque(cor(paleta.destaque));
     tema.set_grafico_fundo(cor(paleta.grafico_fundo));
     tema.set_linha_grade(cor(paleta.linha_grade));
+    tema.set_grafico_cpu(cor(paleta.grafico_cpu));
+    tema.set_grafico_memoria(cor(paleta.grafico_memoria));
+    tema.set_grafico_disco(cor(paleta.grafico_disco));
+    tema.set_grafico_rede_envio(cor(paleta.grafico_rede_envio));
+    tema.set_grafico_rede_recepcao(cor(paleta.grafico_rede_recepcao));
+    tema.set_grafico_gpu(cor(paleta.grafico_gpu));
+    tema.set_grafico_gpu_compartilhada(cor(paleta.grafico_gpu_compartilhada));
+    tema.set_grafico_neutro(cor(paleta.grafico_neutro));
     tema.set_calor_alto(cor(paleta.calor_alto));
     tema.set_temperatura_baixa(cor(paleta.temperatura_baixa));
     tema.set_temperatura_media(cor(paleta.temperatura_media));
@@ -302,6 +342,31 @@ mod test {
                     razao >= 4.5,
                     "contraste {razao:.2} abaixo de 4.5 para {fundo:#08x}"
                 );
+            }
+        }
+    }
+
+    // As cores dos graficos se distinguem do fundo do grafico e do cartao.
+    #[test]
+    fn cores_dos_graficos_tem_contraste_nos_dois_temas() {
+        for paleta in [CLARO, ESCURO] {
+            for cor_grafico in [
+                paleta.grafico_cpu,
+                paleta.grafico_memoria,
+                paleta.grafico_disco,
+                paleta.grafico_rede_envio,
+                paleta.grafico_rede_recepcao,
+                paleta.grafico_gpu,
+                paleta.grafico_gpu_compartilhada,
+                paleta.grafico_neutro,
+            ] {
+                for fundo in [paleta.grafico_fundo, paleta.cartao] {
+                    let razao = contraste(cor_grafico, fundo);
+                    assert!(
+                        razao >= 3.0,
+                        "contraste {razao:.2} abaixo de 3.0 para {cor_grafico:#08x} sobre {fundo:#08x}"
+                    );
+                }
             }
         }
     }

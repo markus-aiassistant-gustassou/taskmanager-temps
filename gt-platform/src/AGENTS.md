@@ -290,27 +290,37 @@
 | `nome_objeto_localizado` | 84-114 | `ingles: &str` | Traduz o nome ingles de um objeto de desempenho para o nome localizado do Windows, consultando as tabelas do Perflib uma unica vez. |
 | `dividir_multi_string` | 117-131 | `buffer: &[u16]` | Divide uma cadeia multipla terminada em zero duplo em textos. |
 
+### `contadores_pdh_testes.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tenta_pid_da_instancia` | 5-13 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
+| `bloco_com_itens_nao_pede_reserva` | 17-19 | none | Leitura em bloco com itens nao pede o caminho reserva. |
+| `bloco_vazio_pede_reserva` | 23-25 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
+| `consulta_em_bloco_abre_e_coleta` | 29-38 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
+| `contador_sem_instancia_le_memoria` | 42-54 | none | Contador sem instancias, como a memoria livre, responde com valor valido. |
+| `fechar_remove_contador_da_reserva_sem_erro` | 58-75 | none | Fechar com contador na reserva remove o contador antes de fechar a consulta. |
+
 ### `contadores_pdh.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
 | `bloco_vazio_pede_reserva` | 37-39 | `quantidade_itens: usize` | Verdadeiro quando a leitura em bloco sem itens pede o caminho reserva. |
-| `ContadoresPdh.new` | 61-76 | none | Abre a consulta vazia. |
-| `ContadoresPdh.registrar` | 79-84 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
-| `ContadoresPdh.preparar_contador` | 88-110 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador ainda nao tentado e guarda o handle. |
-| `ContadoresPdh.coletar` | 113-164 | `&mut self` | Coleta todos os contadores e atualiza os valores por instancia. |
-| `ContadoresPdh.instancias` | 167-169 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima coleta. |
-| `ContadoresPdh.ler` | 172-179 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
-| `ContadoresPdh.tentar_pid` | 182-189 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
-| `ContadoresPdh.ler_reserva` | 192-254 | `&mut self, categoria: &str, contador: &str` | Le um contador instancia por instancia, o caminho reserva do bloco. |
-| `ContadoresPdh.fechar` | 258-285 | `&mut self` | Fecha a consulta uma unica vez e devolve o primeiro codigo de erro do PDH, ou zero quando tudo fechou bem. |
-| `ContadoresPdh.default` | 290-292 | none | Consulta nova, como `new`. |
-| `ContadoresPdh.drop` | 297-299 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
-| `test.tenta_pid_da_instancia` | 308-316 | none | Nome de instancia de GPU com PID e sem PID segue o C#. |
-| `test.bloco_com_itens_nao_pede_reserva` | 320-322 | none | Leitura em bloco com itens nao pede o caminho reserva. |
-| `test.bloco_vazio_pede_reserva` | 326-328 | none | Leitura em bloco vazia pede o caminho reserva por instancia. |
-| `test.consulta_em_bloco_abre_e_coleta` | 332-341 | none | A consulta em bloco abre, coleta e le contadores reais sem entrar em panico. |
-| `test.fechar_remove_contador_da_reserva_sem_erro` | 345-362 | none | Fechar com contador na reserva remove o contador antes de fechar a consulta. |
+| `ContadoresPdh.new` | 65-84 | none | Abre a consulta vazia. |
+| `ContadoresPdh.registrar` | 87-92 | `&mut self, categoria: &str, contador: &str` | Registra um par categoria e contador para a proxima coleta. |
+| `ContadoresPdh.registrar_sem_instancia` | 95-100 | `&mut self, categoria: &str, contador: &str` | Registra um contador de objeto sem instancias, como os contadores de `Memory`. |
+| `ContadoresPdh.preparar_simples` | 103-125 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador sem instancias e guarda o handle. |
+| `ContadoresPdh.preparar_contador` | 129-151 | `&mut self, categoria: &str, contador: &str` | Registra no PDH um contador ainda nao tentado e guarda o handle. |
+| `ContadoresPdh.coletar` | 154-220 | `&mut self` | Coleta todos os contadores e atualiza os valores por instancia. |
+| `ContadoresPdh.instancias` | 223-225 | `&self, categoria: &str` | Instancias conhecidas da categoria na ultima coleta. |
+| `ContadoresPdh.ler` | 228-235 | `&self, categoria: &str, contador: &str, instancia: &str` | Le o valor formatado de um contador, ou zero quando nao existe. |
+| `ContadoresPdh.ler_sem_instancia` | 238-241 | `&self, categoria: &str, contador: &str` | Le um contador sem instancias; `None` quando o contador nao respondeu. |
+| `ContadoresPdh.tentar_pid` | 244-251 | `instancia: &str` | PID de um nome de instancia de GPU (`pid_1234_luid_...`). |
+| `ContadoresPdh.ler_reserva` | 254-301 | `&mut self, categoria: &str, contador: &str` | Le um contador instancia por instancia, o caminho reserva do bloco. |
+| `ContadoresPdh.fechar` | 305-336 | `&mut self` | Fecha a consulta uma unica vez e devolve o primeiro codigo de erro do PDH, ou zero quando tudo fechou bem. |
+| `ler_valor_contador` | 340-352 | `handle: Handle` | Le um handle PDH aberto e devolve o valor quando o status permite. |
+| `ContadoresPdh.default` | 356-358 | none | Consulta nova, como `new`. |
+| `ContadoresPdh.drop` | 363-365 | `&mut self` | Fecha a consulta ao descartar o amostrador. |
 
 ### `cpu_info.rs`
 
@@ -345,25 +355,45 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `DesempenhoSampler.ler_discos` | 23-126 | `&mut self` | Discos fisicos com taxas, atividade, letras, tipo e temperatura. |
-| `indice_da_instancia` | 130-137 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
+| `DesempenhoSampler.ler_discos` | 23-127 | `&mut self` | Discos fisicos com taxas, atividade, letras, tipo e temperatura. |
+| `indice_da_instancia` | 131-138 | `instancia: &str` | Numero do disco fisico na primeira parte numerica do nome da instancia. |
+
+### `desempenho_motores.rs`
+
+| Function | Lines | Parameters | Description |
+| --- | --- | --- | --- |
+| `tipo_do_motor` | 8-12 | `instancia: &str` | Extrai o tipo de motor de uma instancia como `pid_1_luid_..._engtype_3D`. |
+| `chave_e_nome` | 15-24 | `tipo: &str` | Chave estavel e nome de exibicao de um tipo de motor. |
+| `ordem` | 27-35 | `chave: &str` | Ordem dos motores: os quatro conhecidos primeiro, depois os demais por nome. |
+| `agrupar_motores` | 38-64 | `itens: I` | Soma o uso de cada tipo de motor e devolve a lista ordenada. |
+| `uso_total` | 67-74 | `motores: &[MotorGpuLeitura]` | Uso total da GPU como o motor mais ocupado, sem somar motores diferentes. |
+| `test.instancia` | 81-83 | `pedaco: &str, tipo: &str` | Instancia sintetica de GPU Engine com o tipo informado. |
+| `test.extrai_tipo_do_motor` | 87-91 | none | O tipo e o trecho depois de engtype_, e instancia sem tipo e ignorada. |
+| `test.agrupa_e_soma_processos_do_mesmo_motor` | 95-107 | none | Processos diferentes no mesmo motor somam; motores diferentes nao se somam. |
+| `test.total_usa_o_motor_mais_ocupado` | 111-117 | none | O total segue o motor mais ocupado, como no Gerenciador de Tarefas. |
+| `test.motor_e_limitado_a_cem` | 121-127 | none | Dois processos podem passar de 100% juntos, mas o motor para em 100%. |
+| `test.junta_aliases_e_ordena_os_desconhecidos` | 131-144 | none | Aliases conhecidos se juntam e os desconhecidos aparecem com o nome bruto. |
+| `test.ignora_instancias_sem_tipo_e_valores_invalidos` | 148-156 | none | Instancia sem tipo e valor invalido nao criam motor. |
 
 ### `desempenho_sampler.rs`
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `DesempenhoSampler.new` | 22-29 | none | Amostrador novo, sem contadores registrados. |
-| `DesempenhoSampler.amostrar` | 32-66 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
-| `DesempenhoSampler.ler_cpu_total` | 69-77 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
-| `DesempenhoSampler.ler_memoria` | 80-91 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
-| `DesempenhoSampler.ler_velocidade_cpu` | 94-102 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
-| `DesempenhoSampler.ler_gpu` | 105-176 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
-| `DesempenhoSampler.ler_redes` | 179-198 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
-| `DesempenhoSampler.default` | 203-205 | none | Amostrador novo, como `new`. |
-| `aplicar_performance_sistema` | 209-224 | `leitura: &mut DesempenhoLeitura, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
-| `test.performance` | 233-243 | none | Contadores de performance sinteticos com paginavel maior que o nao paginavel. |
-| `test.performance_ausente_nao_inventa_memoria` | 247-255 | none | Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM. |
-| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 259-270 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
+| `DesempenhoSampler.new` | 23-30 | none | Amostrador novo, sem contadores registrados. |
+| `DesempenhoSampler.amostrar` | 33-70 | `&mut self` | Leitura completa da pagina Desempenho em um instante. |
+| `DesempenhoSampler.ler_cpu_total` | 73-81 | `&self` | Uso total de CPU em percentual, limitado entre 0 e 100. |
+| `DesempenhoSampler.ler_memoria` | 84-105 | `&self, leitura: &mut DesempenhoLeitura` | Preenche os campos de memoria a partir das APIs do Windows. |
+| `DesempenhoSampler.ler_cpu_por_logico` | 108-119 | `&self` | Uso de cada processador logico, na ordem numerica das instancias. |
+| `DesempenhoSampler.ler_velocidade_cpu` | 122-130 | `&mut self` | Velocidade atual da CPU em GHz, com reserva no registro. |
+| `DesempenhoSampler.ler_gpu` | 133-193 | `&mut self, leitura: &mut DesempenhoLeitura` | Le GPU pelos contadores PDH e completa pelo nvidia-smi a cada 5 s. |
+| `DesempenhoSampler.ler_redes` | 196-215 | `&self` | Adaptadores de rede com taxas de envio e recebimento do PDH. |
+| `processadores_logicos_ordenados` | 219-233 | `instancias: &[String]` | Nomes das instancias numericas de `Processor`, em ordem de numero. |
+| `DesempenhoSampler.default` | 237-239 | none | Amostrador novo, como `new`. |
+| `aplicar_performance_sistema` | 243-258 | `leitura: &mut DesempenhoLeitura, performance: Option<processo_recursos::PerformanceSistema>` | Aplica os contadores de `GetPerformanceInfo` sem inventar ausentes. |
+| `test.performance` | 267-277 | none | Contadores de performance sinteticos com paginavel maior que o nao paginavel. |
+| `test.performance_ausente_nao_inventa_memoria` | 281-289 | none | Sem GetPerformanceInfo a leitura fica indisponivel, sem inventar 75% da RAM. |
+| `test.performance_paginavel_nao_subtrai_nao_paginavel` | 293-304 | none | KernelPaged ja e a reserva paginavel, sem subtrair KernelNonpaged. |
+| `test.processadores_logicos_ficam_em_ordem_numerica` | 308-321 | none | Os processadores logicos ficam em ordem numerica, sem _Total nem repetidos. |
 
 ### `diagnostico.rs`
 

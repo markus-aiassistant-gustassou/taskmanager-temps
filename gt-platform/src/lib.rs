@@ -22,6 +22,7 @@ pub mod cpu_info;
 pub mod diagnostico;
 pub mod elevacao;
 mod desempenho_discos;
+mod desempenho_motores;
 pub mod desempenho_sampler;
 pub mod discos;
 pub mod energia_cpu;

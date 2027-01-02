@@ -105,7 +105,8 @@ impl DesempenhoSampler {
             let sistema = letra.to_lowercase().starts_with("c:") || (letra.is_empty() && indice == 0);
             let tipo = tipo_disco_de(&info.media, &info.interface, &modelo);
             resultado.push(DiscoLeitura {
-                chave: format!("disco:{instancia}"),
+                chave: format!("disco:{indice}"),
+                indice,
                 modelo,
                 letra,
                 tipo,
@@ -121,7 +122,7 @@ impl DesempenhoSampler {
                 tem_temperatura: temperatura.is_some(),
             });
         }
-        resultado.sort_by(|a, b| a.chave.cmp(&b.chave));
+        resultado.sort_by_key(|disco| disco.indice);
         resultado
     }
 }

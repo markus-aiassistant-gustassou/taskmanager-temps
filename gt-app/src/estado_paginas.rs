@@ -1,6 +1,5 @@
 //! Estado das paginas e dos trabalhadores em segundo plano.
 
-use std::collections::VecDeque;
 use std::sync::atomic::AtomicU32;
 use std::sync::mpsc;
 use std::sync::Arc;
@@ -8,7 +7,6 @@ use std::time::Instant;
 
 use gt_core::atualizacao::{InfoAtualizacao, ResultadoVerificacao};
 use gt_core::desempenho::DesempenhoLeitura;
-use gt_core::grafico::AmostraFrequencia;
 use gt_core::historico_aplicativos::{ErroHistorico, HistoricoAplicativosLeitura};
 use gt_core::paginas::{ItemInicializacao, ItemServico, SessaoUsuario};
 use gt_core::processo::{IdentidadeProcesso, ProcessoLeitura, TotaisSistema};
@@ -19,6 +17,7 @@ use gt_platform::processo_detalhes::ProcessoDetalhes;
 use gt_platform::pawnio_instalador::ErroInstalacaoPawnio;
 
 use crate::alerta_temperatura::AlertaTemperatura;
+use crate::historico_desempenho::HistoricoDesempenho;
 use crate::ordenacao::OrdenacaoPagina;
 use crate::trabalhadores::Trabalhador;
 /// Pedido feito ao trabalhador de atualizacoes.
@@ -221,15 +220,10 @@ pub struct EstadoPaginas {
     pub des_ultima: Option<DesempenhoLeitura>,
     pub des_info: Option<InfoSistema>,
     pub des_proxima: Instant,
-    pub hist_cpu: VecDeque<AmostraFrequencia>,
-    pub hist_memoria: VecDeque<AmostraFrequencia>,
-    pub hist_disco: VecDeque<AmostraFrequencia>,
-    pub hist_rede: VecDeque<AmostraFrequencia>,
-    pub hist_gpu: VecDeque<AmostraFrequencia>,
-    pub hist_frequencia_cpu: VecDeque<AmostraFrequencia>,
-    pub hist_clock_gpu: VecDeque<AmostraFrequencia>,
-    pub origem_graficos: Instant,
-    pub cartao: usize,
+    /// Historico de 60 segundos da pagina Desempenho.
+    pub historico: HistoricoDesempenho,
+    /// Chave do recurso escolhido na pagina Desempenho.
+    pub recurso_selecionado: String,
     /// Sensores unificados.
     pub sen_worker: Trabalhador<PedidoSensores, SensoresLeitura>,
     pub sen_pendente: bool,

@@ -15,7 +15,12 @@ pub struct AmostraFrequencia {
     pub valor: Option<f64>,
 }
 
-/// Diz se um valor de frequencia pode ser desenhado.
+/// Diz se um valor de uso pode ser desenhado, inclusive zero.
+fn valor_valido(valor: f64) -> bool {
+    valor.is_finite() && valor >= 0.0
+}
+
+/// Diz se um valor serve como escala, passo ou frequencia positiva.
 fn valor_positivo(valor: f64) -> bool {
     valor.is_finite() && valor > 0.0
 }
@@ -65,7 +70,7 @@ pub fn valor_atual(serie: &[AmostraFrequencia], agora: f64, janela: f64) -> Opti
         .find_map(|amostra| {
             amostra
                 .valor
-                .filter(|valor| valor_positivo(*valor))
+                .filter(|valor| valor_valido(*valor))
         })
 }
 
@@ -74,7 +79,7 @@ pub fn maior_valor(serie: &[AmostraFrequencia], agora: f64, janela: f64) -> f64 
     amostras_visiveis(serie, agora, janela)
         .into_iter()
         .filter_map(|amostra| amostra.valor)
-        .filter(|valor| valor_positivo(*valor))
+        .filter(|valor| valor_valido(*valor))
         .fold(0.0, f64::max)
 }
 
@@ -83,7 +88,7 @@ pub fn media_janela(serie: &[AmostraFrequencia], agora: f64, janela: f64) -> Opt
     let mut soma = 0.0;
     let mut quantidade = 0u64;
     for amostra in amostras_visiveis(serie, agora, janela) {
-        if let Some(valor) = amostra.valor.filter(|valor| valor_positivo(*valor)) {
+        if let Some(valor) = amostra.valor.filter(|valor| valor_valido(*valor)) {
             soma += valor;
             quantidade += 1;
         }
@@ -100,7 +105,7 @@ pub fn menor_valor(serie: &[AmostraFrequencia], agora: f64, janela: f64) -> Opti
     amostras_visiveis(serie, agora, janela)
         .into_iter()
         .filter_map(|amostra| amostra.valor)
-        .filter(|valor| valor_positivo(*valor))
+        .filter(|valor| valor_valido(*valor))
         .fold(None, |menor: Option<f64>, valor| {
             Some(menor.map_or(valor, |atual| atual.min(valor)))
         })
@@ -153,7 +158,7 @@ pub fn serie_tem_linha(
     for amostra in amostras_visiveis(serie, agora, janela) {
         let valido = amostra
             .valor
-            .is_some_and(|valor| valor_positivo(valor));
+            .is_some_and(|valor| valor_valido(valor));
         if !valido {
             anterior = None;
             continue;
@@ -185,7 +190,7 @@ pub fn caminho_serie(
     for amostra in amostras_visiveis(serie, agora, janela) {
         let valor = amostra
             .valor
-            .filter(|valor| valor_positivo(*valor));
+            .filter(|valor| valor_valido(*valor));
         let Some(valor) = valor else {
             anterior = None;
             continue;
@@ -205,6 +210,62 @@ pub fn caminho_serie(
     comandos
 }
 
+/// Fecha um trecho da serie formando uma area preenchida ate o fundo do grafico.
+fn fechar_area(comandos: &mut String, pontos: &[(f64, f64)]) {
+    let Some((primeiro_x, _)) = pontos.first() else {
+        return;
+    };
+    let Some((ultimo_x, _)) = pontos.last() else {
+        return;
+    };
+    if !comandos.is_empty() {
+        comandos.push(' ');
+    }
+    comandos.push_str(&format!("M {primeiro_x:.2} 100.00"));
+    for (x, y) in pontos {
+        comandos.push_str(&format!(" L {x:.2} {y:.2}"));
+    }
+    comandos.push_str(&format!(" L {ultimo_x:.2} 100.00 Z"));
+}
+
+/// Monta o caminho preenchido da serie, fechado no fundo e separado nas lacunas.
+pub fn caminho_area_serie(
+    serie: &[AmostraFrequencia],
+    agora: f64,
+    janela: f64,
+    intervalo: f64,
+    maximo: f64,
+) -> String {
+    let maximo = if valor_positivo(maximo) { maximo } else { 1.0 };
+    let janela = janela_valida(janela);
+    let inicio = agora - janela;
+    let limiar = limiar_lacuna(intervalo);
+    let mut comandos = String::new();
+    let mut pontos: Vec<(f64, f64)> = Vec::new();
+    let mut anterior: Option<f64> = None;
+    for amostra in amostras_visiveis(serie, agora, janela) {
+        let Some(valor) = amostra.valor.filter(|valor| valor_valido(*valor)) else {
+            fechar_area(&mut comandos, &pontos);
+            pontos.clear();
+            anterior = None;
+            continue;
+        };
+        let conecta = anterior.is_some_and(|instante| {
+            amostra.instante >= instante && amostra.instante - instante <= limiar
+        });
+        if anterior.is_some() && !conecta {
+            fechar_area(&mut comandos, &pontos);
+            pontos.clear();
+        }
+        let x = ((amostra.instante - inicio) / janela * 59.0).clamp(0.0, 59.0);
+        let y = 100.0 - (valor / maximo).clamp(0.0, 1.0) * 96.0;
+        pontos.push((x, y));
+        anterior = Some(amostra.instante);
+    }
+    fechar_area(&mut comandos, &pontos);
+    comandos
+}
+
 /// Ultimo ponto valido da janela, nas mesmas coordenadas do caminho da serie.
 pub fn ultimo_ponto(
     serie: &[AmostraFrequencia],
@@ -221,7 +282,7 @@ pub fn ultimo_ponto(
         .find_map(|amostra| {
             amostra
                 .valor
-                .filter(|valor| valor_positivo(*valor))
+                .filter(|valor| valor_valido(*valor))
                 .map(|valor| (amostra.instante, valor))
         })?;
     let x = ((ultima.0 - inicio) / janela * 59.0).clamp(0.0, 59.0);

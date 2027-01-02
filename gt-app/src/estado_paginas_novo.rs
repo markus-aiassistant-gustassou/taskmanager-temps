@@ -1,6 +1,5 @@
 //! Construcao e controle de prazos do estado das paginas.
 
-use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -131,15 +130,8 @@ impl EstadoPaginas {
             des_ultima: None,
             des_info: None,
             des_proxima: agora,
-            hist_cpu: VecDeque::new(),
-            hist_memoria: VecDeque::new(),
-            hist_disco: VecDeque::new(),
-            hist_rede: VecDeque::new(),
-            hist_gpu: VecDeque::new(),
-            hist_frequencia_cpu: VecDeque::new(),
-            hist_clock_gpu: VecDeque::new(),
-            origem_graficos: agora,
-            cartao: 0,
+            historico: crate::historico_desempenho::HistoricoDesempenho::novo(),
+            recurso_selecionado: "cpu".to_string(),
             sen_worker,
             sen_pendente: false,
             sen_ultima: None,

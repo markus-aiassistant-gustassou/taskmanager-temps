@@ -19,8 +19,8 @@
 
 | Function | Lines | Parameters | Description |
 | --- | --- | --- | --- |
-| `dec` | 9-11 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
-| `sondar` | 14-113 | none | Roda a sonda de desempenho e imprime as leituras. |
+| `dec` | 10-12 | `valor: f64` | Formata um numero com uma casa decimal e virgula, como na tela. |
+| `sondar` | 15-148 | none | Roda a sonda de desempenho e imprime as leituras. |
 
 ### `historico.rs`
 
