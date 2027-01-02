@@ -466,3 +466,61 @@ O que continuou sem observação direta:
 - Toque: esta máquina não tem dispositivo de toque.
 - Medição no i5-9400F: segue pendente, com o kit de medição preparado
   fora do repositório.
+
+## Medição lado a lado com o Gerenciador de Tarefas do Windows (0.21.1)
+
+Medição feita na máquina de referência (Intel i5, 12 threads, cerca de 200
+processos) entre 23h58 de 01/01/2027 e 00h02 de 02/01/2027, com a versão
+0.21.1 de release (a mesma do instalador, com PawnIO e HAWK embutidos).
+Protocolo igual para os dois programas: janela visível de 1100x700,
+configuração isolada do nosso aplicativo com atualização normal (1 s),
+15 segundos de acomodação e 3 janelas de 10 segundos de CPU, valendo a
+mediana. O Gerenciador do Windows foi medido na página da abertura padrão
+dele, sem clique nas abas. Como a substituição do Gerenciador está ligada
+no registro (chave de depuração de imagem do `taskmgr.exe`), ela foi
+desligada só durante a medição do programa do Windows e religada em
+seguida, com o valor conferido idêntico ao anterior.
+
+Página de processos, janela visível:
+
+| Programa | CPU de um núcleo (mediana) | Memória de trabalho | Memória privada |
+|---|---:|---:|---:|
+| taskmanager-temps 0.21.1 | 1,41% (1,09 / 1,41 / 1,41) | 69,0 MB | 27,4 MB |
+| Gerenciador do Windows | 7,81% (7,97 / 7,81 / 7,50) | 163,5 MB | 125,3 MB |
+
+Nesta página, o nosso aplicativo gastou cerca de 5,5 vezes menos CPU e
+cerca de 4,6 vezes menos memória privada do que o Gerenciador do Windows,
+mostrando o mesmo conjunto de dados.
+
+Outras páginas do nosso aplicativo (sem equivalente direto no outro):
+
+- Desempenho: mediana de 1,72% de um núcleo, 54,7 MB de memória de
+  trabalho e 26,2 MB de memória privada.
+- Temperaturas: mediana de 1,09% de um núcleo, 56,2 MB de memória de
+  trabalho e 26,7 MB de memória privada.
+
+Minimizado, por 10 segundos: o nosso ficou em 0,00% de um núcleo
+(24,9 MB de memória privada) e o Gerenciador do Windows em 6,56%
+(126,0 MB). CPU do processo até a janela aparecer: nosso aplicativo
+entre 78 ms e 219 ms conforme a página inicial; Gerenciador do Windows,
+1.297 ms.
+
+Sonda por coletor na mesma sessão (`gt-probe tempos`, sem janela): a
+primeira amostra completa de processos levou 735 ms de tempo de relógio
+(46,9 ms de CPU) e a segunda, já aquecida, 31 ms de laço; a leitura
+completa de sensores levou 100,4 ms de tempo e 31,2 ms de CPU; o histórico
+SRUM levou 6.634,9 ms de tempo e 359,4 ms de CPU, mas ele só roda sob
+demanda na aba dele, nunca por segundo. A leitura de sensores só de CPU e
+GPU reaproveitou a leitura completa feita antes na mesma sonda (1,4 ms),
+então esse número não vale como custo isolado.
+
+Conclusão registrada: em CPU e memória, o taskmanager-temps já é mais
+eficiente do que o Gerenciador do Windows na página de processos, nas
+condições medidas acima. Por isso as fases de ajuste fino previstas no
+plano (temporizadores, cópias por segundo do amostrador, ritmo de
+sensores lentos e teto de caches) não foram executadas: ficam como
+candidatas futuras, a revisitar se alguma dessas medições piorar.
+
+O que continuou sem observação: a página exata do Gerenciador do Windows
+durante a medição dele (foi a da abertura padrão, sem clique nas abas) e
+a repetição desta comparação no i5-9400F, que segue pendente.
